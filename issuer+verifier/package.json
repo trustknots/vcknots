@@ -45,7 +45,7 @@
 	],
 	"author": "Trust Knots Project Team",
 	"license": "Apache-2.0",
-	"packageManager": "pnpm@12.22.0",
+	"packageManager": "pnpm@12.23.0",
 	"dependencies": {
 		"@sd-jwt/core": "0.25.0",
 		"@sd-jwt/crypto-nodejs": "0.19.0",
