@@ -472,6 +472,10 @@ func openInBrowser(uri string) error {
 		cmd = exec.Command("open", uri)
 	case "linux":
 		cmd = exec.Command("xdg-open", uri)
+	case "windows":
+		// Not "cmd /c start": cmd.exe would run whatever follows an & in the URI as another
+		// command, and the URI is the Verifier's.
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", uri)
 	default:
 		return fmt.Errorf("opening a browser is not supported on %s", runtime.GOOS)
 	}
