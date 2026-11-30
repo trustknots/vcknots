@@ -91,14 +91,14 @@ Inject a `DirectPostVpAudTransactionStore` implementation used in the `direct_po
 | --- | --- |
 | `reserve(state)` | Reserves the state and returns a `reservationToken`. Returns `invalid_request` if the state is already in use. |
 | `register(state, transactionId, reservationToken)` | Validates the `reservationToken` and binds the verifier transaction ID to the state. |
-| `acquire(state)` | Atomically transitions the state from `registered` to `processing` and returns the `transactionId`. Returns `invalid_request` if unknown, expired, or already processing — ensuring only one concurrent callback proceeds to VP verification. |
+| `acquire(state)` | Transitions the state from `registered` to `processing` such that exactly one call succeeds even when multiple calls arrive simultaneously, and returns the `transactionId`. Returns `invalid_request` if unknown, expired, or already processing. |
 | `consume(state, transactionId)` | Deletes the state entry only when the stored transaction ID matches `transactionId`. Called after successful VP verification. |
 | `release(state, reservationToken)` | Rollback on error. Validates the `reservationToken` and deletes the state entry. |
 
 The state follows an explicit lifecycle: `reserved` → `registered` → `processing` → (deleted).
 
-- Request phase: `reserve` → `register` (on success) or `release` (on error)
-- Callback phase: `acquire` (atomic, exclusive) → `consume` (on success)
+- Request phase (`POST /request`, `POST /request-object`): `reserve` → `register` (on success) or `release` (on error)
+- Callback phase (`POST /callback`, `POST /callback-kbjwt`): `acquire` (at most one concurrent call succeeds) → `consume` (on success)
 
 If VP verification fails after `acquire`, the state remains in `processing` until its TTL expires or `DELETE /presentation-transaction/:transactionId` is called. During that window, both retrying the same `/callback` and issuing a new `/request` with the same `state` will return `invalid_request`. This is intentional to prevent duplicate VP verification.
 

@@ -91,14 +91,14 @@ import { handleError } from '@trustknots/server-core/utils/error-handler'
 | --- | --- |
 | `reserve(state)` | state を予約し、`reservationToken` を返す。同一 state が使用中なら `invalid_request` を返す。 |
 | `register(state, transactionId, reservationToken)` | `reservationToken` を検証し、state に verifier トランザクション ID を紐づける。 |
-| `acquire(state)` | state を `registered` から `processing` へ原子的に遷移させ、`transactionId` を返す。未登録・期限切れ・処理中の場合は `invalid_request` を返す。並行する callback が同一トランザクションを二重に検証しないことを保証する。 |
+| `acquire(state)` | 同時に複数の呼び出しがあっても必ず一つだけが成功するよう、state を `registered` から `processing` へ遷移させ、`transactionId` を返す。未登録・期限切れ・処理中の場合は `invalid_request` を返す。 |
 | `consume(state, transactionId)` | 保存済みの transactionId が引数と一致する場合に限り state エントリを削除する。VP 検証成功後に呼び出す。 |
 | `release(state, reservationToken)` | エラー時のロールバック。`reservationToken` を検証して state エントリを削除する。 |
 
 state は明示的なライフサイクルをたどります：`reserved` → `registered` → `processing` → （削除）
 
-- リクエストフェーズ：`reserve` → `register`（成功時）または `release`（エラー時）
-- コールバックフェーズ：`acquire`（原子的・排他的）→ `consume`（成功時）
+- リクエストフェーズ（`POST /request`, `POST /request-object`）：`reserve` → `register`（成功時）または `release`（エラー時）
+- コールバックフェーズ（`POST /callback`, `POST /callback-kbjwt`）：`acquire`（並行呼び出しがあっても成功するのは一つだけ）→ `consume`（成功時）
 
 VP 検証が失敗した場合、state は `processing` のまま TTL が切れるか `DELETE /presentation-transaction/:transactionId` が呼ばれるまで残ります。その間は、同じ state での `/callback` の再送も `/request` のやり直しも `invalid_request` になります。これは VP の二重検証を防ぐための意図的な挙動です。
 
