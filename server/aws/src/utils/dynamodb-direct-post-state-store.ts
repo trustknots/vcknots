@@ -65,6 +65,13 @@ export const createDynamoDbDirectPostStateStore = (
       )
       return { ok: true as const, reservationToken }
     } catch (error) {
+      // The put may have been applied even though this call failed: DynamoDB can return a 5xx (or
+      // the response can be lost) after applying a write, and the SDK's retry then fails the
+      // condition against our own item. The token is ours alone, so finding it proves the
+      // reservation succeeded; otherwise the item would block this state until TTL removes it.
+      if (await isReservedBy(state, reservationToken)) {
+        return { ok: true as const, reservationToken }
+      }
       if (isConditionalCheckFailed(error)) {
         return errorResult('state is already in use for an active presentation transaction')
       }
@@ -112,12 +119,11 @@ export const createDynamoDbDirectPostStateStore = (
     }
   }
 
-  /** Whether `state` is bound to `transactionId` under this reservation (strongly consistent read). */
-  const isRegisteredBy = async (
-    state: string,
-    transactionId: string,
-    reservationToken: string
-  ): Promise<boolean> => {
+  /**
+   * Strongly consistent read of the item for `state`. Returns `undefined` when it is missing or the
+   * read fails, so callers checking an ambiguous write fall back to reporting the original failure.
+   */
+  const readItem = async (state: string): Promise<StoredState | undefined> => {
     try {
       const result = await client.send(
         new GetCommand({
@@ -126,16 +132,30 @@ export const createDynamoDbDirectPostStateStore = (
           ConsistentRead: true,
         })
       )
-      const item = result.Item as StoredState | undefined
-      return (
-        item?.status === 'registered' &&
-        item.reservation_token === reservationToken &&
-        item.transaction_id === transactionId
-      )
+      return result.Item as StoredState | undefined
     } catch {
-      // Could not confirm; fall back to reporting the original failure.
-      return false
+      return undefined
     }
+  }
+
+  /** Whether `state` is reserved under this reservation token. */
+  const isReservedBy = async (state: string, reservationToken: string): Promise<boolean> => {
+    const item = await readItem(state)
+    return item?.status === 'reserved' && item.reservation_token === reservationToken
+  }
+
+  /** Whether `state` is bound to `transactionId` under this reservation token. */
+  const isRegisteredBy = async (
+    state: string,
+    transactionId: string,
+    reservationToken: string
+  ): Promise<boolean> => {
+    const item = await readItem(state)
+    return (
+      item?.status === 'registered' &&
+      item.reservation_token === reservationToken &&
+      item.transaction_id === transactionId
+    )
   }
 
   const acquire = async (state: string | undefined) => {
