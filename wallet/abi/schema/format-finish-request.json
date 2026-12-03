@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","additionalProperties":false,"properties":{"format":{"type":"string"},"value":{"additionalProperties":false,"properties":{"signature":{"contentEncoding":"base64","type":["string","null"]},"state":{}},"type":"object"}},"title":"format-finish-request","type":"object"}

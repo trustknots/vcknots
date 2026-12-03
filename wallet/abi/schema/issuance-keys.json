@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","additionalProperties":false,"properties":{"grant_keys":{"items":{"type":"string"},"type":"array"},"holder_keys":{"items":{"type":"string"},"type":"array"},"id":{"type":"string"}},"required":["grant_keys","holder_keys","id"],"title":"issuance-keys","type":"object"}

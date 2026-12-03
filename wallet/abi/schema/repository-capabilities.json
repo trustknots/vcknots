@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","additionalProperties":false,"properties":{"repository_version":{"const":2,"type":"integer"},"retire_holder_key":{"type":"boolean"}},"required":["repository_version","retire_holder_key"],"title":"repository-capabilities","type":"object"}

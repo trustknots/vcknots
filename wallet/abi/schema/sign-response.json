@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","additionalProperties":false,"properties":{"encoding":{"enum":["raw","der"],"type":"string"},"signature":{"contentEncoding":"base64","minLength":1,"type":"string"}},"required":["signature","encoding"],"title":"sign-response","type":"object"}

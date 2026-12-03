@@ -1,0 +1,7 @@
+{
+  "name": "wallet-jspi-probe",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node browser-test.mjs" },
+  "devDependencies": { "playwright": "1.62.0" }
+}

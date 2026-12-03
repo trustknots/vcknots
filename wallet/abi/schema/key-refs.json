@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","items":{"additionalProperties":false,"properties":{"algorithm":{"type":"string"},"id":{"type":"string"},"public":{"additionalProperties":true,"description":"Public JWK (RFC 7517); extension members are preserved.","type":"object"}},"type":"object"},"title":"key-refs","type":["array","null"]}

@@ -1,520 +1,313 @@
 package main
 
-// OID4VCI / OID4VP Final 1.0 Conformance Test (SD-JWT VC)
-//
-// The first argument selects the flow:
-//
-//	openid-credential-offer://  -> OID4VCI, receive a credential and store it
-//	openid4vp://                -> OID4VP, present a stored credential
-//	anything else               -> a file holding an SD-JWT VC, loaded into the store
-//
-// The OID4VP flow logs the vct and the claim names of every stored credential before it
-// presents one; that is where the dcql_query of the test plan has to get its values from.
-//
-// OID4VCI setup (commands run from this directory, wallet/examples/conformance_sdjwt):
-//  1. Open https://www.certification.openid.net/ and create a test plan:
-//     - Test plan: "OpenID for Verifiable Credential Issuance 1.0 Final/HAIP: Test a Wallet"
-//     - Credential Format: sd_jwt_vc
-//     - Authorization Code Flow Variant: issuer_initiated
-//     - Credential Offer Variant: by_value or by_reference
-//     - Client Authentication Type: private_key_jwt
-//     - Sender Constrain: none or dpop
-//
-//     none is not selectable here; mtls and client_attestation are unimplemented.
-//
-//  2. Match the wallet to the variants picked above. The suite rejects the token
-//     request before issuing anything when the two disagree, so nothing here is
-//     configured implicitly; with no environment set no test plan accepts it.
-//
-//     client_auth_type=private_key_jwt:
-//
-//     export OID4VCI_CLIENT_CONFIG=./conformance-clients.json
-//     export OID4VCI_CLIENT_ID=<client_id registered with the test plan>
-//     export OID4VCI_CLIENT_PRIVATE_JWK=./conformance-client-private.jwks.json
-//
-//     OID4VCI_CLIENT_CONFIG points at a client registration in the format
-//     wallet/clientconfig reads; ../config/wallet-clients.json shows the shape.
-//     Register the public half of the signing key (that file's jwks member) with
-//     the test plan as the client's JWKS, otherwise the suite cannot verify the
-//     client_assertion signature. The private key stays in a separate file, which
-//     must be mode 0600 unless OID4VCI_ALLOW_INSECURE_KEY_PERMS=1 is set.
-//
-//     Reusing ../config/wallet-clients.json needs one more variable, because it
-//     pins client_assertion_audience at the local sample authorization server:
-//
-//     export OID4VCI_CLIENT_ASSERTION_AUDIENCE=
-//
-//     The empty value clears that override so the aud claim follows the issuer
-//     the suite advertises, which is what it checks the assertion against.
-//
-//     Authorization servers that advertise none (not the conformance suite):
-//
-//     export OID4VCI_CLIENT_ID=<client_id the authorization server knows>
-//
-//     For a server advertising none but omitting
-//     pre-authorized_grant_anonymous_access_supported, which 12.3 defaults false.
-//
-//     sender_constrain=dpop:
-//
-//     export OID4VCI_DPOP=1
-//
-//  3. Run each test module; copy the openid-credential-offer:// URI shown by the suite.
-//  4. Execute: go run conformance_sdjwt.go "<openid-credential-offer-uri>" [tx_code]
-//
-// OID4VP setup (commands run from the wallet module root, the directory holding go.mod):
-//  1. Create the test plan as described in examples/README.md, section "OpenID4VP
-//     Conformance Test".
-//  2. Right before running, import the credential to present:
-//     go run ./examples/conformance_sdjwt ./examples/server_integration_sdjwt/example_sd_jwt.txt
-//  3. Run each test module; copy the openid4vp:// URI shown by the suite.
-//  4. Execute: go run ./examples/conformance_sdjwt "<openid4vp-uri>"
-
 import (
+	"bytes"
+	"context"
+	"encoding/base64"
 	"encoding/json"
-	"fmt"
-	"io"
+	"errors"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
-	"time"
 
 	"github.com/trustknots/vcknots/wallet"
-	"github.com/trustknots/vcknots/wallet/clientconfig"
 	"github.com/trustknots/vcknots/wallet/credential"
-	"github.com/trustknots/vcknots/wallet/credstore"
-	"github.com/trustknots/vcknots/wallet/examples/common"
-	"github.com/trustknots/vcknots/wallet/receiver"
-	receiverTypes "github.com/trustknots/vcknots/wallet/receiver/types"
-	"github.com/trustknots/vcknots/wallet/serializer/plugins/sdjwtvc"
+	"github.com/trustknots/vcknots/wallet/key"
+	"github.com/trustknots/vcknots/wallet/keystore/soft"
+	"github.com/trustknots/vcknots/wallet/presentation"
+	"github.com/trustknots/vcknots/wallet/profile/haip"
+	"github.com/trustknots/vcknots/wallet/protocol/oid4vci"
+	"github.com/trustknots/vcknots/wallet/protocol/oid4vp"
+	"github.com/trustknots/vcknots/wallet/protocol/oid4vp/clientid/x509sandns"
+	"github.com/trustknots/vcknots/wallet/storage/bolt"
+	"github.com/trustknots/vcknots/wallet/trust/roots/static"
+	"go.etcd.io/bbolt"
 )
 
-const preAuthorizedGrantType = "urn:ietf:params:oauth:grant-type:pre-authorized_code"
-
-// Environment variables that match the wallet to the test plan variants.
-//
-// The conformance suite fixes client_auth_type and sender_constrain per test
-// plan and advertises them in the authorization server metadata. Configuring
-// the wallet differently is not a soft mismatch: the token endpoint rejects the
-// request with invalid_client before any credential is issued.
-// Named because the log hints below quote them back; the single-use ones are
-// spelled out at their one call site.
-const (
-	envClientConfig = "OID4VCI_CLIENT_CONFIG"
-	envClientID     = "OID4VCI_CLIENT_ID"
-	envDPoP         = "OID4VCI_DPOP"
-)
-
-const (
-	credentialOfferRequestTimeout  = 10 * time.Second
-	maxCredentialOfferResponseSize = 1 << 20
-)
-
-var txCodeInDescriptionPattern = regexp.MustCompile(`<([^<>]+)>`)
-
-var credentialOfferHTTPClient = &http.Client{
-	Timeout: credentialOfferRequestTimeout,
-	CheckRedirect: func(req *http.Request, _ []*http.Request) error {
-		if !strings.EqualFold(req.URL.Scheme, "https") {
-			return fmt.Errorf("credential_offer_uri redirect must use HTTPS")
-		}
-		return nil
-	},
+type runtimeConfig struct {
+	Profile       string
+	Directory     string
+	TLSRoots      string
+	IssuerRoots   string
+	VerifierRoots string
 }
 
-func fetchCredentialOffer(credentialOfferURI string) (string, error) {
-	parsedURI, err := url.Parse(credentialOfferURI)
-	if err != nil {
-		return "", fmt.Errorf("invalid credential_offer_uri: %w", err)
-	}
-	if !strings.EqualFold(parsedURI.Scheme, "https") {
-		return "", fmt.Errorf("credential_offer_uri must use HTTPS")
-	}
-
-	resp, err := credentialOfferHTTPClient.Get(parsedURI.String())
-	if err != nil {
-		return "", fmt.Errorf("failed to fetch credential_offer_uri: %w", err)
-	}
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxCredentialOfferResponseSize+1))
-	if err != nil {
-		return "", fmt.Errorf("failed to read credential_offer_uri response: %w", err)
-	}
-	if int64(len(body)) > maxCredentialOfferResponseSize {
-		return "", fmt.Errorf("credential_offer_uri response exceeds %d bytes", maxCredentialOfferResponseSize)
-	}
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("credential_offer_uri request failed: status=%d", resp.StatusCode)
-	}
-	if strings.TrimSpace(string(body)) == "" {
-		return "", fmt.Errorf("credential_offer_uri response body is empty")
-	}
-
-	return string(body), nil
+type exampleWallet struct {
+	wallet     *wallet.Wallet
+	issuer     *oid4vci.Client
+	verifier   *oid4vp.Client
+	keys       *diskKeys
+	repository *bolt.Repository
+	logger     *slog.Logger
+	http       *http.Client
 }
 
-// parseCredentialOffer resolves an openid-credential-offer:// URI into a wallet.CredentialOffer.
-// It supports both by_value (credential_offer param) and by_reference (credential_offer_uri param).
-func parseCredentialOffer(offerURI string, logger *slog.Logger) *wallet.CredentialOffer {
-	parsed, err := url.Parse(offerURI)
-	if err != nil {
-		logger.Error("Failed to parse offer URI", "error", err)
-		panic(err)
+func newRuntime(c runtimeConfig, logger *slog.Logger) (*exampleWallet, error) {
+	if c.Profile != "haip" && c.Profile != "standard" {
+		return nil, configError("OID4VC_PROFILE must be haip or standard")
 	}
-
-	var offerJSON string
-	if v := parsed.Query().Get("credential_offer"); v != "" {
-		// by_value: JSON is embedded directly in the URL parameter
-		offerJSON = v
-	} else if uri := parsed.Query().Get("credential_offer_uri"); uri != "" {
-		offerJSON, err = fetchCredentialOffer(uri)
+	if err := privateDirectory(c.Directory); err != nil {
+		return nil, err
+	}
+	client, err := httpClient(c.TLSRoots)
+	if err != nil {
+		return nil, err
+	}
+	rootsByPurpose := map[credential.TrustPurpose][]credential.RootOfTrust{}
+	for _, item := range []struct {
+		path     string
+		purposes []credential.TrustPurpose
+	}{
+		{c.IssuerRoots, []credential.TrustPurpose{credential.TrustPurposeIssuerKeys, credential.TrustPurposeStatusLists}},
+		{c.VerifierRoots, []credential.TrustPurpose{credential.TrustPurposeVerifiers}},
+	} {
+		certs, err := certificates(item.path)
 		if err != nil {
-			logger.Error("Failed to fetch credential_offer_uri", "error", err)
-			panic(err)
+			return nil, err
 		}
-	} else {
-		panic(fmt.Errorf("neither credential_offer nor credential_offer_uri found in URI"))
+		for _, purpose := range item.purposes {
+			for _, cert := range certs {
+				rootsByPurpose[purpose] = append(rootsByPurpose[purpose], credential.RootOfTrust{Certificate: cert.Raw})
+			}
+		}
 	}
-
-	logger.Info("Credential offer received")
-
-	var offerData struct {
-		CredentialIssuer           string                                  `json:"credential_issuer"`
-		CredentialConfigurationIDs []string                                `json:"credential_configuration_ids"`
-		Grants                     map[string]*wallet.CredentialOfferGrant `json:"grants"`
-	}
-	if err := json.Unmarshal([]byte(offerJSON), &offerData); err != nil {
-		logger.Error("Failed to parse credential offer JSON", "error", err)
-		panic(err)
-	}
-
-	issuerURL, err := url.Parse(offerData.CredentialIssuer)
+	roots, err := static.New(rootsByPurpose)
 	if err != nil {
-		logger.Error("Failed to parse credential_issuer URL", "error", err)
-		panic(err)
+		return nil, err
 	}
-
-	logger.Info("Parsed credential offer",
-		"issuer", offerData.CredentialIssuer,
-		"configuration_ids", offerData.CredentialConfigurationIDs,
-	)
-
-	return &wallet.CredentialOffer{
-		CredentialIssuer:           issuerURL,
-		CredentialConfigurationIDs: offerData.CredentialConfigurationIDs,
-		Grants:                     offerData.Grants,
-	}
-}
-
-// envFlag reports whether an environment variable asks for a feature to be on.
-// An unset value is off, and an unparseable one is reported rather than
-// silently ignored: a typo here changes which variant is exercised, and the
-// resulting conformance failure looks like a wallet defect.
-func envFlag(logger *slog.Logger, name string) bool {
-	raw := strings.TrimSpace(os.Getenv(name))
-	if raw == "" {
-		return false
-	}
-
-	value, err := strconv.ParseBool(raw)
+	keys, err := openKeys(filepath.Join(c.Directory, "keys.db"))
 	if err != nil {
-		logger.Warn("Ignoring unparseable boolean environment variable",
-			"name", name, "value", raw, "expected", "1, 0, true or false")
-		return false
+		return nil, err
 	}
-	return value
-}
-
-// buildWalletConfig assembles the wallet configuration from the environment, so
-// that one binary covers every client_auth_type and sender_constrain
-// combination the test plan offers.
-func buildWalletConfig(logger *slog.Logger) (wallet.Config, error) {
-	config := wallet.Config{}
-
-	if path := strings.TrimSpace(os.Getenv(envClientConfig)); path != "" {
-		opts := []clientconfig.Option{}
-		if clientID := strings.TrimSpace(os.Getenv(envClientID)); clientID != "" {
-			opts = append(opts, clientconfig.WithClientID(clientID))
-		}
-		if keyPath := strings.TrimSpace(os.Getenv("OID4VCI_CLIENT_PRIVATE_JWK")); keyPath != "" {
-			opts = append(opts, clientconfig.WithPrivateJWKFile(keyPath))
-		}
-		// A client_assertion_audience in the file wins over the authorization
-		// server metadata issuer, which is right for a fixed deployment and
-		// wrong for the conformance suite: every test instance gets its own
-		// issuer URL. Setting this variable to the empty string clears the
-		// override and restores the issuer-derived default.
-		if audience, isSet := os.LookupEnv("OID4VCI_CLIENT_ASSERTION_AUDIENCE"); isSet {
-			opts = append(opts, clientconfig.WithAssertionAudience(strings.TrimSpace(audience)))
-		}
-		if envFlag(logger, "OID4VCI_ALLOW_INSECURE_KEY_PERMS") {
-			opts = append(opts, clientconfig.AllowInsecureFilePermissions())
-		}
-
-		clientAuth, err := clientconfig.Load(path, opts...)
+	repoPath := filepath.Join(c.Directory, "credentials.db")
+	failKeys := func(err error) (*exampleWallet, error) { return nil, errors.Join(err, keys.Close()) }
+	if err := privatePath(repoPath, false); err != nil && !os.IsNotExist(err) {
+		return failKeys(err)
+	}
+	repo, err := bolt.Open(repoPath)
+	if err != nil {
+		return failKeys(err)
+	}
+	fail := func(err error) (*exampleWallet, error) { return nil, errors.Join(err, repo.Close(), keys.Close()) }
+	wo, vci, vp, err := haip.Preset(haip.Config{Repository: repo, Keys: keys, Roots: roots, HTTPClient: client, Logger: logger})
+	if err != nil {
+		return fail(err)
+	}
+	auth, err := clientAuthentication(keys)
+	if err != nil {
+		return fail(err)
+	}
+	vci.ClientID, vci.PrivateKeyJWT = auth.ClientID, auth.PrivateKeyJWT
+	dpop, err := flagValue("OID4VCI_DPOP", c.Profile == "haip")
+	if err != nil {
+		return fail(err)
+	}
+	if c.Profile == "haip" && !dpop {
+		return fail(configError("HAIP requires DPoP; use standard for sender_constrain=none"))
+	}
+	vci.DPoP = oid4vci.DPoPPolicyRequired
+	if !dpop {
+		vci.DPoP = oid4vci.DPoPPolicyDisabled
+	}
+	if c.Profile == "standard" {
+		vci.RequireClientAuthentication = auth.RequireClientAuthentication
+		vci.RequirePAR, vci.RequireScopeAuthorization, vci.RequireAuthorizationResponseIssuer = false, false, false
+		wo.PresentationPolicy.Prefixes = append(wo.PresentationPolicy.Prefixes, presentation.PrefixX509SANDNS)
+		dns, err := x509sandns.New(x509sandns.Options{Roots: roots})
 		if err != nil {
-			return wallet.Config{}, fmt.Errorf("failed to load client configuration %q: %w", path, err)
+			return fail(err)
 		}
-
-		config.ClientAuth = clientAuth
-		logger.Info("Client authentication configured",
-			"method", clientAuth.Method,
-			"client_id", clientAuth.ClientID,
-			"signing_alg", clientAuth.SigningAlg,
-		)
-	} else if clientID := strings.TrimSpace(os.Getenv(envClientID)); clientID != "" {
-		// Accepting none is not accepting an unnamed request; only
-		// pre-authorized_grant_anonymous_access_supported permits that (12.3).
-		config.ClientAuth = wallet.ClientAuthConfig{
-			Method:   receiverTypes.None,
-			ClientID: clientID,
-		}
-		logger.Info("Client authentication configured",
-			"method", receiverTypes.None,
-			"client_id", clientID,
-			"hint", "the token request will carry client_id without a client_assertion")
-	} else {
-		logger.Info("No client authentication configured",
-			"hint", envClientConfig+" selects a client registration for client_auth_type=private_key_jwt, "+
-				"which every conformance test plan for this module requires; "+
-				envClientID+" alone names the wallet against an authorization server that "+
-				"advertises none in token_endpoint_auth_methods_supported")
+		vp.Authenticators = append(vp.Authenticators, dns)
+		vp.ResponseModes = []string{"direct_post", "direct_post.jwt"}
 	}
-
-	if envFlag(logger, envDPoP) {
-		// Key is left unset so that NewWalletWithConfig generates one. The same
-		// key is then reused for every request, which is what binds the access
-		// token to the wallet through its jkt thumbprint.
-		config.DPoP = wallet.DPoPConfig{Enabled: true}
-		logger.Info("DPoP enabled for sender_constrain=dpop")
-	} else {
-		logger.Info("DPoP disabled; running the sender_constrain=none variant",
-			"hint", envDPoP+"=1 enables it")
+	w, err := wallet.New(wo)
+	if err != nil {
+		return fail(err)
 	}
-
-	return config, nil
+	issuer, err := oid4vci.New(w, client, vci)
+	if err != nil {
+		return fail(err)
+	}
+	verifier, err := oid4vp.New(w, client, vp)
+	if err != nil {
+		return fail(err)
+	}
+	return &exampleWallet{wallet: w, issuer: issuer, verifier: verifier, keys: keys, repository: repo, logger: logger, http: client}, nil
 }
 
-func validatePreAuthorizedFlow(offer *wallet.CredentialOffer) error {
-	if offer == nil {
-		return fmt.Errorf("credential offer is required")
-	}
+func (r *exampleWallet) Close() error {
+	r.http.CloseIdleConnections()
+	return errors.Join(r.repository.Close(), r.keys.Close())
+}
 
-	grant, ok := offer.Grants[preAuthorizedGrantType]
-	if !ok || grant == nil || grant.PreAuthorizedCode == "" {
-		return fmt.Errorf("this sample only supports issuer_initiated pre-authorized flow (%s); configure the test plan to avoid client_attestation and provide a valid credential offer", preAuthorizedGrantType)
+func (r *exampleWallet) receive(ctx context.Context, uri, txCode string) error {
+	flow, err := r.issuer.ReceiveOffer(ctx, uri)
+	if err != nil {
+		return err
 	}
-
+	offer := flow.Offer()
+	if offer.Grant != "urn:ietf:params:oauth:grant-type:pre-authorized_code" {
+		return configError("this CLI supports only the pre-authorized issuer_initiated grant")
+	}
+	if offer.TxCode != nil && txCode == "" {
+		if match := regexp.MustCompile(`<([^<>]+)>`).FindStringSubmatch(offer.TxCode.Description); len(match) == 2 {
+			txCode = strings.TrimSpace(match[1])
+		}
+	}
+	if err := flow.RequestToken(ctx, txCode); err != nil {
+		return err
+	}
+	if err := flow.RequestCredentials(ctx); err != nil {
+		return err
+	}
+	// A deferred response requires a resumable CLI, which this example does not supply.
+	if !flow.NextAttemptAt().IsZero() {
+		return configError("deferred issuance is not supported by this CLI")
+	}
+	r.logger.Info("Credential received and verified")
 	return nil
 }
 
-func resolveTxCode(offer *wallet.CredentialOffer, explicitTxCode string, logger *slog.Logger) (string, error) {
-	if offer == nil {
-		return "", fmt.Errorf("credential offer is required")
-	}
-
-	grant := offer.Grants[preAuthorizedGrantType]
-	if grant == nil || grant.TxCode == nil {
-		return "", nil
-	}
-
-	txCode := strings.TrimSpace(explicitTxCode)
-	if txCode != "" {
-		return txCode, nil
-	}
-
-	if grant.TxCode.Description != "" {
-		if m := txCodeInDescriptionPattern.FindStringSubmatch(grant.TxCode.Description); len(m) == 2 {
-			derived := strings.TrimSpace(m[1])
-			if derived != "" {
-				logger.Info("Using tx_code extracted from credential offer description")
-				return derived, nil
-			}
-		}
-	}
-
-	return "", fmt.Errorf("tx_code is required by credential offer; pass it as 2nd arg or OID4VCI_TX_CODE")
-}
-
-// importCredential loads an SD-JWT VC from a file, because the OID4VP test plan issues no
-// credentials and the flow needs something to present without running OID4VCI first. The
-// credential's cnf MUST hold the public key of common.NewMockKeyEntry(), otherwise the Key
-// Binding JWT will not verify at the Verifier.
-func importCredential(path string, logger *slog.Logger) {
+func (r *exampleWallet) importFile(ctx context.Context, path, holderFile string) error {
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		logger.Error("Failed to read the credential file; pass an SD-JWT VC file path, or a URI starting with openid-credential-offer:// or openid4vp://",
-			"path", path, "error", err)
-		os.Exit(1)
+		return err
 	}
-
-	credStore, err := credstore.NewCredStoreDispatcher(credstore.WithDefaultConfig())
+	raw, err = storedCredential(raw)
 	if err != nil {
-		logger.Error("Failed to open the credential store", "error", err)
-		os.Exit(1)
+		return err
 	}
-
-	// Presentation answers with the most recently received credential, so a fresh timestamp
-	// makes the imported one win over anything already stored.
-	entry := credstore.CredentialEntry{
-		Id:         filepath.Base(path),
-		ReceivedAt: time.Now(),
-		Raw:        []byte(strings.TrimSpace(string(raw))),
-		MimeType:   string(credential.SDJwtVC),
+	var holders []key.Ref
+	var previousKey []byte
+	if holderFile != "" {
+		if err := privateFile(holderFile); err != nil {
+			return err
+		}
+		private, err := os.ReadFile(holderFile)
+		if err != nil {
+			return err
+		}
+		entries, err := parsePrivateKeys(private)
+		if err != nil {
+			return err
+		}
+		if len(entries) != 1 {
+			return configError("holder JWK file must contain exactly one key")
+		}
+		probe, err := (&soft.Store{}).Import(entries[0])
+		if err != nil {
+			return err
+		}
+		if err := r.keys.db.View(func(tx *bbolt.Tx) error {
+			previousKey = bytes.Clone(tx.Bucket([]byte("keys")).Get([]byte(probe.ID)))
+			return nil
+		}); err != nil {
+			return err
+		}
+		ref, err := r.keys.importKey(entries[0])
+		if err != nil {
+			return err
+		}
+		holders = append(holders, ref)
 	}
-	if err := credStore.SaveCredentialEntry(entry, credstore.SupportedCredStoreTypes(0)); err != nil {
-		logger.Error("Failed to store the credential", "error", err)
-		os.Exit(1)
+	event, err := r.wallet.Credentials().Import(ctx, raw, "dc+sd-jwt", holders...)
+	if err != nil {
+		// A definite refusal admitted nothing; an uncertain storage failure must retain its signing key.
+		if len(holders) != 0 && errors.Is(err, credential.ErrRefused) {
+			rollback := r.keys.db.Update(func(tx *bbolt.Tx) error {
+				bucket, id := tx.Bucket([]byte("keys")), []byte(holders[0].ID)
+				if previousKey == nil {
+					return bucket.Delete(id)
+				}
+				return bucket.Put(id, previousKey)
+			})
+			return errors.Join(err, rollback)
+		}
+		return err
 	}
-
-	logger.Info("=== Credential Imported ===", "id", entry.Id, "bytes", len(entry.Raw))
-	logger.Info("Run this command again with the openid4vp:// URI to present it")
+	r.logger.Info("Credential imported and verified", "id", event.ID)
+	return nil
 }
 
-// presentStoredCredential answers the conformance suite, which acts as the Verifier.
-func presentStoredCredential(oid4vpURI string, logger *slog.Logger) {
-	presenterDispatcher, err := common.NewConformancePresentationDispatcher()
-	if err != nil {
-		logger.Error("Failed to configure presenter", "error", err)
-		os.Exit(1)
+// A historical KB-JWT is presentation evidence, never admission evidence for its credential.
+func storedCredential(raw []byte) ([]byte, error) {
+	raw = bytes.TrimSpace(raw)
+	end := bytes.LastIndexByte(raw, '~')
+	if end <= 0 {
+		return nil, configError("SD-JWT requires an issuer JWT and ~ separator")
 	}
-
-	// Every other field is filled with its default implementation, so the credential store
-	// is the same one importCredential and the OID4VCI flow write to.
-	w, err := wallet.NewWalletWithConfig(wallet.Config{Presenter: presenterDispatcher})
-	if err != nil {
-		logger.Error("Failed to initialize wallet", "error", err)
-		os.Exit(1)
+	if end == len(raw)-1 {
+		return raw, nil
 	}
-
-	entries, stored, err := w.GetCredentialEntries(wallet.GetCredentialEntriesRequest{})
-	if err != nil {
-		logger.Error("Failed to read the credential store", "error", err)
-		os.Exit(1)
+	parts := strings.Split(string(raw[end+1:]), ".")
+	if len(parts) != 3 {
+		return nil, configError("invalid historical KB-JWT")
 	}
-	// stored counts what the store holds; entries drops what could not be decoded, and only
-	// those can be presented.
-	if len(entries) == 0 {
-		logger.Error("No usable credential in the store; import one first: go run ./examples/conformance_sdjwt <path-to-sd-jwt-file>",
-			"stored_entries", stored)
-		os.Exit(1)
-	}
-	logger.Info("Wallet initialized", "stored_credentials", len(entries))
-
-	for _, entry := range entries {
-		vct := ""
-		var disclosures []string
-		if entry.Credential != nil {
-			if entry.Credential.Claims != nil {
-				if v, ok := (*entry.Credential.Claims)["vct"].(string); ok {
-					vct = v
-				}
-			}
-			if entry.Credential.SDJwt != nil {
-				for _, disclosure := range entry.Credential.SDJwt.Disclosures {
-					if disclosure.Name != "" {
-						disclosures = append(disclosures, disclosure.Name)
-					}
-				}
-			}
+	decoded := make([][]byte, 3)
+	for i, part := range parts {
+		var err error
+		decoded[i], err = base64.RawURLEncoding.Strict().DecodeString(part)
+		if err != nil || len(decoded[i]) == 0 {
+			return nil, configError("invalid historical KB-JWT segment")
 		}
-		logger.Info("Stored credential",
-			"id", entry.Entry.Id,
-			"received_at", entry.Entry.ReceivedAt,
-			"vct", vct,
-			"disclosures", disclosures,
-		)
 	}
+	var header struct {
+		Type string `json:"typ"`
+	}
+	if err := json.Unmarshal(decoded[0], &header); err != nil || header.Type != "kb+jwt" {
+		return nil, configError("invalid historical KB-JWT type")
+	}
+	var payload map[string]json.RawMessage
+	if err := json.Unmarshal(decoded[1], &payload); err != nil || payload == nil {
+		return nil, configError("invalid historical KB-JWT payload")
+	}
+	return raw[:end+1], nil
+}
 
-	// The Verifier's DCQL claims decide what is disclosed (OID4VP 1.0 Section 6.4.1), so no
-	// SelectedClaims are set here.
-	redirectURI, err := w.PresentCredential(oid4vpURI, common.NewMockKeyEntry(), &sdjwtvc.SdJwtVcPresentationOptions{
-		RequireKeyBinding: true,
-	})
+func run(ctx context.Context, args []string, logger *slog.Logger) (err error) {
+	if len(args) < 1 || len(args) > 2 {
+		return configError("usage: go run . <offer-uri|openid4vp-uri|credential-file> [tx_code]")
+	}
+	profile := os.Getenv("OID4VC_PROFILE")
+	if profile == "" {
+		profile = "haip"
+	}
+	directory := os.Getenv("OID4VC_STORE")
+	if directory == "" {
+		directory = ".wallet"
+	}
+	r, err := newRuntime(runtimeConfig{Profile: profile, Directory: directory, TLSRoots: os.Getenv("OID4VC_TLS_ROOTS"), IssuerRoots: os.Getenv("OID4VC_ISSUER_ROOTS"), VerifierRoots: os.Getenv("OID4VC_VERIFIER_ROOTS")}, logger)
 	if err != nil {
-		logger.Error("Failed to present credential", "error", err)
-		os.Exit(1)
+		return err
 	}
-
-	logger.Info("=== Credential Presented ===")
-	if redirectURI != "" {
-		logger.Info("Verifier requested redirect", "redirect_uri", redirectURI)
+	defer func() { err = errors.Join(err, r.Close()) }()
+	switch {
+	case strings.HasPrefix(args[0], "openid-credential-offer:") || strings.HasPrefix(args[0], "haip-vci:"):
+		tx := os.Getenv("OID4VCI_TX_CODE")
+		if len(args) == 2 {
+			tx = args[1]
+		}
+		return r.receive(ctx, args[0], tx)
+	case strings.HasPrefix(args[0], "openid4vp:") || strings.HasPrefix(args[0], "haip-vp:"):
+		if len(args) != 1 {
+			return configError("presentation accepts one request URI")
+		}
+		return r.presentAndReport(ctx, args[0])
+	default:
+		if len(args) != 1 {
+			return configError("import accepts one arbitrary credential file")
+		}
+		return r.importFile(ctx, args[0], os.Getenv("OID4VC_HOLDER_PRIVATE_JWK"))
 	}
 }
 
 func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
-
-	if len(os.Args) < 2 {
-		logger.Error("Usage: conformance_sdjwt <openid-credential-offer-uri|openid4vp-uri|sd-jwt-vc-file> [tx_code]")
+	if err := run(context.Background(), os.Args[1:], logger); err != nil {
+		logger.Error("Example failed", "error", "failed")
 		os.Exit(1)
 	}
-
-	if strings.HasPrefix(os.Args[1], "openid4vp://") {
-		presentStoredCredential(os.Args[1], logger)
-		return
-	}
-
-	if !strings.HasPrefix(os.Args[1], "openid-credential-offer://") {
-		importCredential(os.Args[1], logger)
-		return
-	}
-
-	explicitTxCode := strings.TrimSpace(os.Getenv("OID4VCI_TX_CODE"))
-	if len(os.Args) >= 3 {
-		explicitTxCode = strings.TrimSpace(os.Args[2])
-	}
-
-	walletConfig, err := buildWalletConfig(logger)
-	if err != nil {
-		logger.Error("Failed to configure wallet", "error", err)
-		os.Exit(1)
-	}
-
-	// wallet.NewWalletWithConfig fills every nil dispatcher with its default
-	// implementation, so only the client authentication and DPoP settings that
-	// have to track the test plan variants are supplied here.
-	w, err := wallet.NewWalletWithConfig(walletConfig)
-	if err != nil {
-		logger.Error("Failed to initialize wallet", "error", err)
-		os.Exit(1)
-	}
-
-	logger.Info("Wallet initialized")
-
-	mockKey := common.NewMockKeyEntry()
-	offer := parseCredentialOffer(os.Args[1], logger)
-	if err := validatePreAuthorizedFlow(offer); err != nil {
-		logger.Error("Invalid test plan / offer for this sample", "error", err)
-		logger.Error("Set Authorization Code Flow Variant to issuer_initiated and disable client_attestation-based client authentication")
-		os.Exit(1)
-	}
-	txCode, err := resolveTxCode(offer, explicitTxCode, logger)
-	if err != nil {
-		logger.Error("Missing tx_code", "error", err)
-		os.Exit(1)
-	}
-
-	savedCredential, err := w.ReceiveCredential(wallet.ReceiveCredentialRequest{
-		CredentialOffer: offer,
-		Type:            receiver.Oid4vci,
-		Key:             mockKey,
-		RequestedFormat: credential.SDJwtVC,
-		TxCode:          txCode,
-	})
-	if err != nil {
-		logger.Error("Failed to receive credential", "error", err)
-		os.Exit(1)
-	}
-
-	logger.Info("=== Credential Received ===")
-	logger.Info("Entry ID", "id", savedCredential.Entry.Id)
-	logger.Info("MimeType", "mime_type", savedCredential.Entry.MimeType)
-	logger.Info("Received At", "received_at", savedCredential.Entry.ReceivedAt)
-	logger.Info("Credential payload stored")
 }

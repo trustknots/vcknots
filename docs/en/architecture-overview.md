@@ -10,16 +10,15 @@ In VC ecosystems, interoperability based on standard protocols such as OpenID4VC
 
 For example, requirements for cloud environments, storage, key management methods, and Credential issuance rules differ between systems.
 
-VC Knots provides the following extension points as `provider` to accommodate these differences.
+The TypeScript services provide the following extension points through `provider`.
 
 - Enables replacement of system-specific business logic such as key generation, Nonce generation, identifier management, and Credential issuance policies.
 - Abstracts connections to external infrastructure such as data stores and KMS, enabling support for environments such as AWS and Google Cloud.
-- 
 - For details, see [Plugin Development - Creating a Custom Provider](./plugin-development/03-custom-provider.md).
 
 This design separates business logic from infrastructure dependencies.
 
-By combining `provider`, developers can efficiently implement Issuer, Wallet, or Verifier.
+TypeScript services compose providers for issuance and verification. The [Go Wallet](./wallet.md) receives storage, keys, and other adapters from its host.
 Samples in the repository also demonstrate usage and recommended deployment configurations.
 
 # Architecture Layers
@@ -48,7 +47,7 @@ The following diagram shows the scope covered by VC Knots.
 | Package | Language | Description |
 | --- | --- | --- |
 | `@trustknots/vcknots` | TypeScript | Implementation of OpenID4VCI / OpenID4VP, Issuer, Verifier, and Authorization Server functionality |
-| `github.com/trustknots/vcknots/wallet` | Go | Wallet functionality, DID and key management, and Credential management |
+| `github.com/trustknots/vcknots/wallet` | Go | Credential validation, storage, issuance, and presentation with host-managed keys |
 
 ## Infrastructure Integrations
 

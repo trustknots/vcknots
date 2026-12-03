@@ -1,201 +1,347 @@
-package common
+package serverexample
 
 import (
-	"crypto/ecdsa"
-	"crypto/elliptic"
+	"bytes"
+	"context"
 	"crypto/rand"
-	"crypto/sha256"
+	"crypto/tls"
 	"crypto/x509"
-	"encoding/base64"
+	"encoding/json"
+	"encoding/pem"
+	"errors"
 	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/url"
 	"os"
+	"slices"
+	"strings"
+	"time"
 
-	"github.com/go-jose/go-jose/v4"
 	"github.com/trustknots/vcknots/wallet"
-	"github.com/trustknots/vcknots/wallet/clientconfig"
-	"github.com/trustknots/vcknots/wallet/credstore"
-	"github.com/trustknots/vcknots/wallet/idprof"
-	"github.com/trustknots/vcknots/wallet/presenter"
-	"github.com/trustknots/vcknots/wallet/presenter/plugins/oid4vp"
-	"github.com/trustknots/vcknots/wallet/receiver"
-	"github.com/trustknots/vcknots/wallet/serializer"
-	"github.com/trustknots/vcknots/wallet/verifier"
+	"github.com/trustknots/vcknots/wallet/credential"
+	"github.com/trustknots/vcknots/wallet/format/jwtvc"
+	"github.com/trustknots/vcknots/wallet/format/sdjwtvc"
+	"github.com/trustknots/vcknots/wallet/key"
+	"github.com/trustknots/vcknots/wallet/keystore/soft"
+	"github.com/trustknots/vcknots/wallet/presentation"
+	"github.com/trustknots/vcknots/wallet/protocol/oid4vci"
+	"github.com/trustknots/vcknots/wallet/protocol/oid4vp"
+	"github.com/trustknots/vcknots/wallet/protocol/oid4vp/clientid/x509hash"
+	"github.com/trustknots/vcknots/wallet/protocol/oid4vp/clientid/x509sandns"
+	"github.com/trustknots/vcknots/wallet/status/bitstring"
+	"github.com/trustknots/vcknots/wallet/status/tokenlist"
+	"github.com/trustknots/vcknots/wallet/storage/mem"
+	issuerdid "github.com/trustknots/vcknots/wallet/trust/resolve/did"
+	"github.com/trustknots/vcknots/wallet/trust/resolve/jwtvcissuer"
+	issuerx509 "github.com/trustknots/vcknots/wallet/trust/resolve/x509"
+	"github.com/trustknots/vcknots/wallet/trust/roots/static"
 )
 
-const DefaultCertPath = "../../../server/samples/certificate-openid-test/certificate_openid.pem"
-
-// Paths of the sample client registration shared by the local server
-// integration examples. They are relative to each example's own directory.
 const (
+	DefaultRootsPath            = "../../../server/samples/certificate-openid-test/root_ca.pem"
 	DefaultClientConfigPath     = "../config/wallet-clients.json"
 	DefaultClientPrivateJWKPath = "../config/client-private.sample.jwks.json"
 	DefaultClientID             = "test-client-id"
 )
 
-// LoadClientAuth reads the sample client registration used by the local server
-// integration examples. The public half of the key it selects is the one
-// registered as test-client-id in server/samples/oauth-clients.json.
-//
-// AllowInsecureFilePermissions is passed deliberately: the sample private key
-// is committed so that the examples run straight after a clone, and git does
-// not preserve file modes. A real deployment keeps its signing key out of the
-// repository with mode 0600 and lets the permission check run.
-func LoadClientAuth() (wallet.ClientAuthConfig, error) {
-	return clientconfig.Load(
-		DefaultClientConfigPath,
-		clientconfig.WithClientID(DefaultClientID),
-		clientconfig.WithPrivateJWKFile(DefaultClientPrivateJWKPath),
-		clientconfig.AllowInsecureFilePermissions(),
-	)
-}
-
-type MockKeyEntry struct {
-	id         string
-	privateKey *ecdsa.PrivateKey
-}
-
-func NewMockKeyEntry() *MockKeyEntry {
-	dBytes, _ := base64.RawURLEncoding.DecodeString("jAfOh_53IRxqpEsFojZK8iHP--L8ol3ePEo3DnwiIyM")
-
-	// The public half is derived from d, so the x and y of the sample JWK are
-	// not needed here. ParseRawPrivateKey also rejects a scalar outside the
-	// curve order, which assigning D directly did not.
-	privateKey, err := ecdsa.ParseRawPrivateKey(elliptic.P256(), dBytes)
-	if err != nil {
-		panic(fmt.Sprintf("mock client key is not a valid P-256 private key: %v", err))
-	}
-
-	return &MockKeyEntry{
-		id:         "client-key-1",
-		privateKey: privateKey,
-	}
-}
-
-func (m *MockKeyEntry) ID() string {
-	return m.id
-}
-
-func (m *MockKeyEntry) PublicKey() jose.JSONWebKey {
-	return jose.JSONWebKey{
-		Key:       &m.privateKey.PublicKey,
-		KeyID:     m.id,
-		Algorithm: "ES256",
-		Use:       "sig",
-	}
-}
-
-func (m *MockKeyEntry) Sign(payload []byte) ([]byte, error) {
-	hash := sha256.Sum256(payload)
-
-	r, s, err := ecdsa.Sign(rand.Reader, m.privateKey, hash[:])
-	if err != nil {
-		return nil, fmt.Errorf("failed to sign with ECDSA: %w", err)
-	}
-
-	signature := make([]byte, 64)
-	rBytes := r.Bytes()
-	sBytes := s.Bytes()
-	copy(signature[32-len(rBytes):32], rBytes)
-	copy(signature[64-len(sBytes):64], sBytes)
-
-	return signature, nil
-}
-
 type Runtime struct {
-	CredStore  *credstore.CredStoreDispatcher
-	Serializer *serializer.SerializationDispatcher
-	Wallet     *wallet.Wallet
+	Wallet       *wallet.Wallet
+	Issuer       *oid4vci.Client
+	Verifier     *oid4vp.Client
+	HTTP         *http.Client
+	SampleHolder key.Ref
 }
 
-func NewOID4VPRuntime(certPath string) (*Runtime, error) {
-	credStore, err := credstore.NewCredStoreDispatcher(credstore.WithDefaultConfig())
+type RuntimeOptions struct {
+	ServerURL        string
+	VerifierCertPath string
+	TLSCAPath        string
+}
+
+func ServerURLFromEnv() string {
+	if raw := strings.TrimSpace(os.Getenv("VCKNOTS_SERVER_URL")); raw != "" {
+		return strings.TrimRight(raw, "/")
+	}
+	return "https://localhost:8443"
+}
+
+func LoadCertificates(path string) ([]*x509.Certificate, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("%w: read certificate bundle %q: %w", wallet.ErrConfig, path, err)
+	}
+	var certs []*x509.Certificate
+	for len(bytes.TrimSpace(raw)) != 0 {
+		raw = bytes.TrimSpace(raw)
+		if !bytes.HasPrefix(raw, []byte("-----BEGIN CERTIFICATE-----")) {
+			return nil, fmt.Errorf("%w: certificate bundle %q contains non-certificate data", wallet.ErrConfig, path)
+		}
+		block, rest := pem.Decode(raw)
+		if block == nil || block.Type != "CERTIFICATE" || len(block.Headers) != 0 {
+			return nil, fmt.Errorf("%w: malformed certificate PEM in %q", wallet.ErrConfig, path)
+		}
+		cert, err := x509.ParseCertificate(block.Bytes)
+		if err != nil {
+			return nil, fmt.Errorf("%w: certificate in %q: %w", wallet.ErrConfig, path, err)
+		}
+		certs = append(certs, cert)
+		raw = rest
+	}
+	if len(certs) == 0 {
+		return nil, fmt.Errorf("%w: empty certificate bundle %q", wallet.ErrConfig, path)
+	}
+	return certs, nil
+}
+
+// NewHTTPClient uses system TLS roots and adds the PEM certificates at caPath
+// when set. It returns redirect responses directly. Signed verifier trust is
+// configured separately by NewRuntime.
+func NewHTTPClient(caPath string) (*http.Client, error) {
+	defaultTransport, ok := http.DefaultTransport.(*http.Transport)
+	if !ok {
+		return nil, fmt.Errorf("%w: default HTTP transport must be an *http.Transport", wallet.ErrConfig)
+	}
+	transport := defaultTransport.Clone()
+	if caPath != "" {
+		certs, err := LoadCertificates(caPath)
+		if err != nil {
+			return nil, err
+		}
+		roots, err := x509.SystemCertPool()
+		if err != nil {
+			return nil, fmt.Errorf("load transport roots: %w", err)
+		}
+		for _, cert := range certs {
+			roots.AddCert(cert)
+		}
+		transport.TLSClientConfig = &tls.Config{RootCAs: roots}
+	}
+	return &http.Client{Transport: transport, Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, nil
+}
+
+// NewRuntime builds the sample wallet against the configured HTTPS endpoint.
+// It loads the bundled issuer trust and client registration from paths
+// relative to the example working directory.
+func NewRuntime(o RuntimeOptions, logger *slog.Logger) (*Runtime, error) {
+	server, err := url.Parse(o.ServerURL)
+	if err != nil || server.Scheme != "https" || server.Hostname() == "" || server.User != nil || server.RawQuery != "" || server.Fragment != "" {
+		return nil, fmt.Errorf("%w: VCKNOTS_SERVER_URL must name the server's actual HTTPS endpoint", wallet.ErrConfig)
+	}
+	if o.VerifierCertPath == "" {
+		o.VerifierCertPath = DefaultRootsPath
+	}
+	verifierCerts, err := LoadCertificates(o.VerifierCertPath)
 	if err != nil {
 		return nil, err
 	}
-
-	receiverDispatcher, err := receiver.NewReceivingDispatcher(receiver.WithDefaultConfig())
+	issuerCerts, err := LoadCertificates(DefaultRootsPath)
 	if err != nil {
 		return nil, err
 	}
-
-	serializerDispatcher, err := serializer.NewSerializationDispatcher(serializer.WithDefaultConfig())
+	rootsByPurpose := map[credential.TrustPurpose][]credential.RootOfTrust{}
+	for _, cert := range verifierCerts {
+		rootsByPurpose[credential.TrustPurposeVerifiers] = append(rootsByPurpose[credential.TrustPurposeVerifiers], credential.RootOfTrust{Certificate: cert.Raw})
+	}
+	// The committed sample credential uses this independent issuer certificate, not the incoming request's x5c.
+	for _, purpose := range []credential.TrustPurpose{credential.TrustPurposeIssuerKeys, credential.TrustPurposeStatusLists} {
+		for _, cert := range issuerCerts {
+			rootsByPurpose[purpose] = append(rootsByPurpose[purpose], credential.RootOfTrust{Certificate: cert.Raw})
+		}
+	}
+	roots, err := static.New(rootsByPurpose)
 	if err != nil {
 		return nil, err
 	}
-
-	verifierDispatcher, err := verifier.NewVerificationDispatcher(verifier.WithDefaultConfig())
+	client, err := NewHTTPClient(o.TLSCAPath)
 	if err != nil {
 		return nil, err
 	}
-
-	if certPath == "" {
-		certPath = DefaultCertPath
-	}
-
-	certFile, err := os.ReadFile(certPath)
+	keys := &soft.Store{}
+	clientOptions, err := LoadClientAuth(keys, o.ServerURL)
 	if err != nil {
 		return nil, err
 	}
-
-	certPool := x509.NewCertPool()
-	if !certPool.AppendCertsFromPEM(certFile) {
-		return nil, fmt.Errorf("failed to parse certificate")
-	}
-
-	oid4vpPresenter := &oid4vp.Oid4vpPresenter{
-		X509TrustChainRoots: certPool,
-	}
-	presenterDispatcher, err := presenter.NewPresentationDispatcher(
-		presenter.WithPlugin(presenter.Oid4vp, oid4vpPresenter),
-	)
+	metadata, err := sdjwtvc.NewHTTPTypeMetadata(client)
 	if err != nil {
 		return nil, err
 	}
-
-	idProf, err := idprof.NewIdentityProfileDispatcher(idprof.WithDefaultConfig())
+	sdFormat, err := sdjwtvc.NewFormat(metadata, sdjwtvc.WithLogger(logger))
 	if err != nil {
 		return nil, err
 	}
-
-	clientAuth, err := LoadClientAuth()
+	issuer, err := jwtvcissuer.New(jwtvcissuer.Options{Client: client})
 	if err != nil {
 		return nil, err
 	}
-
-	w, err := wallet.NewWalletWithConfig(wallet.Config{
-		CredStore:  credStore,
-		IDProfiler: idProf,
-		Receiver:   receiverDispatcher,
-		Serializer: serializerDispatcher,
-		Verifier:   verifierDispatcher,
-		Presenter:  presenterDispatcher,
-		ClientAuth: clientAuth,
-		// Key is left unset so that NewWalletWithConfig generates a DPoP key
-		// of its own. Reusing the registered client authentication key would
-		// tie DPoP key rotation to the client assertion key.
-		DPoP: wallet.DPoPConfig{Enabled: true},
+	certificates, err := issuerx509.New(issuerx509.Options{Roots: roots})
+	if err != nil {
+		return nil, err
+	}
+	holder, err := issuerdid.New(issuerdid.Options{Methods: []string{"jwk", "key"}})
+	if err != nil {
+		return nil, err
+	}
+	tokenStatus, err := tokenlist.New(tokenlist.Options{Client: client})
+	if err != nil {
+		return nil, err
+	}
+	bitStatus, err := bitstring.New(bitstring.Options{Client: client})
+	if err != nil {
+		return nil, err
+	}
+	w, err := wallet.New(wallet.Options{
+		Repository: mem.New(), Keys: keys, Formats: []wallet.Format{jwtvc.Format{}, sdFormat},
+		IssuerKeys: []wallet.PublicKeyResolver{issuer, certificates, holder},
+		Status:     []wallet.StatusResolver{tokenStatus, bitStatus}, Logger: logger,
+		CredentialPolicy: credential.Policy{
+			Formats: []string{"jwt_vc_json", "dc+sd-jwt"}, SigningAlgorithms: []string{"ES256"}, DIDMethods: []string{"key", "jwk"},
+			Issuers: []credential.IssuerRule{
+				{CredentialIssuer: o.ServerURL, KeyResolution: credential.KeyResolutionJWTVCIssuer, Binding: credential.BindingMapping, Mapped: []string{o.ServerURL}},
+				{KeyResolution: credential.KeyResolutionX5C, Binding: credential.BindingNone},
+			},
+		},
+		PresentationPolicy: presentation.Policy{Prefixes: []presentation.Prefix{presentation.PrefixX509Hash, presentation.PrefixX509SANDNS}},
 	})
 	if err != nil {
 		return nil, err
 	}
-
-	return &Runtime{
-		CredStore:  credStore,
-		Serializer: serializerDispatcher,
-		Wallet:     w,
-	}, nil
+	vci, err := oid4vci.New(w, client, clientOptions)
+	if err != nil {
+		return nil, err
+	}
+	dns, err := x509sandns.New(x509sandns.Options{Roots: roots})
+	if err != nil {
+		return nil, err
+	}
+	hash, err := x509hash.New(x509hash.Options{Roots: roots})
+	if err != nil {
+		return nil, err
+	}
+	vp, err := oid4vp.New(w, client, oid4vp.Options{Authenticators: []oid4vp.VerifierAuthenticator{dns, hash}, SigningAlgorithms: []string{"ES256"}})
+	if err != nil {
+		return nil, err
+	}
+	return &Runtime{Wallet: w, Issuer: vci, Verifier: vp, HTTP: client, SampleHolder: clientOptions.PrivateKeyJWT.Key}, nil
 }
 
-// NewConformancePresentationDispatcher builds the presentation dispatcher an OIDF
-// conformance run needs: it accepts whatever certificate arrives in the Request Object's
-// x5c and only checks that a dNSName SAN matches the client_id. There is no trust anchor to
-// configure, because the suite signs with a certificate the operator generates per test plan
-// (see examples/README.md). Never do this outside a test suite: it removes the trust anchor
-// behind client_id x509_san_dns.
-func NewConformancePresentationDispatcher() (*presenter.PresentationDispatcher, error) {
-	return presenter.NewPresentationDispatcher(
-		presenter.WithPlugin(presenter.Oid4vp, &oid4vp.Oid4vpPresenter{
-			InsecureSkipX509Verify: true,
-		}),
-	)
+func FetchCredentialOffer(ctx context.Context, client *http.Client, serverURL, configuration string) (string, error) {
+	req, err := http.NewRequest(http.MethodPost, serverURL+"/configurations/"+url.PathEscape(configuration)+"/offer", nil)
+	if err != nil {
+		return "", err
+	}
+	return fetchText(ctx, client, req)
+}
+
+// FetchPresentationRequest asks the sample server for a signed request URI
+// invocation for query. The wallet checks the request when Present receives it.
+func FetchPresentationRequest(ctx context.Context, client *http.Client, serverURL, callback string, query map[string]any) (string, error) {
+	raw, err := json.Marshal(map[string]any{
+		"query": map[string]any{"dcql_query": query}, "state": rand.Text(), "base_url": serverURL,
+		"is_request_uri": true, "response_uri": serverURL + callback, "client_id": "x509_san_dns:localhost",
+	})
+	if err != nil {
+		return "", err
+	}
+	req, err := http.NewRequest(http.MethodPost, serverURL+"/request-object", bytes.NewReader(raw))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	return fetchText(ctx, client, req)
+}
+
+func fetchText(ctx context.Context, client *http.Client, req *http.Request) (string, error) {
+	resp, err := client.Do(req.WithContext(ctx))
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close() //nolint:errcheck // Response body cleanup is best effort after the read or status check.
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, (64<<10)+1))
+	if err != nil {
+		return "", err
+	}
+	if len(raw) > 64<<10 {
+		return "", fmt.Errorf("server response exceeds 64 KiB")
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return "", fmt.Errorf("server returned HTTP %d: %s", resp.StatusCode, raw)
+	}
+	return strings.TrimSpace(string(raw)), nil
+}
+
+// Present runs the sample wallet flow, selecting the first available options
+// and credentials on behalf of the user.
+func Present(ctx context.Context, client *oid4vp.Client, invocation string, logger *slog.Logger) (oid4vp.Delivery, error) {
+	exchange, err := client.ReceiveRequest(ctx, invocation)
+	if err != nil {
+		if exchange != nil {
+			return decline(ctx, exchange, err)
+		}
+		return oid4vp.Delivery{}, err
+	}
+	session, err := exchange.Session()
+	if err != nil {
+		return oid4vp.Delivery{}, err
+	}
+	matches, request := session.Matches(), session.Request()
+	wanted := map[string]bool{}
+	var choices []int
+	for i, set := range matches.Sets {
+		if len(set.Options) == 0 {
+			if request.Query.CredentialSets[i].Required {
+				return decline(ctx, exchange, presentation.ErrUnsatisfied)
+			}
+			choices = append(choices, -1)
+			continue
+		}
+		choice := set.Options[0]
+		choices = append(choices, choice)
+		for _, id := range request.Query.CredentialSets[i].Options[choice] {
+			wanted[id] = true
+		}
+	}
+	var selections []presentation.Selection
+	for _, query := range matches.Queries {
+		if len(matches.Sets) > 0 && !wanted[query.QueryID] {
+			continue
+		}
+		if len(query.Answers) == 0 {
+			return decline(ctx, exchange, fmt.Errorf("%w: no credential for %q", presentation.ErrUnsatisfied, query.QueryID))
+		}
+		answer := query.Answers[0]
+		selections = append(selections, presentation.Selection{QueryID: query.QueryID, CredentialID: answer.CredentialID, Disclose: answer.Disclose})
+	}
+	for i, data := range request.TransactionData {
+		selected := slices.IndexFunc(selections, func(s presentation.Selection) bool { return slices.Contains(data.CredentialIDs, s.QueryID) })
+		if selected < 0 {
+			return decline(ctx, exchange, presentation.ErrUnsatisfied)
+		}
+		selections[selected].TransactionData = append(selections[selected].TransactionData, i)
+	}
+	if err := session.Select(selections, choices); err != nil {
+		return decline(ctx, exchange, err)
+	}
+	view, err := session.View()
+	if err != nil {
+		return oid4vp.Delivery{}, err
+	}
+	logger.Info("Approving example presentation", "verifier", view.Verifier.Identity(), "claims", view.Items, "transaction_data", view.TransactionData)
+	if err := session.Approve(view.Version); err != nil {
+		return oid4vp.Delivery{}, err
+	}
+	return exchange.Send(ctx)
+}
+
+func decline(ctx context.Context, exchange *oid4vp.Exchange, cause error) (oid4vp.Delivery, error) {
+	session, err := exchange.Session()
+	if err != nil {
+		return oid4vp.Delivery{}, errors.Join(cause, err)
+	}
+	if _, err := session.Decline(0); err != nil {
+		return oid4vp.Delivery{}, errors.Join(cause, err)
+	}
+	delivery, err := exchange.Send(ctx)
+	return delivery, errors.Join(cause, err)
 }

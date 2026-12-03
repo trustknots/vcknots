@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","additionalProperties":false,"properties":{"expect":{"type":"integer"},"expect_datasets":{"items":{"type":"string"},"type":["array","null"]},"id":{"type":"string"},"value":{"contentEncoding":"base64","type":["string","null"]}},"required":["expect","expect_datasets","id","value"],"title":"grant-update","type":"object"}

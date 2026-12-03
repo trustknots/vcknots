@@ -1,7 +1,9 @@
-package common
+package serverexample
 
 import (
+	"crypto"
 	"encoding/json"
+	"net/http"
 	"os"
 	"testing"
 
@@ -9,74 +11,108 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/trustknots/vcknots/wallet"
-	joseutil "github.com/trustknots/vcknots/wallet/common/jose"
-	"github.com/trustknots/vcknots/wallet/receiver"
+	"github.com/trustknots/vcknots/wallet/key"
+	"github.com/trustknots/vcknots/wallet/keystore/soft"
+	"github.com/trustknots/vcknots/wallet/protocol/oid4vci"
 )
-
-// serverClients is the subset of server/samples/oauth-clients.json needed to
-// confirm that the wallet-side and server-side sample files describe the same
-// client registration.
-type serverClients struct {
-	Clients []struct {
-		ClientID string              `json:"client_id"`
-		JWKS     *jose.JSONWebKeySet `json:"jwks"`
-	} `json:"clients"`
-}
 
 const serverClientsPath = "../../../server/samples/oauth-clients.json"
 
 func TestLoadClientAuth_ReadsCommittedSampleConfiguration(t *testing.T) {
-	clientAuth, err := LoadClientAuth()
+	keys := &soft.Store{}
+	o, err := LoadClientAuth(keys, "https://localhost:8443")
 	require.NoError(t, err)
+	assert.Equal(t, DefaultClientID, o.ClientID)
+	require.NotNil(t, o.PrivateKeyJWT)
+	assert.Equal(t, "https://authz.example.com", o.PrivateKeyJWT.Audience)
+	assert.Equal(t, "https://localhost:8443", o.PrivateKeyJWT.AuthorizationServer)
+	assert.Equal(t, "client-key-1", o.PrivateKeyJWT.KeyID)
+	assert.Equal(t, key.AlgorithmES256, o.PrivateKeyJWT.Key.Algorithm)
+	assert.Equal(t, oid4vci.DPoPPolicyRequired, o.DPoP)
+	assert.Equal(t, key.AlgorithmES256, o.DPoPAlgorithm)
 
-	assert.Equal(t, receiver.PrivateKeyJwt, clientAuth.Method)
-	assert.Equal(t, DefaultClientID, clientAuth.ClientID)
-	assert.Equal(t, jose.ES256, clientAuth.SigningAlg)
-	assert.Equal(t, "https://authz.example.com", clientAuth.AssertionAudience)
-
-	require.NotNil(t, clientAuth.Key)
-	publicJWK := clientAuth.Key.PublicKey()
-	assert.Equal(t, "client-key-1", publicJWK.KeyID)
-	assert.True(t, publicJWK.IsPublic(), "the wallet must not expose the private component")
-}
-
-func TestLoadClientAuth_ProducesAcceptedWalletConfig(t *testing.T) {
-	clientAuth, err := LoadClientAuth()
+	signature, err := keys.Sign(t.Context(), o.PrivateKeyJWT.Key.ID, key.AlgorithmES256, []byte("registered signing key"))
 	require.NoError(t, err)
-
-	w, err := wallet.NewWalletWithConfig(wallet.Config{ClientAuth: clientAuth})
-	require.NoError(t, err)
-	assert.NotNil(t, w)
+	assert.Len(t, signature, 64)
 }
 
 func TestSampleClientConfig_MatchesServerRegistration(t *testing.T) {
-	clientAuth, err := LoadClientAuth()
+	o, err := LoadClientAuth(&soft.Store{}, "https://localhost:8443")
 	require.NoError(t, err)
-
 	data, err := os.ReadFile(serverClientsPath)
 	require.NoError(t, err)
-
-	var registered serverClients
-	require.NoError(t, json.Unmarshal(data, &registered))
-
-	var registeredJWK *jose.JSONWebKey
-	for _, client := range registered.Clients {
-		if client.ClientID != clientAuth.ClientID || client.JWKS == nil {
+	var document struct {
+		Clients []struct {
+			ClientID  string             `json:"client_id"`
+			Method    string             `json:"token_endpoint_auth_method"`
+			Algorithm string             `json:"token_endpoint_auth_signing_alg"`
+			Audience  string             `json:"client_assertion_audience"`
+			JWKS      jose.JSONWebKeySet `json:"jwks"`
+		} `json:"clients"`
+	}
+	require.NoError(t, json.Unmarshal(data, &document))
+	for _, client := range document.Clients {
+		if client.ClientID != o.ClientID {
 			continue
 		}
-		for _, key := range client.JWKS.Keys {
-			if key.KeyID == clientAuth.Key.PublicKey().KeyID {
-				registeredJWK = &key
-				break
+		assert.Equal(t, "private_key_jwt", client.Method)
+		assert.Equal(t, "ES256", client.Algorithm)
+		assert.Equal(t, o.PrivateKeyJWT.Audience, client.Audience)
+		for _, public := range client.JWKS.Keys {
+			if public.KeyID != o.PrivateKeyJWT.KeyID {
+				continue
 			}
+			require.True(t, public.IsPublic())
+			thumb, err := public.Thumbprint(crypto.SHA256)
+			require.NoError(t, err)
+			var imported jose.JSONWebKey
+			require.NoError(t, imported.UnmarshalJSON(o.PrivateKeyJWT.Key.Public.JWK()))
+			actual, err := imported.Thumbprint(crypto.SHA256)
+			require.NoError(t, err)
+			assert.Equal(t, thumb, actual, "registered key in %s", serverClientsPath)
+			return
 		}
 	}
-	require.NotNil(t, registeredJWK,
-		"client %q key %q is not registered in %s",
-		clientAuth.ClientID, clientAuth.Key.PublicKey().KeyID, serverClientsPath)
+	t.Fatalf("sample client/key not registered in %s", serverClientsPath)
+}
 
-	equal, err := joseutil.EqualPublicKey(*registeredJWK, clientAuth.Key.PublicKey())
+func TestLoadClientAuth_RefusesChangedRegistration(t *testing.T) {
+	registration, err := os.ReadFile(DefaultClientConfigPath)
 	require.NoError(t, err)
-	assert.True(t, equal,
-		"the wallet signing key no longer matches the public key registered in %s", serverClientsPath)
+	private, err := os.ReadFile(DefaultClientPrivateJWKPath)
+	require.NoError(t, err)
+	for _, field := range []string{"client_id", "token_endpoint_auth_method", "token_endpoint_auth_signing_alg", "client_assertion_audience", "private_public_mismatch", "key_ops"} {
+		t.Run(field, func(t *testing.T) {
+			var document map[string]any
+			require.NoError(t, json.Unmarshal(registration, &document))
+			client := document["clients"].([]any)[0].(map[string]any) //nolint:errcheck // The fixture contains an array of client objects.
+			switch field {
+			case "private_public_mismatch":
+				other, err := (&soft.Store{}).Generate(t.Context(), key.Spec{Algorithm: key.AlgorithmES256, Count: 1, Use: key.UseClientInstance})
+				require.NoError(t, err)
+				var fields map[string]any
+				require.NoError(t, json.Unmarshal(other[0].Public.JWK(), &fields))
+				registered := client["jwks"].(map[string]any)["keys"].([]any)[0].(map[string]any) //nolint:errcheck // The client fixture contains a JWKS object with a key object.
+				registered["x"], registered["y"] = fields["x"], fields["y"]
+			case "key_ops":
+				client["jwks"].(map[string]any)["keys"].([]any)[0].(map[string]any)["key_ops"] = []string{"encrypt"} //nolint:errcheck // The client fixture contains a JWKS object with a key object.
+			default:
+				client[field] = ""
+			}
+			changed, err := json.Marshal(document)
+			require.NoError(t, err)
+			_, err = loadClientAuth(changed, private, &soft.Store{}, "https://localhost:8443")
+			require.ErrorIs(t, err, wallet.ErrConfig)
+		})
+	}
+}
+
+func TestNewHTTPClientRefusesUnsupportedDefaultTransport(t *testing.T) {
+	original := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = original })
+	http.DefaultTransport = nil
+
+	client, err := NewHTTPClient("")
+	require.ErrorIs(t, err, wallet.ErrConfig)
+	require.Nil(t, client)
 }

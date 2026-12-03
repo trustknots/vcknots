@@ -1,0 +1,62 @@
+{
+  "Schema": 1,
+  "ID": "issuance-1",
+  "State": "deferred",
+  "CredentialIssuer": "https://issuer.example",
+  "Policy": {
+    "Formats": [
+      "dc+sd-jwt",
+      "jwt_vc_json"
+    ],
+    "Issuers": [
+      {
+        "CredentialIssuer": "",
+        "KeyResolution": "x5c",
+        "Binding": "none",
+        "Mapped": null
+      }
+    ],
+    "DIDMethods": null,
+    "SigningAlgorithms": [
+      "ES256"
+    ],
+    "RequireKeyBinding": false,
+    "Status": {
+      "RequireReference": false,
+      "RefuseUnchecked": false
+    },
+    "ClockSkew": 60000000000
+  },
+  "Types": [
+    "urn:eu:pid:1"
+  ],
+  "BoundKeys": [
+    {
+      "ID": "k1",
+      "Public": {
+        "JWK": {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "MKBCTNIcKUSDii11ySs3526iDZ8AiTo7Tu6KPAqv7D4",
+          "y": "4Etl6SRW2YiLUrN5vfvVHuhp7x8PxltmWWlbbM4IFyM"
+        }
+      },
+      "Algorithm": "ES256"
+    },
+    {
+      "ID": "k2",
+      "Public": {
+        "JWK": {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU",
+          "y": "x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0"
+        }
+      },
+      "Algorithm": "ES256"
+    }
+  ],
+  "NotBefore": "2026-01-02T03:04:35Z",
+  "CredentialIdentifier": "",
+  "Issued": null
+}

@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","additionalProperties":false,"properties":{"added_version":{"type":"integer"},"id":{"type":"string"},"retire_holder_key":{"type":"boolean"}},"title":"record-added","type":"object"}

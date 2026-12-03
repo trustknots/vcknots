@@ -1,5 +1,214 @@
 [tools]
 go = "1.27.4"
+golangci-lint = "2.15.0"
+zig = "0.17.1"
+node = "26.13.0"
+
+[tools."http:android-ndk"]
+version = "r30"
+os = ["linux"]
+url = "https://dl.google.com/android/repository/android-ndk-{{ version }}-linux.zip"
+checksum = "sha1:5107f898313790e449e87eee2183d9a20602dee9"
+strip_components = 1
+bin_path = "toolchains/llvm/prebuilt/linux-x86_64/bin"
+filter_bins = ["aarch64-linux-android24-clang"]
 
 [env]
 GOPRIVATE = "github.com/trustknots/vcknots/wallet"
+WALLET_GOIMPORTS_VERSION = "v0.53.0"
+WALLET_GOFUMPT_VERSION = "v0.12.0"
+
+[tasks.format]
+description = "Check Go formatting and imports"
+run = '''
+set -eu
+unformatted=$(go run mvdan.cc/gofumpt@"$WALLET_GOFUMPT_VERSION" -l .)
+imports=$(go run golang.org/x/tools/cmd/goimports@"$WALLET_GOIMPORTS_VERSION" -l .)
+if [ -n "$unformatted$imports" ]; then
+    printf '%s\n' "$unformatted" "$imports"
+    exit 1
+fi
+'''
+
+[tasks.format-fix]
+description = "Format Go files and organize imports"
+run = [
+    'go run golang.org/x/tools/cmd/goimports@"$WALLET_GOIMPORTS_VERSION" -w .',
+    'go run mvdan.cc/gofumpt@"$WALLET_GOFUMPT_VERSION" -w .',
+]
+
+[tasks.lint]
+description = "Check Go code, dependency direction, and public API boundaries"
+run = [
+    "golangci-lint run ./...",
+    "go test ./internal/architecture -run '^Test(ImportRules|NoInternalTypesInExportedAPI)$' -count=1",
+]
+
+[tasks.test]
+description = "Run Wallet tests with race detection and coverage"
+run = "go test -race -coverpkg=./... ./... -coverprofile=cover.out"
+
+[tasks."test:core"]
+description = "Run CI race tests for packages outside the dedicated WASM transport matrix"
+run = '''
+set -eu
+packages=$(go list ./...)
+printf '%s\n' "$packages" | grep -v '/abi/wasmapi$' | xargs go test -race -coverpkg=./... -coverprofile=cover.out
+'''
+
+[tasks.pbt]
+description = "Run the Wallet property suites with 500 cases per Rapid check"
+run = "go test -race -count=1 . ./internal/integration ./abi ./credential ./issuance ./presentation ./protocol/oid4vp -run 'Property$|^Test(DeferredIssuanceLifecycle|RefreshReceiveRecovery)$' -rapid.checks=500"
+
+[tasks.examples]
+description = "Build, test, and lint the standalone example modules"
+run = '''
+set -eu
+for module in examples/*/go.mod; do
+    dir=${module%/go.mod}
+    printf '==> %s\n' "$dir"
+    (
+        cd "$dir"
+        go build ./...
+        go test -race ./...
+        golangci-lint run --config ../../.golangci.yml ./...
+    )
+done
+'''
+
+[tasks."example:wasm"]
+description = "Run the Wallet WASM guest with Node host callbacks"
+run = '''
+set -eu
+build_dir=$(mktemp -d)
+trap 'rm -rf "$build_dir"' EXIT
+GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -o "$build_dir/wallet.wasm" ./abi/wasmapi/cmd/wallet
+node examples/host-node/node.mjs "$build_dir/wallet.wasm"
+'''
+
+[tasks."example:capi"]
+description = "Run the Wallet C shared library with Python host callbacks"
+run = '''
+set -eu
+build_dir=$(mktemp -d)
+trap 'rm -rf "$build_dir"' EXIT
+BUILD_DIR="$build_dir" mise run --skip-tools build:host-python
+"${PYTHON:-python3}" examples/host-python/main.py "$build_dir"
+'''
+
+[tasks."build:host-python"]
+description = "Build the C shared library and Python callback bridge in BUILD_DIR"
+hide = true
+run = '''
+set -eu
+: "${BUILD_DIR:?BUILD_DIR is required}"
+go build -buildmode=c-shared -o "$BUILD_DIR/libwallet.so" ./abi/capi
+"${CC:-cc}" -std=c11 -Wall -Wextra -Werror -shared -fPIC -Iabi/capi \
+    examples/host-python/native/bridge.c -L"$BUILD_DIR" -lwallet \
+    -Wl,-rpath,"$BUILD_DIR" -o "$BUILD_DIR/libpythonhost.so"
+'''
+
+[tasks."test:capi"]
+description = "Build and test the Wallet C shared and static libraries"
+run = '''
+set -eu
+build_dir=$(mktemp -d)
+trap 'rm -rf "$build_dir"' EXIT
+go build -buildmode=c-shared -o "$build_dir/libwallet.so" ./abi/capi
+go build -buildmode=c-archive -o "$build_dir/libwallet.a" ./abi/capi
+"${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Iabi/capi abi/capi/testdata/host.c \
+    -L"$build_dir" -lwallet -Wl,-rpath,"$build_dir" -o "$build_dir/host-shared"
+"$build_dir/host-shared"
+"${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Iabi/capi abi/capi/testdata/host.c \
+    "$build_dir/libwallet.a" -lpthread -ldl -lm -o "$build_dir/host-archive"
+"$build_dir/host-archive"
+go test -tags=capi_test -race -timeout=60s ./abi/capi
+GOEXPERIMENT=cgocheck2 go test -tags=capi_test -timeout=60s ./abi/capi
+go test -tags=capi_test -run='^$' -bench=BenchmarkCgoRoundTrip -benchmem ./abi/capi
+'''
+
+[tasks."test:host-python"]
+description = "Verify the Python repository and run the C API host scenario"
+run = '''
+set -eu
+build_dir=$(mktemp -d)
+trap 'rm -rf "$build_dir"' EXIT
+BUILD_DIR="$build_dir" mise run --skip-tools build:host-python
+cd examples/host-python
+python=${PYTHON:-python3}
+PYTHON="$python" go test -race -timeout=120s .
+WALLET_LIBRARY_DIR="$build_dir" "$python" -m unittest -v test_host.py
+"$python" main.py "$build_dir"
+'''
+
+[tasks."test:mobile"]
+description = "Check Android and iOS package boundaries and build the Android arm64 C library"
+run = '''
+set -eu
+CI=1 go test ./internal/architecture -run '^TestImportRules$/(android|ios)$' -v -count=1
+CI=1 go test ./internal/architecture -run '^TestIOSToolchainLeavesWorkDirClean$' -v -count=1
+build_dir=$(mktemp -d)
+trap 'rm -rf "$build_dir"' EXIT
+CGO_ENABLED=1 GOOS=android GOARCH=arm64 CC="$(readlink -f "$(command -v aarch64-linux-android24-clang)")" \
+    go build -buildmode=c-shared -o "$build_dir/libwallet.so" ./abi/capi
+'''
+
+[tasks."test:ios-xcframework"]
+description = "Build the iOS device and simulator XCFramework with Xcode"
+run = '''
+set -eu
+build_dir=$(mktemp -d)
+trap 'rm -rf "$build_dir"' EXIT
+./abi/capi/xcframework.sh "$build_dir"
+/usr/libexec/PlistBuddy -c 'Print :AvailableLibraries' "$build_dir/Wallet.xcframework/Info.plist"
+'''
+
+[tasks."build:test-server"]
+description = "Build the issuer and verifier used by Wallet integration tests"
+run = '''
+set -eu
+cd ..
+pnpm --filter @trustknots/server-core... install --frozen-lockfile
+pnpm --filter @trustknots/server-core... build
+test -f "issuer+verifier/lib/index.js"
+test -f server/core/lib/routes/authz.js
+test -f server/core/lib/routes/issue.js
+'''
+
+[tasks."test:wasm-binding"]
+description = "Test WASM byte transport and callback reentry"
+run = "go test -race -json ./abi/wasmapi -timeout 360s -count=1 -run '^TestBinding$'"
+
+[tasks."test:wasm-operations"]
+description = "Test Wallet operations over WASM"
+run = "go test -race -json ./abi/wasmapi -timeout 360s -count=1 -skip '^TestBinding$'"
+
+[tasks."test:wasm-node"]
+description = "Build and test the Wallet reactor and Node host"
+run = '''
+set -eu
+build_dir=$(mktemp -d)
+trap 'rm -rf "$build_dir"' EXIT
+GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -o "$build_dir/wallet.wasm" ./abi/wasmapi/cmd/wallet
+GOOS=wasip1 GOARCH=wasm go list -deps ./abi/wasmapi/cmd/wallet > "$build_dir/deps.txt"
+if grep -q '^go.etcd.io/bbolt' "$build_dir/deps.txt"; then
+    echo "Wallet reactor depends on bbolt" >&2
+    exit 1
+fi
+wc -c "$build_dir/wallet.wasm"
+WALLET_WASM="$build_dir/wallet.wasm" node --test examples/host-node/*.test.mjs
+(cd examples/host-node && go test -race ./...)
+node examples/host-node/node.mjs "$build_dir/wallet.wasm"
+'''
+
+[tasks."test:wasm-plugin"]
+description = "Rebuild the Format plugin and verify the sandbox and Format contract"
+run = '''
+set -eu
+build_dir=$(mktemp -d)
+trap 'rm -rf "$build_dir"' EXIT
+rustup toolchain install 1.85.0 --profile minimal --target wasm32-unknown-unknown
+sh format/wasm/testdata/plugin/rebuild.sh "$build_dir"
+cmp "$build_dir/wasm32-unknown-unknown/release/format_fixture.wasm" format/wasm/testdata/plugin.wasm
+go test -race ./format/wasm -count=1 -timeout 30s
+'''
