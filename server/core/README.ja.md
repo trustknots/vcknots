@@ -2,10 +2,11 @@
 
 サンプルサーバーパッケージ向けの共通サーバー実装です。
 
-このパッケージには、`server/single` と `server/google-cloud` で共有する サーバーブートストラップ、Hono アプリ生成処理、ルート実装、ユーティリティが含まれます。
+このパッケージには、`server/single`、`server/google-cloud`、`server/aws` で共有する サーバーブートストラップ、Hono アプリ生成処理、ルート実装、ユーティリティが含まれます。
 
 - `server/single`
 - `server/google-cloud`
+- `server/aws`
 
 パッケージ名: `@trustknots/server-core`
 
@@ -103,6 +104,8 @@ state は明示的なライフサイクルをたどります：`reserved` → `r
 VP 検証が失敗した場合、state は `processing` のまま TTL が切れるか `DELETE /presentation-transaction/:transactionId` が呼ばれるまで残ります。その間は、同じ state での `/callback` の再送も `/request` のやり直しも `invalid_request` になります。これは VP の二重検証を防ぐための意図的な挙動です。
 
 Firestore を使った実装例は [Google Cloud サーバー README](../google-cloud/README.ja.md#vpaudtransactionstore-firestore-実装) を参照してください。
+
+DynamoDB を使った実装は [`server/aws/src/utils/dynamodb-direct-post-state-store.ts`](../aws/src/utils/dynamodb-direct-post-state-store.ts) を参照してください。
 
 ## ビルド
 
