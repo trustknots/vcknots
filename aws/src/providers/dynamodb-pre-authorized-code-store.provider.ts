@@ -3,7 +3,7 @@ import { PreAuthorizedCodeStoreEntry } from '@trustknots/vcknots'
 import { raise } from '@trustknots/vcknots/errors'
 import { PreAuthorizedCodeStoreProvider } from '@trustknots/vcknots/providers'
 import { DynamoDbProviderOptions, resolveDynamoDbDocumentClient } from './dynamodb'
-import { hashTxCode } from './hash.utils'
+import { hashTxCode, requireTxCodePepper } from './hash.utils'
 
 export type DynamoDbPreAuthorizedCodeStoreOptions = DynamoDbProviderOptions & {
   tableName: string
@@ -51,6 +51,8 @@ const toDigitString = (value: string | number): string | null => {
 export const dynamodbPreAuthorizedCodeStore = (
   options: DynamoDbPreAuthorizedCodeStoreOptions
 ): PreAuthorizedCodeStoreProvider => {
+  // Fail when the store is constructed (server startup) rather than on the first tx_code.
+  requireTxCodePepper()
   const client = resolveDynamoDbDocumentClient(options)
   const { tableName, expiresIn = DEFAULT_EXPIRES_IN_MS } = options
   const defaultTtlSecRaw = Math.floor(expiresIn / 1000)

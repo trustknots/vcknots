@@ -76,7 +76,7 @@ cp .env.example .env
 |---|---|---|
 | `AWS_REGION` | 全サーバー **必須** | DynamoDB テーブルと KMS 鍵が存在する AWS リージョン（例: `ap-northeast-1`） |
 | `AWS_PROFILE` | 全サーバー（任意） | 使用する AWS プロファイル（省略時はデフォルトを使用） |
-| `TX_CODE_PEPPER` | 全サーバー **必須** | `tx_code` を DynamoDB に保存する前に HMAC ハッシュ化するための秘密 pepper |
+| `TX_CODE_PEPPER` | Issuer・Authz **必須** | `tx_code` を DynamoDB に保存する前に HMAC ハッシュ化するための秘密 pepper |
 | `ISSUERS_TABLE_NAME` | Issuer **必須** | DynamoDB テーブル名（スタック出力: `IssuersTableName`） |
 | `NONCES_TABLE_NAME` | Issuer・Authz **必須** | DynamoDB テーブル名（スタック出力: `NoncesTableName`） |
 | `PRE_CODES_TABLE_NAME` | Issuer・Authz **必須** | DynamoDB テーブル名（Issuer/Authz 共通、スタック出力: `PreCodesTableName`） |
@@ -102,7 +102,7 @@ cp .env.example .env
 
 **`ISSUERS_TABLE_NAME`・`PRE_CODES_TABLE_NAME`（Issuer・Authz）・`NONCES_TABLE_NAME`（Issuer・Authz・Verifier）・`AUTH_SERVERS_TABLE_NAME`・`AUTHZ_OAUTH_CLIENTS_TABLE_NAME`・`AUTHZ_OAUTH_POLICIES_TABLE_NAME`・`ALLOWED_CREDENTIAL_CONFIGURATIONS_TABLE_NAME`・`DPOP_PROOF_JTIS_TABLE_NAME`（Issuer・Authz）・`OAUTH_CLIENT_ASSERTION_JTIS_TABLE_NAME`（Authz）・`VERIFIERS_TABLE_NAME`・`REQUEST_OBJECTS_TABLE_NAME`・`VERIFIER_TRANSACTIONS_TABLE_NAME`・`VERIFIER_STATES_TABLE_NAME` は必須**です。必要なテーブル名が未設定の場合、該当サーバーは起動時に終了します。
 
-**`TX_CODE_PEPPER` は全サーバーで必須**です。`tx_code` を DynamoDB に保存する前に HMAC-SHA256 でハッシュ化するための秘密値（pepper）です。`@trustknots/aws` は import 時にこの値を評価するため、未設定の場合は Issuer・Authorization Server・Verifier のいずれも起動時に `TX_CODE_PEPPER environment variable is required` でエラーになります。十分に長いランダム文字列を設定し、環境ごとに固定して運用してください（変更すると既存データの `tx_code` 検証に失敗します）。
+**`TX_CODE_PEPPER` は Issuer と Authorization Server で必須**です。`tx_code` を DynamoDB に保存する前に HMAC-SHA256 でハッシュ化するための秘密値（pepper）です。`dynamodbPreAuthorizedCodeStore` の生成時にこの値をチェックするため、未設定の場合はどちらも起動時に `TX_CODE_PEPPER environment variable is required` でエラーになります。Verifier では使用しません。十分に長いランダム文字列を設定し、環境ごとに固定して運用してください（変更すると既存データの `tx_code` 検証に失敗します）。
 
 誤った `tx_code` の試行は、pre-authorized code ごとに `dynamodbPreAuthorizedCodeStore` が制限します（既定 **5** 回）。上限を変える場合は、`server/aws/src/apps` で provider を生成するときに `maxTxCodeAttempts` を渡してください（環境変数は未対応です）。上限到達後はコードが削除され、正しい `tx_code` でも以降のリクエストは `invalid_grant` になります。
 

@@ -76,7 +76,7 @@ Edit `.env`. Table names are available in the CloudFormation stack outputs after
 |---|---|---|
 | `AWS_REGION` | All **required** | AWS region where the DynamoDB tables and KMS keys live (e.g. `ap-northeast-1`) |
 | `AWS_PROFILE` | All (optional) | AWS profile to use (omit to use the default) |
-| `TX_CODE_PEPPER` | All **required** | Secret pepper used to HMAC-hash `tx_code` before storing it in DynamoDB |
+| `TX_CODE_PEPPER` | Issuer & Authz **required** | Secret pepper used to HMAC-hash `tx_code` before storing it in DynamoDB |
 | `ISSUERS_TABLE_NAME` | Issuer **required** | DynamoDB table name (stack output: `IssuersTableName`) |
 | `NONCES_TABLE_NAME` | Issuer & Authz **required** | DynamoDB table name (stack output: `NoncesTableName`) |
 | `PRE_CODES_TABLE_NAME` | Issuer & Authz **required** | DynamoDB table name, shared by both servers (stack output: `PreCodesTableName`) |
@@ -102,7 +102,7 @@ Edit `.env`. Table names are available in the CloudFormation stack outputs after
 
 **`ISSUERS_TABLE_NAME`, `PRE_CODES_TABLE_NAME` (Issuer & Authz), `NONCES_TABLE_NAME` (Issuer, Authz & Verifier), `AUTH_SERVERS_TABLE_NAME`, `AUTHZ_OAUTH_CLIENTS_TABLE_NAME`, `AUTHZ_OAUTH_POLICIES_TABLE_NAME`, `ALLOWED_CREDENTIAL_CONFIGURATIONS_TABLE_NAME`, `DPOP_PROOF_JTIS_TABLE_NAME` (Issuer & Authz), `OAUTH_CLIENT_ASSERTION_JTIS_TABLE_NAME` (Authz), `VERIFIERS_TABLE_NAME`, `REQUEST_OBJECTS_TABLE_NAME`, `VERIFIER_TRANSACTIONS_TABLE_NAME`, and `VERIFIER_STATES_TABLE_NAME` are required** — each server exits at startup if a table name it needs is missing.
 
-**`TX_CODE_PEPPER` is required by every server.** It is a secret pepper used to HMAC-hash `tx_code` values before storing them in DynamoDB. Because `@trustknots/aws` evaluates it at import time, the Issuer, Authorization Server, and Verifier all fail at startup with `TX_CODE_PEPPER environment variable is required` when it is missing. Use a sufficiently long random secret and keep it stable per environment — rotating it invalidates previously stored `tx_code` hashes.
+**`TX_CODE_PEPPER` is required by the Issuer and Authorization Server.** It is a secret pepper used to HMAC-hash `tx_code` values before storing them in DynamoDB. `dynamodbPreAuthorizedCodeStore` checks it when it is constructed, so both servers fail at startup with `TX_CODE_PEPPER environment variable is required` when it is missing. The Verifier does not use it. Use a sufficiently long random secret and keep it stable per environment — rotating it invalidates previously stored `tx_code` hashes.
 
 Failed `tx_code` attempts are limited per pre-authorized code (default **5**) by `dynamodbPreAuthorizedCodeStore`. To change the limit, pass `maxTxCodeAttempts` when constructing the provider in `server/aws/src/apps` (no environment variable yet). After the limit is reached the code is deleted, and further requests fail with `invalid_grant` even with the correct `tx_code`.
 
