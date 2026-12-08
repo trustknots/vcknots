@@ -1,0 +1,28 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string" },
+		"owner": { "type": "string" },
+		"spec": {
+			"additionalProperties": false,
+			"properties": {
+				"algorithm": { "type": "string" },
+				"count": { "type": "integer" },
+				"storage": { "items": { "type": "string" }, "type": ["array", "null"] },
+				"use": {
+					"enum": ["client_instance", "credential_binding", "dpop"],
+					"type": "string"
+				},
+				"user_authentication": {
+					"items": { "type": "string" },
+					"type": ["array", "null"]
+				}
+			},
+			"type": "object"
+		}
+	},
+	"required": ["id", "owner", "spec"],
+	"title": "key-allocation-begin-request",
+	"type": "object"
+}

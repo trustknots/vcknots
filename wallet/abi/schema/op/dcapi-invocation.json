@@ -1,0 +1,11 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": {
+		"data": {},
+		"origin": { "type": "string" },
+		"protocol": { "type": "string" }
+	},
+	"title": "dcapi-invocation",
+	"type": "object"
+}

@@ -1,0 +1,59 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": {
+		"deadline_ms": { "type": "integer" },
+		"input": {
+			"additionalProperties": false,
+			"properties": {
+				"check_issuer_crls": { "type": "boolean" },
+				"client_id": { "type": "string" },
+				"client_instance_key": {
+					"anyOf": [
+						{
+							"additionalProperties": false,
+							"properties": {
+								"algorithm": { "type": "string" },
+								"id": { "type": "string" },
+								"public": {
+									"additionalProperties": true,
+									"description": "Public JWK (RFC 7517); extension members are preserved.",
+									"type": "object"
+								}
+							},
+							"type": "object"
+						},
+						{ "type": "null" }
+					]
+				},
+				"enable_mdoc": { "type": "boolean" },
+				"formats": {
+					"items": {
+						"additionalProperties": false,
+						"properties": {
+							"id": { "type": "string" },
+							"port": { "type": "string" },
+							"transaction_data_hash_algorithms": {
+								"items": { "type": "string" },
+								"type": ["array", "null"]
+							}
+						},
+						"type": "object"
+					},
+					"type": ["array", "null"]
+				},
+				"ports": {
+					"additionalProperties": { "type": "string" },
+					"type": ["object", "null"]
+				},
+				"redirect_uri": { "type": "string" },
+				"repository_version": { "const": 6, "type": "integer" }
+			},
+			"required": ["repository_version"],
+			"type": "object"
+		}
+	},
+	"required": ["input"],
+	"title": "open-request",
+	"type": "object"
+}

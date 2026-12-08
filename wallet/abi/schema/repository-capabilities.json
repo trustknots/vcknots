@@ -1,0 +1,10 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": {
+		"repository_version": { "const": 6, "type": "integer" }
+	},
+	"required": ["repository_version"],
+	"title": "repository-capabilities",
+	"type": "object"
+}

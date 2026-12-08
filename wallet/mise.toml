@@ -1,5 +1,467 @@
 [tools]
 go = "1.27.4"
+golangci-lint = "2.15.0"
+zig = "0.17.1"
+node = "26.13.0"
+
+[tools."http:android-ndk"]
+version = "r30"
+os = ["linux"]
+url = "https://dl.google.com/android/repository/android-ndk-{{ version }}-linux.zip"
+checksum = "sha1:5107f898313790e449e87eee2183d9a20602dee9"
+strip_components = 1
+bin_path = "toolchains/llvm/prebuilt/linux-x86_64/bin"
+filter_bins = ["aarch64-linux-android24-clang"]
 
 [env]
 GOPRIVATE = "github.com/trustknots/vcknots/wallet"
+WALLET_GOIMPORTS_VERSION = "v0.53.0"
+WALLET_GOFUMPT_VERSION = "v0.12.0"
+
+[tasks.format]
+description = "Check Go formatting and imports"
+run = '''
+set -eu
+unformatted=$(go run mvdan.cc/gofumpt@"$WALLET_GOFUMPT_VERSION" -l .)
+imports=$(go run golang.org/x/tools/cmd/goimports@"$WALLET_GOIMPORTS_VERSION" -l .)
+if [ -n "$unformatted$imports" ]; then
+    printf '%s\n' "$unformatted" "$imports"
+    exit 1
+fi
+'''
+
+[tasks.format-fix]
+description = "Format Go files and organize imports"
+run = [
+    'go run golang.org/x/tools/cmd/goimports@"$WALLET_GOIMPORTS_VERSION" -w .',
+    'go run mvdan.cc/gofumpt@"$WALLET_GOFUMPT_VERSION" -w .',
+]
+
+[tasks.lint]
+description = "Check Go code, dependency direction, and public API boundaries"
+run = [
+    "golangci-lint run ./...",
+    "go test ./internal/architecture -run '^Test(ImportRules|NoInternalTypesInExportedAPI|ConstructionContract)$' -count=1",
+    "go test -tags=vcknots_admission_candidate ./internal/architecture -run '^Test(ImportRules|NoInternalTypesInExportedAPI|ConstructionContract)$' -count=1",
+]
+
+[tasks.test]
+description = "Run Wallet tests with race detection and coverage"
+run = "go test -race -coverpkg=./... ./... -coverprofile=cover.out"
+
+[tasks."test:core"]
+description = "Run core CI race tests with coverage"
+run = '''
+set -eu
+packages=$(go list ./...)
+printf '%s\n' "$packages" | grep -vE '/(abi/wasmapi|storage/bolt(/maintenance)?)$' |
+    xargs go test -race -coverpkg=./... -coverprofile=cover.out -skip '^Test.*Property$'
+'''
+
+[tasks."test:bolt"]
+description = "Run one deterministic bbolt CI race test group with coverage"
+run = '''
+set -eu
+contracts='TestRepository|TestIndexedRepositoryContract|TestSuccessorRepositoryContract'
+group=${WALLET_BOLT_GROUP:-}
+case "$group" in
+    TestRepository|TestIndexedRepositoryContract|TestSuccessorRepositoryContract)
+        set -- -run "^$group$" ./storage/bolt
+        ;;
+    remaining) set -- -skip "^($contracts|Test.*Property)$" ./storage/bolt ./storage/bolt/maintenance ;;
+    *) echo "Unknown WALLET_BOLT_GROUP '$group'" >&2; exit 1 ;;
+esac
+go test -race -v -count=1 -coverpkg=./... -coverprofile=cover.out "$@"
+'''
+
+[tasks.pbt]
+description = "Run the Wallet property suites with 500 cases per Rapid check"
+run = '''
+set -eu
+for group in abi abi-retirement mem mem-retirement bolt-allocation bolt-membership-index bolt-retirement remaining; do
+    WALLET_PBT_GROUP="$group" mise run --skip-tools pbt:group
+done
+'''
+
+[tasks."pbt:group"]
+description = "Run one Wallet property group"
+# Go test deadlines can cause Rapid to pass before completing all cases.
+timeout = "20m"
+run = '''
+set -efu
+group=${WALLET_PBT_GROUP:-}
+retirement=TestRepositoryUnallocatedKeyRetirementProperty
+package_group=${group%-retirement}
+package_pattern=./...
+case "$group" in
+    abi|mem) set -- -run '^Test.*Property$' -skip "^$retirement$" ;;
+    bolt-allocation)
+        package_group=bolt
+        selector='TestRepositoryAllocationProperty|TestRepositoryAllocationMembersProperty'
+        set -- -run "^($selector)$"
+        ;;
+    bolt-membership-index)
+        package_group=bolt
+        selector='TestIndexedGrantMembersProperty|TestIndexedProjectionScheduleProperty|TestGrantMembersProperty'
+        set -- -run "^($selector)$"
+        ;;
+    abi-retirement|mem-retirement|bolt-retirement)
+        set -- -run "^$retirement$"
+        ;;
+    host-node-*|host-python-*)
+        host=${group%-*}
+        cd "examples/$host"
+        package_group=host
+        package_pattern=.
+        prefix=TestRepository
+        if [ "$host" = host-python ]; then
+            prefix=TestPythonRepository
+            export PYTHON="${PYTHON:-python3}"
+        fi
+        case "${group##*-}" in
+            allocation) selector="${prefix}AllocationProperty|${prefix}UnallocatedKeyRetirementProperty" ;;
+            members) selector="${prefix}AllocationMembersProperty" ;;
+            *) echo "Unknown WALLET_PBT_GROUP '$group'" >&2; exit 1 ;;
+        esac
+        set -- -run "^($selector)$"
+        ;;
+    remaining) set -- -run '^Test.*Property$' ;;
+    *) echo "Unknown WALLET_PBT_GROUP '$group'" >&2; exit 1 ;;
+esac
+test_imports=$(go list -race -f '{% raw %}{{.ImportPath}}{{range .TestImports}} {{.}}{{end}}{{range .XTestImports}} {{.}}{{end}}{% endraw %}' "$package_pattern")
+packages=$(printf '%s\n' "$test_imports" | awk -v group="$package_group" '{
+    package_group = "remaining"
+    if ($1 == "github.com/trustknots/vcknots/wallet/abi" ||
+        $1 == "github.com/trustknots/vcknots/wallet/abi/internal/contract") package_group = "abi"
+    if ($1 == "github.com/trustknots/vcknots/wallet/storage/mem") package_group = "mem"
+    if ($1 == "github.com/trustknots/vcknots/wallet/storage/bolt") package_group = "bolt"
+    if (group != "host" && package_group != group) next
+    for (i = 2; i <= NF; i++)
+        if ($i == "pgregory.net/rapid") {
+            print $1
+            break
+        }
+}')
+if [ -z "$packages" ]; then
+    echo "No Wallet packages import Rapid in tests for group '$group'" >&2
+    exit 1
+fi
+printf 'Wallet property group %s packages:\n%s\n' "$group" "$packages"
+# Split the Go import paths into arguments. The shell's -f option disables globbing.
+# shellcheck disable=SC2086
+set -- -race -v -timeout=0 -count=1 "$@" $packages -rapid.checks=500
+case "$group" in
+    *-retirement|bolt-allocation|bolt-membership-index|host-*)
+        log=$(mktemp)
+        trap 'rm -f "$log"' EXIT
+        go test "$@" > "$log" || { cat "$log"; exit 1; }
+        cat "$log"
+        ;;
+    *) go test "$@" ;;
+esac
+case "$group" in
+    *-retirement)
+        if ! grep -q "^--- PASS: $retirement (" "$log" ||
+            ! grep -Fq '[rapid] OK, passed 500 tests (' "$log" ||
+            grep -q -- '--- SKIP:' "$log"; then
+            echo "Expected $retirement to pass all 500 cases in group '$group'" >&2
+            exit 1
+        fi
+        ;;
+    bolt-allocation|bolt-membership-index|host-*)
+        if ! awk -v selector="$selector" '
+            BEGIN {
+                count = split(selector, names, "[|]")
+                for (i = 1; i <= count; i++) expected[names[i]] = 1
+            }
+            /^=== RUN[[:space:]]/ && $3 !~ /\// {
+                test = $3
+                if (!(test in expected)) invalid = 1
+                runs[test]++
+            }
+            /\[rapid\] OK, passed [0-9]+ tests \(/ {
+                if ($0 !~ /\[rapid\] OK, passed 500 tests \(/) invalid = 1
+                checks[test]++
+            }
+            /^--- PASS: / && ($3 in expected) {
+                if ($3 != test || !checks[test]) invalid = 1
+                passes[$3]++
+            }
+            /--- SKIP:/ { invalid = 1 }
+            END {
+                for (test in expected)
+                    if (runs[test] != 1 || passes[test] != 1 || !checks[test]) invalid = 1
+                exit invalid
+            }
+        ' "$log"; then
+            echo "Expected each selected property to pass all 500 cases in group '$group'" >&2
+            exit 1
+        fi
+        ;;
+esac
+'''
+
+[tasks.examples]
+description = "Build, test, and lint the standalone example modules"
+run = '''
+set -eu
+for module in examples/*/go.mod; do
+    dir=${module%/go.mod}
+    printf '==> %s\n' "$dir"
+    (
+        cd "$dir"
+        go build ./...
+        case "${WALLET_EXAMPLES_MODE:-local}:$dir" in
+            ci:examples/host-node|ci:examples/host-python) ;;
+            *) go test -race ./... ;;
+        esac
+        golangci-lint run --config ../../.golangci.yml ./...
+    )
+done
+'''
+
+[tasks."example:wasm"]
+description = "Run the Wallet WASM guest with Node host callbacks"
+run = '''
+set -eu
+build_dir=$(mktemp -d)
+trap 'rm -rf "$build_dir"' EXIT
+GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -o "$build_dir/wallet.wasm" ./abi/wasmapi/cmd/wallet
+node examples/host-node/node.mjs "$build_dir/wallet.wasm"
+'''
+
+[tasks."example:capi"]
+description = "Run the Wallet C shared library with Python host callbacks"
+run = '''
+set -eu
+build_dir=$(mktemp -d)
+trap 'rm -rf "$build_dir"' EXIT
+BUILD_DIR="$build_dir" mise run --skip-tools build:host-python
+"${PYTHON:-python3}" examples/host-python/main.py "$build_dir"
+'''
+
+[tasks."build:host-python"]
+description = "Build the C shared library and Python callback bridge in BUILD_DIR"
+hide = true
+run = '''
+set -eu
+: "${BUILD_DIR:?BUILD_DIR is required}"
+go build -tags="${WALLET_HOST_FIXTURE_TAG:-}" -buildmode=c-shared -o "$BUILD_DIR/libwallet.so" ./abi/capi
+"${CC:-cc}" -std=c11 -Wall -Wextra -Werror -shared -fPIC -Iabi/capi \
+    examples/host-python/native/bridge.c -L"$BUILD_DIR" -lwallet \
+    -Wl,-rpath,"$BUILD_DIR" -o "$BUILD_DIR/libpythonhost.so"
+'''
+
+[tasks."test:capi"]
+description = "Build and test the Wallet C shared and static libraries"
+run = '''
+set -eu
+golangci-lint run --build-tags capi_test ./abi/capi
+build_dir=$(mktemp -d)
+trap 'rm -rf "$build_dir"' EXIT
+go build -buildmode=c-shared -o "$build_dir/libwallet.so" ./abi/capi
+go build -buildmode=c-archive -o "$build_dir/libwallet.a" ./abi/capi
+"${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Iabi/capi abi/capi/testdata/host.c \
+    -L"$build_dir" -lwallet -Wl,-rpath,"$build_dir" -o "$build_dir/host-shared"
+"$build_dir/host-shared"
+"${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Iabi/capi abi/capi/testdata/host.c \
+    "$build_dir/libwallet.a" -lpthread -ldl -lm -o "$build_dir/host-archive"
+"$build_dir/host-archive"
+go test -tags=capi_test -race -timeout=60s ./abi/capi
+GOEXPERIMENT=cgocheck2 go test -tags=capi_test -timeout=60s ./abi/capi
+go test -tags=capi_test -run='^$' -bench=BenchmarkCgoRoundTrip -benchmem ./abi/capi
+'''
+
+[tasks."test:host-python"]
+description = "Verify the Python repository and run the C API host scenario"
+timeout = "12m"
+run = '''
+set -eu
+build_dir=$(mktemp -d)
+trap 'rm -rf "$build_dir"' EXIT
+BUILD_DIR="$build_dir" mise run --skip-tools build:host-python
+cd examples/host-python
+python=${PYTHON:-python3}
+PYTHON="$python" go test -race -v -count=1 -timeout=0 -skip '^Test.*Property$' .
+WALLET_LIBRARY_DIR="$build_dir" "$python" -m unittest -v test_host.py test_admission.py
+"$python" main.py "$build_dir"
+'''
+
+[tasks."test:host-python-candidate"]
+description = "Check candidate refusal order and protected refresh through C and Python"
+timeout = "12m"
+run = '''
+set -eu
+tag=vcknots_admission_candidate
+build_dir=$(mktemp -d)
+trap 'rm -rf "$build_dir"' EXIT
+log="$build_dir/test.log"
+
+go test -tags="$tag" -race -v -count=1 ./abi -run '^TestAdmissionProxyRefusalOrder$' > "$log" || { cat "$log"; exit 1; }
+cat "$log"
+grep -q '^--- PASS: TestAdmissionProxyRefusalOrder (' "$log"
+if grep -q -- '--- SKIP:' "$log"; then exit 1; fi
+
+go test -tags="capi_test $tag" -race -v -count=1 -timeout=0 ./abi/capi \
+    -run '^Test(ProtectedOpRefreshSnapshot|ProtectedReferenceRefreshProperty)$' -rapid.checks=500 > "$log" || { cat "$log"; exit 1; }
+cat "$log"
+grep -q '^--- PASS: TestProtectedOpRefreshSnapshot (' "$log"
+grep -q '^--- PASS: TestProtectedReferenceRefreshProperty (' "$log"
+grep -Fq '[rapid] OK, passed 500 tests (' "$log"
+if grep -q -- '--- SKIP:' "$log"; then exit 1; fi
+
+BUILD_DIR="$build_dir" WALLET_HOST_FIXTURE_TAG="$tag" mise run --skip-tools build:host-python
+cd examples/host-python
+python=${PYTHON:-python3}
+"$python" -m unittest -v test_reference.ErrorCodeTest.test_reference_uses_the_first_refusal_code > "$log" 2>&1 ||
+    { cat "$log"; exit 1; }
+cat "$log"
+grep -Fq 'test_reference_uses_the_first_refusal_code (test_reference.ErrorCodeTest.test_reference_uses_the_first_refusal_code) ... ok' "$log"
+PYTHON="$python" WALLET_REFERENCE_LIBRARY_DIR="$build_dir" go test -tags="$tag" -race -v -count=1 . \
+    -run '^TestHostedProtectedRefresh$' > "$log" || { cat "$log"; exit 1; }
+cat "$log"
+grep -q '^--- PASS: TestHostedProtectedRefresh (' "$log"
+grep -Fq 'test_native_capture_and_refresh (test_refresh_snapshot.ProtectedRefreshTest.test_native_capture_and_refresh) ... ok' "$log"
+if grep -q -- '--- SKIP:' "$log"; then exit 1; fi
+'''
+
+[tasks."test:candidate-properties"]
+description = "Run candidate Wallet properties for WALLET_CANDIDATE_RUNTIME (go, capi, or wazero)"
+timeout = "12m"
+run = '''
+set -eu
+tag=vcknots_admission_candidate
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+
+check_property() {
+    go test -tags="$tag" -race -v -count=1 -timeout=0 "$1" \
+        -run "^$2$" -rapid.checks=500 > "$log" || { cat "$log"; exit 1; }
+    cat "$log"
+    grep -q "^--- PASS: $2 (" "$log"
+    grep -Fq '[rapid] OK, passed 500 tests (' "$log"
+    if grep -q -- '--- SKIP:' "$log"; then exit 1; fi
+}
+
+case "${WALLET_CANDIDATE_RUNTIME:-}" in
+    go)
+        check_property ./abi/reference TestReferenceLifecycleSchedules
+        check_property ./abi/internal/inprocess TestInProcessRefreshProperty
+        ;;
+    capi)
+        tag="capi_test $tag"
+        check_property ./abi/capi TestReferenceRefreshProperty
+        ;;
+    wazero)
+        check_property ./abi/wasmapi TestReferenceRefreshProperty
+        ;;
+    *)
+        echo 'Set WALLET_CANDIDATE_RUNTIME to go, capi, or wazero' >&2
+        exit 1
+        ;;
+esac
+'''
+
+[tasks."test:mobile"]
+description = "Check Android and iOS package boundaries and build the Android arm64 C library"
+run = '''
+set -eu
+CI=1 go test ./internal/architecture -run '^TestImportRules$/(android|ios)$' -v -count=1
+CI=1 go test ./internal/architecture -run '^TestIOSToolchainLeavesWorkDirClean$' -v -count=1
+build_dir=$(mktemp -d)
+trap 'rm -rf "$build_dir"' EXIT
+CGO_ENABLED=1 GOOS=android GOARCH=arm64 CC="$(readlink -f "$(command -v aarch64-linux-android24-clang)")" \
+    go build -buildmode=c-shared -o "$build_dir/libwallet.so" ./abi/capi
+'''
+
+[tasks."test:ios-xcframework"]
+description = "Build the iOS device and simulator XCFramework with Xcode"
+run = '''
+set -eu
+build_dir=$(mktemp -d)
+trap 'rm -rf "$build_dir"' EXIT
+./abi/capi/xcframework.sh "$build_dir"
+/usr/libexec/PlistBuddy -c 'Print :AvailableLibraries' "$build_dir/Wallet.xcframework/Info.plist"
+'''
+
+[tasks."build:test-server"]
+description = "Build the issuer and verifier used by Wallet integration tests"
+run = '''
+set -eu
+cd ..
+pnpm --filter @trustknots/server-core... install --frozen-lockfile
+pnpm --filter @trustknots/server-core... build
+test -f "issuer+verifier/lib/index.js"
+test -f server/core/lib/routes/authz.js
+test -f server/core/lib/routes/issue.js
+'''
+
+[tasks."test:wasm-binding"]
+description = "Test WASM byte transport and callback reentry"
+run = "go test -race -json ./abi/wasmapi -timeout 360s -count=1 -run '^TestBinding$'"
+
+[tasks."test:wasm-operations"]
+description = "Test Wallet operations over WASM"
+run = "go test -race -json ./abi/wasmapi -timeout 360s -count=1 -skip '^(TestBinding|TestOpBinding|TestOpRefreshContinuation)$'"
+
+[tasks."test:wasm-op-binding"]
+description = "Test shared Wallet operations through the WASM operation binding"
+run = "go test -race -json ./abi/wasmapi -timeout 360s -count=1 -run '^TestOpBinding$'"
+
+[tasks."test:wasm-guest-refresh"]
+description = "Continue refresh Flows through the WASM guest operation entry point"
+run = "go test -race -json ./abi/wasmapi -timeout 360s -count=1 -run '^TestOpRefreshContinuation$'"
+
+[tasks."test:wasm-node"]
+description = "Build and test the Wallet reactor and Node host"
+timeout = "8m"
+run = '''
+set -eu
+build_dir=$(mktemp -d)
+trap 'rm -rf "$build_dir"' EXIT
+GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -o "$build_dir/wallet.wasm" ./abi/wasmapi/cmd/wallet
+GOOS=wasip1 GOARCH=wasm go list -deps ./abi/wasmapi/cmd/wallet > "$build_dir/deps.txt"
+if grep -q '^go.etcd.io/bbolt' "$build_dir/deps.txt"; then
+    echo "Wallet reactor depends on bbolt" >&2
+    exit 1
+fi
+wc -c "$build_dir/wallet.wasm"
+WALLET_WASM="$build_dir/wallet.wasm" node --test examples/host-node/*.test.mjs
+(cd examples/host-node && go test -race -v -count=1 -timeout=0 -skip '^Test.*Property$' ./...)
+node examples/host-node/node.mjs "$build_dir/wallet.wasm"
+'''
+
+[tasks."test:wasm-node-candidate"]
+description = "Check candidate protected refresh through the Wasm reactor and Node"
+timeout = "12m"
+run = '''
+set -eu
+tag=vcknots_admission_candidate
+build_dir=$(mktemp -d)
+trap 'rm -rf "$build_dir"' EXIT
+log="$build_dir/test.log"
+
+GOOS=wasip1 GOARCH=wasm go build -tags="$tag" -buildmode=c-shared -o "$build_dir/wallet.wasm" ./abi/wasmapi/cmd/wallet
+cd examples/host-node
+WALLET_CANDIDATE_WASM="$build_dir/wallet.wasm" go test -tags="$tag" -race -v -count=1 -timeout=0 . \
+    -run '^Test(HostedProtectedRefresh|ProtectedReferenceRefreshProperty)$' -rapid.checks=500 > "$log" || { cat "$log"; exit 1; }
+cat "$log"
+grep -q '^--- PASS: TestHostedProtectedRefresh (' "$log"
+grep -q '^--- PASS: TestProtectedReferenceRefreshProperty (' "$log"
+grep -Fq '[rapid] OK, passed 500 tests (' "$log"
+grep -q 'ℹ pass 1$' "$log"
+grep -q 'ℹ skipped 0$' "$log"
+if grep -q -- '--- SKIP:' "$log"; then exit 1; fi
+'''
+
+[tasks."test:wasm-plugin"]
+description = "Rebuild the Format plugin and verify the sandbox and Format contract"
+run = '''
+set -eu
+build_dir=$(mktemp -d)
+trap 'rm -rf "$build_dir"' EXIT
+rustup toolchain install 1.85.0 --profile minimal --target wasm32-unknown-unknown
+sh format/wasm/testdata/plugin/rebuild.sh "$build_dir"
+cmp "$build_dir/wasm32-unknown-unknown/release/format_fixture.wasm" format/wasm/testdata/plugin.wasm
+go test -race ./format/wasm -count=1 -timeout 30s
+'''

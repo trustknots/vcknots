@@ -1,0 +1,67 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": {
+		"configurations": {
+			"items": {
+				"additionalProperties": false,
+				"properties": {
+					"display": {
+						"items": {
+							"additionalProperties": false,
+							"properties": {
+								"background_color": { "type": "string" },
+								"description": { "type": "string" },
+								"locale": { "type": "string" },
+								"logo_alt_text": { "type": "string" },
+								"logo_uri": { "type": "string" },
+								"name": { "type": "string" },
+								"text_color": { "type": "string" }
+							},
+							"type": "object"
+						},
+						"type": ["array", "null"]
+					},
+					"format": { "type": "string" },
+					"id": { "type": "string" }
+				},
+				"type": "object"
+			},
+			"type": ["array", "null"]
+		},
+		"credential_issuer": { "type": "string" },
+		"grant": { "type": "string" },
+		"issuer_display": {
+			"items": {
+				"additionalProperties": false,
+				"properties": {
+					"background_color": { "type": "string" },
+					"description": { "type": "string" },
+					"locale": { "type": "string" },
+					"logo_alt_text": { "type": "string" },
+					"logo_uri": { "type": "string" },
+					"name": { "type": "string" },
+					"text_color": { "type": "string" }
+				},
+				"type": "object"
+			},
+			"type": ["array", "null"]
+		},
+		"tx_code": {
+			"anyOf": [
+				{
+					"additionalProperties": false,
+					"properties": {
+						"description": { "type": "string" },
+						"input_mode": { "type": "string" },
+						"length": { "type": "integer" }
+					},
+					"type": "object"
+				},
+				{ "type": "null" }
+			]
+		}
+	},
+	"title": "offer-view",
+	"type": "object"
+}

@@ -1,0 +1,1 @@
+{"output":[[{"query_id":"identity","credential_id":"credential-digest","disclosed":[["names",1,null]],"key_bound":true,"token":{"vp_token":"signed-token"}}]]}

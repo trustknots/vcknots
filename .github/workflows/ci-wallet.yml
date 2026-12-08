@@ -5,33 +5,129 @@ on:
     branches: ["main", "feat/oid4vci-1.0", "feat/oid4vp-1.0"]
     paths:
       - wallet/**
+      - issuer+verifier/**
+      - server/core/**
+      - biome.json
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .github/workflows/ci-wallet.yml
+      - .github/actions/setup-wallet/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   core:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: wallet
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-go@v7.1.0
-        with:
-          go-version: 1.27.4
+      - uses: ./.github/actions/setup-wallet
+
+      - name: Verify mobile targets
+        run: mise run test:mobile
 
       - name: Install dependencies
-        working-directory: ./wallet
-        run: go mod download
-
-      - name: Install staticcheck
-        run: go install honnef.co/go/tools/cmd/staticcheck@latest
+        run: mise exec -- go mod download
 
       - name: Run format
-        working-directory: ./wallet
-        run: make format
+        run: mise run format
 
       - name: Run lint
-        working-directory: ./wallet
-        run: make lint
+        run: mise run lint
 
-      - name: Run tests
-        working-directory: ./wallet
-        run: make test
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+
+      - name: Build the issuer and verifier for wallet integration tests
+        run: mise run build:test-server
+
+      - name: Check Wallet ABI schema formatting
+        working-directory: .
+        run: pnpm exec biome format wallet/abi/schema
+
+      - name: Run core race tests
+        run: mise run test:core
+
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: 3.12.3
+
+      - name: Install Python host dependencies
+        run: python -m pip install --require-hashes -r examples/host-python/requirements.txt
+
+      - name: Check standalone examples
+        env:
+          PYTHON: python
+          WALLET_EXAMPLES_MODE: ci
+        run: mise run examples
+
+  bolt:
+    name: bbolt (${{ matrix.group }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        group:
+          - TestRepository
+          - TestIndexedRepositoryContract
+          - TestSuccessorRepositoryContract
+          - remaining
+    defaults:
+      run:
+        working-directory: wallet
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-wallet
+        with:
+          tools: go
+      - name: Run bbolt race tests with coverage
+        env:
+          WALLET_BOLT_GROUP: ${{ matrix.group }}
+        run: mise run --skip-tools test:bolt
+
+  property:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        group:
+          - abi
+          - abi-retirement
+          - mem
+          - mem-retirement
+          - bolt-allocation
+          - bolt-membership-index
+          - bolt-retirement
+          - remaining
+    defaults:
+      run:
+        working-directory: wallet
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-wallet
+        with:
+          tools: go
+      - name: Run property tests
+        env:
+          WALLET_PBT_GROUP: ${{ matrix.group }}
+        run: mise run --skip-tools pbt:group
+
+  ios-xcframework:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: wallet
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-wallet
+        with:
+          tools: go
+      - run: mise run --skip-tools test:ios-xcframework

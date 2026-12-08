@@ -1,0 +1,11 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string" },
+		"keys": { "items": { "type": "string" }, "type": "array" }
+	},
+	"required": ["id", "keys"],
+	"title": "key-allocation-keys",
+	"type": "object"
+}
