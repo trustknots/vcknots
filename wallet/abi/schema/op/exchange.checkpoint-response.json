@@ -1,0 +1,37 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"oneOf": [
+		{
+			"not": { "required": ["error"] },
+			"properties": {
+				"output": {
+					"maxItems": 1,
+					"minItems": 1,
+					"prefixItems": [
+						{ "contentEncoding": "base64", "type": ["string", "null"] }
+					],
+					"type": "array"
+				}
+			}
+		},
+		{
+			"properties": { "output": { "type": ["array", "null"] } },
+			"required": ["error"]
+		}
+	],
+	"properties": {
+		"error": {
+			"additionalProperties": false,
+			"properties": {
+				"codes": { "items": { "type": "string" }, "type": ["array", "null"] },
+				"message": { "type": "string" }
+			},
+			"type": "object"
+		},
+		"output": {}
+	},
+	"required": ["output"],
+	"title": "exchange.checkpoint-response",
+	"type": "object"
+}

@@ -1,0 +1,19 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": {
+		"algorithm": { "type": "string" },
+		"count": { "type": "integer" },
+		"storage": { "items": { "type": "string" }, "type": ["array", "null"] },
+		"use": {
+			"enum": ["client_instance", "credential_binding", "dpop"],
+			"type": "string"
+		},
+		"user_authentication": {
+			"items": { "type": "string" },
+			"type": ["array", "null"]
+		}
+	},
+	"title": "key-spec",
+	"type": "object"
+}

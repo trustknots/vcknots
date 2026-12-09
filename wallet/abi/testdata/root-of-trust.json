@@ -1,0 +1,1 @@
+{"certificate":"AP8=","federation":{"entity_id":"https://federation.example","jwks":{"keys":[{"kty":"OKP","crv":"Ed25519","x":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}]}},"attester":{"issuer":"https://attester.example","jwks":{"keys":[]}},"lists":["https://issuer.example/list"]}

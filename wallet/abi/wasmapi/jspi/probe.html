@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Wallet JSPI mechanism probe</title>
+<pre id="result">Running…</pre>
+<script type="module">
+  import { probe } from './probe.mjs';
+  try {
+    const response = await fetch('./probe.wasm');
+    if (!response.ok) throw new Error(`Module fetch: ${response.status}`);
+    window.probeResult = await probe(await response.arrayBuffer());
+    document.querySelector('#result').textContent = JSON.stringify(window.probeResult, null, 2);
+  } catch (error) {
+    window.probeError = `${error.name}: ${error.message}\n${error.stack || ''}`;
+    document.querySelector('#result').textContent = window.probeError;
+  }
+</script>

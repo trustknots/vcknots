@@ -1,0 +1,12 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": {
+		"deadline_ms": { "type": "integer" },
+		"input": {},
+		"repository_version": { "const": 1, "type": "integer" }
+	},
+	"required": ["input", "repository_version"],
+	"title": "repository-request",
+	"type": "object"
+}

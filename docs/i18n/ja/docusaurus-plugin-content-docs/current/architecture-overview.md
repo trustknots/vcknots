@@ -10,16 +10,15 @@ VC エコシステムでは、OpenID4VCI / OpenID4VP などの標準プロトコ
 
 例えば、利用するクラウド環境、ストレージ、鍵管理方式、Credential の発行ルールなどは、導入するシステムごとに異なる要件が存在します。
 
-VC Knots では、このような差異に対応するため、`provider` として以下の拡張ポイントを提供しています。
+TypeScript のサービスでは、`provider` を通じて次の処理を差し替えられます。
 
 - 鍵生成、Nonce 生成、識別子管理、Credential 発行ポリシーなど、システム固有のビジネスロジックを差し替え可能にします。
 - データストア、KMS など外部インフラへの接続を抽象化し、AWS や Google Cloud などの環境に対応できます。
-- 
 - 詳細については[プラグイン開発 - Custom Provider の作成](./plugin-development/03-custom-provider.md)を参照してください。
 
 これにより、ビジネスロジックとインフラ依存を分離できます。
 
-`provider` を組み合わせることで Issuer、Wallet、Verifier を効率的に実装できます。
+TypeScript のサービスは provider を組み合わせて発行や検証を行います。[Go Wallet](./wallet.md) はストレージや鍵管理などの実装をホストから受け取ります。
 また、リポジトリ内の Samples により利用方法や推奨されるデプロイ構成を確認できます。
 
 # 全体構成
@@ -48,7 +47,7 @@ VC Knots はレイヤーのうち Features と Infrastructure Integrations の�
 | パッケージ    | 言語   | 役割   |
 | --- | --- | --- |
 | `@trustknots/vcknots`  | TypeScript | OpenID4VCI / OpenID4VP、Issuer、Verifier、Authorization Server の実装 |
-| `github.com/trustknots/vcknots/wallet`        | Go  | Wallet 機能、DID・鍵管理、Credential の管理   |
+| `github.com/trustknots/vcknots/wallet`        | Go  | Credential の検証・保存、発行・提示。鍵はホストが管理   |
 
 ## Infrastructure Integrations
 

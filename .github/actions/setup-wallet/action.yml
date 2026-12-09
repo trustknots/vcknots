@@ -1,0 +1,23 @@
+name: Set up Wallet tools
+description: Install Wallet tools from the versions in wallet/mise.toml
+inputs:
+  tools:
+    description: Space-separated mise tools to install. Empty installs the full Wallet toolset.
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - uses: jdx/mise-action@94c60b39bc2d90ab2f9bab27f38d3cc4812c1834 # v5.1.0
+      with:
+        working_directory: wallet
+        version: 2026.11.14
+        install: false
+    - name: Install Wallet tools
+      shell: bash
+      working-directory: wallet
+      env:
+        WALLET_MISE_TOOLS: ${{ inputs.tools }}
+      run: |
+        read -r -a wallet_tools <<< "$WALLET_MISE_TOOLS"
+        mise install "${wallet_tools[@]}"

@@ -1,0 +1,10 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": {
+		"client_id": { "type": "string" },
+		"jwt": { "type": "string" }
+	},
+	"title": "wallet-attestation",
+	"type": "object"
+}

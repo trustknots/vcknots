@@ -1,0 +1,19 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": {
+		"dcapi": {
+			"anyOf": [
+				{
+					"additionalProperties": false,
+					"properties": { "data": {}, "protocol": { "type": "string" } },
+					"type": "object"
+				},
+				{ "type": "null" }
+			]
+		},
+		"redirect_uri": { "type": "string" }
+	},
+	"title": "delivery",
+	"type": "object"
+}

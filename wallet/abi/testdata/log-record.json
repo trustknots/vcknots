@@ -1,0 +1,1 @@
+{"time":"2026-11-07T12:00:00Z","level":"ERROR","message":"host disconnected","attributes":[{"key":"error","value":"disconnected"},{"key":"request","group":[{"key":"count","value":3},{"key":"at","value":"2026-11-07T12:00:00Z"},{"key":"elapsed","value":1500000000}]}]}

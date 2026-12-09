@@ -1,0 +1,11 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": {
+		"contract": { "const": "vcknots.wallet.repository", "type": "string" },
+		"repository_version": { "const": 1, "type": "integer" }
+	},
+	"required": ["contract", "repository_version"],
+	"title": "repository-capabilities",
+	"type": "object"
+}

@@ -1,0 +1,24 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": {
+		"grant": {
+			"additionalProperties": false,
+			"properties": {
+				"datasets": {
+					"items": { "type": "string" },
+					"type": ["array", "null"]
+				},
+				"id": { "type": "string" },
+				"key_id": { "type": "string" },
+				"client_instance_key_id": { "type": "string" },
+				"value": { "contentEncoding": "base64", "type": ["string", "null"] },
+				"version": { "type": "integer" }
+			},
+			"type": "object"
+		},
+		"ok": { "type": "boolean" }
+	},
+	"title": "grant-lookup",
+	"type": "object"
+}

@@ -1,0 +1,36 @@
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - bodyclose
+    - errcheck
+    - errorlint
+    - govet
+    - nolintlint
+    - staticcheck
+    - unused
+  settings:
+    errcheck:
+      check-blank: true
+      check-type-assertions: true
+    staticcheck:
+      checks: ["all", "-QF*", "-ST1000", "-ST1023"]
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+
+  exclusions:
+    rules:
+      # Cgo assigns these identifiers in generated code attributed to the caller.
+      - path: ^abi/capi/
+        linters: [staticcheck]
+        text: "ST1003:.*(var|func) _+cgo"
+      # This test mutates the coordinates to check public-key copy isolation.
+      - path: ^credential/holder_test[.]go$
+        linters: [staticcheck]
+        text: "SA1019: [(]crypto/ecdsa.PublicKey[)].X"
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

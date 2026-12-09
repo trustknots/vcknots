@@ -1,0 +1,2603 @@
+{
+	"candidate_version": 900,
+	"states": {
+		"empty": {
+			"namespace": "0123456789abcdef0123456789abcdef",
+			"generation": 18446744073709551615,
+			"allocator": 18446744073709551613,
+			"high_time": null,
+			"version": 18446744073709550615,
+			"admissions": {},
+			"creations": {},
+			"reservations": {},
+			"grants": {},
+			"records": {},
+			"ends": ["ended-issuance"]
+		},
+		"initial-created": {
+			"namespace": "0123456789abcdef0123456789abcdef",
+			"generation": 18446744073709551615,
+			"allocator": 18446744073709551614,
+			"high_time": "2026-12-07T14:00:00.123456789Z",
+			"version": 18446744073709550616,
+			"admissions": {
+				"a/18446744073709551614": {
+					"admission": {
+						"ref": {
+							"namespace": "0123456789abcdef0123456789abcdef",
+							"id": "a/18446744073709551614"
+						},
+						"origin": "2026-12-07T14:00:00.123456789Z",
+						"deadline": "2026-12-07T15:00:00.12345679Z",
+						"kind": "initial",
+						"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"grant_version": 0,
+						"grant_datasets": [],
+						"dataset": "",
+						"generation": 18446744073709551615
+					},
+					"status": "active",
+					"recovery_pending": true,
+					"refresh": null,
+					"adds": {}
+				}
+			},
+			"creations": {
+				"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+						"not_after": "2026-12-07T15:00:00.123456789Z",
+						"kind": "initial",
+						"dataset": ""
+					},
+					"admission": "a/18446744073709551614"
+				}
+			},
+			"reservations": {
+				"0123456789abcdef0123456789abcdef/g/18446744073709551614": {
+					"admission": "a/18446744073709551614",
+					"version": 18446744073709550616
+				}
+			},
+			"grants": {},
+			"records": {},
+			"ends": ["ended-issuance"]
+		},
+		"initial-replayed": {
+			"namespace": "0123456789abcdef0123456789abcdef",
+			"generation": 18446744073709551615,
+			"allocator": 18446744073709551614,
+			"high_time": "2026-12-07T14:00:01.123456789Z",
+			"version": 18446744073709550616,
+			"admissions": {
+				"a/18446744073709551614": {
+					"admission": {
+						"ref": {
+							"namespace": "0123456789abcdef0123456789abcdef",
+							"id": "a/18446744073709551614"
+						},
+						"origin": "2026-12-07T14:00:00.123456789Z",
+						"deadline": "2026-12-07T15:00:00.12345679Z",
+						"kind": "initial",
+						"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"grant_version": 0,
+						"grant_datasets": [],
+						"dataset": "",
+						"generation": 18446744073709551615
+					},
+					"status": "active",
+					"recovery_pending": true,
+					"refresh": null,
+					"adds": {}
+				}
+			},
+			"creations": {
+				"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+						"not_after": "2026-12-07T15:00:00.123456789Z",
+						"kind": "initial",
+						"dataset": ""
+					},
+					"admission": "a/18446744073709551614"
+				}
+			},
+			"reservations": {
+				"0123456789abcdef0123456789abcdef/g/18446744073709551614": {
+					"admission": "a/18446744073709551614",
+					"version": 18446744073709550616
+				}
+			},
+			"grants": {},
+			"records": {},
+			"ends": ["ended-issuance"]
+		},
+		"initial-admitted": {
+			"namespace": "0123456789abcdef0123456789abcdef",
+			"generation": 18446744073709551615,
+			"allocator": 18446744073709551614,
+			"high_time": "2026-12-07T14:00:02.123456789Z",
+			"version": 18446744073709550616,
+			"admissions": {
+				"a/18446744073709551614": {
+					"admission": {
+						"ref": {
+							"namespace": "0123456789abcdef0123456789abcdef",
+							"id": "a/18446744073709551614"
+						},
+						"origin": "2026-12-07T14:00:00.123456789Z",
+						"deadline": "2026-12-07T15:00:00.12345679Z",
+						"kind": "initial",
+						"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"grant_version": 0,
+						"grant_datasets": [],
+						"dataset": "",
+						"generation": 18446744073709551615
+					},
+					"status": "active",
+					"recovery_pending": true,
+					"refresh": null,
+					"adds": {}
+				}
+			},
+			"creations": {
+				"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+						"not_after": "2026-12-07T15:00:00.123456789Z",
+						"kind": "initial",
+						"dataset": ""
+					},
+					"admission": "a/18446744073709551614"
+				}
+			},
+			"reservations": {
+				"0123456789abcdef0123456789abcdef/g/18446744073709551614": {
+					"admission": "a/18446744073709551614",
+					"version": 18446744073709550616
+				}
+			},
+			"grants": {},
+			"records": {},
+			"ends": ["ended-issuance"]
+		},
+		"initial-grant-active": {
+			"namespace": "0123456789abcdef0123456789abcdef",
+			"generation": 18446744073709551615,
+			"allocator": 18446744073709551614,
+			"high_time": "2026-12-07T14:00:03.123456789Z",
+			"version": 18446744073709550618,
+			"admissions": {
+				"a/18446744073709551614": {
+					"admission": {
+						"ref": {
+							"namespace": "0123456789abcdef0123456789abcdef",
+							"id": "a/18446744073709551614"
+						},
+						"origin": "2026-12-07T14:00:00.123456789Z",
+						"deadline": "2026-12-07T15:00:00.12345679Z",
+						"kind": "initial",
+						"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"grant_version": 0,
+						"grant_datasets": [],
+						"dataset": "",
+						"generation": 18446744073709551615
+					},
+					"status": "active",
+					"recovery_pending": true,
+					"refresh": null,
+					"adds": {
+						"issuance-1": {
+							"request": "WowGe7HYNqW0uH8CM/a4bfl2SXh3V/U+flmqfADAgfE=",
+							"issuance_id": "issuance-1",
+							"dataset": "dataset",
+							"credentials": ["But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg"],
+							"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+							"grant_version": 18446744073709550618
+						}
+					}
+				}
+			},
+			"creations": {
+				"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+						"not_after": "2026-12-07T15:00:00.123456789Z",
+						"kind": "initial",
+						"dataset": ""
+					},
+					"admission": "a/18446744073709551614"
+				}
+			},
+			"reservations": {},
+			"grants": {
+				"0123456789abcdef0123456789abcdef/g/18446744073709551614": {
+					"datasets": ["dataset"],
+					"value": "AQ==",
+					"version": 18446744073709550618
+				}
+			},
+			"records": {
+				"But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg": {
+					"dataset": "dataset",
+					"version": 18446744073709550617
+				}
+			},
+			"ends": ["ended-issuance"]
+		},
+		"initial-holder-added": {
+			"namespace": "0123456789abcdef0123456789abcdef",
+			"generation": 18446744073709551615,
+			"allocator": 18446744073709551614,
+			"high_time": "2026-12-07T14:00:05.123456789Z",
+			"version": 18446744073709550619,
+			"admissions": {
+				"a/18446744073709551614": {
+					"admission": {
+						"ref": {
+							"namespace": "0123456789abcdef0123456789abcdef",
+							"id": "a/18446744073709551614"
+						},
+						"origin": "2026-12-07T14:00:00.123456789Z",
+						"deadline": "2026-12-07T15:00:00.12345679Z",
+						"kind": "initial",
+						"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"grant_version": 0,
+						"grant_datasets": [],
+						"dataset": "",
+						"generation": 18446744073709551615
+					},
+					"status": "active",
+					"recovery_pending": true,
+					"refresh": null,
+					"adds": {
+						"issuance-1": {
+							"request": "WowGe7HYNqW0uH8CM/a4bfl2SXh3V/U+flmqfADAgfE=",
+							"issuance_id": "issuance-1",
+							"dataset": "dataset",
+							"credentials": ["But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg"],
+							"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+							"grant_version": 18446744073709550618
+						},
+						"issuance-7": {
+							"request": "DHw9+VEZVAR6KXt4P1Kmd9C4brFfJIzW/qMPEJrfsdY=",
+							"issuance_id": "issuance-7",
+							"dataset": "dataset",
+							"credentials": ["yjWHWPbSfmz0UnKTeXenSP2IOR22ec7afce_HwBe6Hk"],
+							"grant_id": "",
+							"grant_version": 0
+						}
+					}
+				}
+			},
+			"creations": {
+				"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+						"not_after": "2026-12-07T15:00:00.123456789Z",
+						"kind": "initial",
+						"dataset": ""
+					},
+					"admission": "a/18446744073709551614"
+				}
+			},
+			"reservations": {},
+			"grants": {
+				"0123456789abcdef0123456789abcdef/g/18446744073709551614": {
+					"datasets": ["dataset"],
+					"value": "AQ==",
+					"version": 18446744073709550618
+				}
+			},
+			"records": {
+				"But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg": {
+					"dataset": "dataset",
+					"version": 18446744073709550617
+				},
+				"yjWHWPbSfmz0UnKTeXenSP2IOR22ec7afce_HwBe6Hk": {
+					"dataset": "dataset",
+					"version": 18446744073709550619
+				}
+			},
+			"ends": ["ended-issuance"]
+		},
+		"initial-expired": {
+			"namespace": "0123456789abcdef0123456789abcdef",
+			"generation": 18446744073709551615,
+			"allocator": 18446744073709551614,
+			"high_time": "2026-12-07T15:00:00.12345679Z",
+			"version": 18446744073709550618,
+			"admissions": {
+				"a/18446744073709551614": {
+					"admission": {
+						"ref": {
+							"namespace": "0123456789abcdef0123456789abcdef",
+							"id": "a/18446744073709551614"
+						},
+						"origin": "2026-12-07T14:00:00.123456789Z",
+						"deadline": "2026-12-07T15:00:00.12345679Z",
+						"kind": "initial",
+						"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"grant_version": 0,
+						"grant_datasets": [],
+						"dataset": "",
+						"generation": 18446744073709551615
+					},
+					"status": "expired",
+					"recovery_pending": true,
+					"refresh": null,
+					"adds": {
+						"issuance-1": {
+							"request": "WowGe7HYNqW0uH8CM/a4bfl2SXh3V/U+flmqfADAgfE=",
+							"issuance_id": "issuance-1",
+							"dataset": "dataset",
+							"credentials": ["But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg"],
+							"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+							"grant_version": 18446744073709550618
+						}
+					}
+				}
+			},
+			"creations": {
+				"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+						"not_after": "2026-12-07T15:00:00.123456789Z",
+						"kind": "initial",
+						"dataset": ""
+					},
+					"admission": "a/18446744073709551614"
+				}
+			},
+			"reservations": {},
+			"grants": {
+				"0123456789abcdef0123456789abcdef/g/18446744073709551614": {
+					"datasets": ["dataset"],
+					"value": "AQ==",
+					"version": 18446744073709550618
+				}
+			},
+			"records": {
+				"But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg": {
+					"dataset": "dataset",
+					"version": 18446744073709550617
+				}
+			},
+			"ends": ["ended-issuance"]
+		},
+		"refresh-created": {
+			"namespace": "0123456789abcdef0123456789abcdef",
+			"generation": 18446744073709551615,
+			"allocator": 18446744073709551615,
+			"high_time": "2026-12-07T14:00:05.123456789Z",
+			"version": 18446744073709550618,
+			"admissions": {
+				"a/18446744073709551614": {
+					"admission": {
+						"ref": {
+							"namespace": "0123456789abcdef0123456789abcdef",
+							"id": "a/18446744073709551614"
+						},
+						"origin": "2026-12-07T14:00:00.123456789Z",
+						"deadline": "2026-12-07T15:00:00.12345679Z",
+						"kind": "initial",
+						"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"grant_version": 0,
+						"grant_datasets": [],
+						"dataset": "",
+						"generation": 18446744073709551615
+					},
+					"status": "active",
+					"recovery_pending": true,
+					"refresh": null,
+					"adds": {
+						"issuance-1": {
+							"request": "WowGe7HYNqW0uH8CM/a4bfl2SXh3V/U+flmqfADAgfE=",
+							"issuance_id": "issuance-1",
+							"dataset": "dataset",
+							"credentials": ["But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg"],
+							"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+							"grant_version": 18446744073709550618
+						}
+					}
+				},
+				"a/18446744073709551615": {
+					"admission": {
+						"ref": {
+							"namespace": "0123456789abcdef0123456789abcdef",
+							"id": "a/18446744073709551615"
+						},
+						"origin": "2026-12-07T14:00:05.123456789Z",
+						"deadline": "2027-01-06T14:00:05.123456789Z",
+						"kind": "refresh",
+						"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"grant_version": 18446744073709550618,
+						"grant_datasets": ["dataset"],
+						"dataset": "dataset",
+						"generation": 18446744073709551615
+					},
+					"status": "active",
+					"recovery_pending": true,
+					"refresh": null,
+					"adds": {}
+				}
+			},
+			"creations": {
+				"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+						"not_after": "2026-12-07T15:00:00.123456789Z",
+						"kind": "initial",
+						"dataset": ""
+					},
+					"admission": "a/18446744073709551614"
+				},
+				"AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI",
+						"not_after": "2026-12-07T14:00:15.123456789Z",
+						"kind": "refresh",
+						"dataset": "dataset"
+					},
+					"admission": "a/18446744073709551615"
+				}
+			},
+			"reservations": {},
+			"grants": {
+				"0123456789abcdef0123456789abcdef/g/18446744073709551614": {
+					"datasets": ["dataset"],
+					"value": "AQ==",
+					"version": 18446744073709550618
+				}
+			},
+			"records": {
+				"But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg": {
+					"dataset": "dataset",
+					"version": 18446744073709550617
+				}
+			},
+			"ends": ["ended-issuance"]
+		},
+		"refresh-grant-updated": {
+			"namespace": "0123456789abcdef0123456789abcdef",
+			"generation": 18446744073709551615,
+			"allocator": 18446744073709551615,
+			"high_time": "2026-12-07T14:00:05.123456789Z",
+			"version": 18446744073709550619,
+			"admissions": {
+				"a/18446744073709551614": {
+					"admission": {
+						"ref": {
+							"namespace": "0123456789abcdef0123456789abcdef",
+							"id": "a/18446744073709551614"
+						},
+						"origin": "2026-12-07T14:00:00.123456789Z",
+						"deadline": "2026-12-07T15:00:00.12345679Z",
+						"kind": "initial",
+						"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"grant_version": 0,
+						"grant_datasets": [],
+						"dataset": "",
+						"generation": 18446744073709551615
+					},
+					"status": "active",
+					"recovery_pending": true,
+					"refresh": null,
+					"adds": {
+						"issuance-1": {
+							"request": "WowGe7HYNqW0uH8CM/a4bfl2SXh3V/U+flmqfADAgfE=",
+							"issuance_id": "issuance-1",
+							"dataset": "dataset",
+							"credentials": ["But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg"],
+							"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+							"grant_version": 18446744073709550618
+						}
+					}
+				},
+				"a/18446744073709551615": {
+					"admission": {
+						"ref": {
+							"namespace": "0123456789abcdef0123456789abcdef",
+							"id": "a/18446744073709551615"
+						},
+						"origin": "2026-12-07T14:00:05.123456789Z",
+						"deadline": "2027-01-06T14:00:05.123456789Z",
+						"kind": "refresh",
+						"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"grant_version": 18446744073709550618,
+						"grant_datasets": ["dataset"],
+						"dataset": "dataset",
+						"generation": 18446744073709551615
+					},
+					"status": "active",
+					"recovery_pending": true,
+					"refresh": {
+						"request": "JPGEj6qHgakAaUDe78VBKqU2HcXwdxRuo70Rc8g0nfI=",
+						"version": 18446744073709550619
+					},
+					"adds": {}
+				}
+			},
+			"creations": {
+				"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+						"not_after": "2026-12-07T15:00:00.123456789Z",
+						"kind": "initial",
+						"dataset": ""
+					},
+					"admission": "a/18446744073709551614"
+				},
+				"AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI",
+						"not_after": "2026-12-07T14:00:15.123456789Z",
+						"kind": "refresh",
+						"dataset": "dataset"
+					},
+					"admission": "a/18446744073709551615"
+				}
+			},
+			"reservations": {},
+			"grants": {
+				"0123456789abcdef0123456789abcdef/g/18446744073709551614": {
+					"datasets": ["dataset"],
+					"value": "Ag==",
+					"version": 18446744073709550619
+				}
+			},
+			"records": {
+				"But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg": {
+					"dataset": "dataset",
+					"version": 18446744073709550617
+				}
+			},
+			"ends": ["ended-issuance"]
+		},
+		"refresh-record-added": {
+			"namespace": "0123456789abcdef0123456789abcdef",
+			"generation": 18446744073709551615,
+			"allocator": 18446744073709551615,
+			"high_time": "2026-12-07T14:00:06.123456789Z",
+			"version": 18446744073709550620,
+			"admissions": {
+				"a/18446744073709551614": {
+					"admission": {
+						"ref": {
+							"namespace": "0123456789abcdef0123456789abcdef",
+							"id": "a/18446744073709551614"
+						},
+						"origin": "2026-12-07T14:00:00.123456789Z",
+						"deadline": "2026-12-07T15:00:00.12345679Z",
+						"kind": "initial",
+						"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"grant_version": 0,
+						"grant_datasets": [],
+						"dataset": "",
+						"generation": 18446744073709551615
+					},
+					"status": "active",
+					"recovery_pending": true,
+					"refresh": null,
+					"adds": {
+						"issuance-1": {
+							"request": "WowGe7HYNqW0uH8CM/a4bfl2SXh3V/U+flmqfADAgfE=",
+							"issuance_id": "issuance-1",
+							"dataset": "dataset",
+							"credentials": ["But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg"],
+							"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+							"grant_version": 18446744073709550618
+						}
+					}
+				},
+				"a/18446744073709551615": {
+					"admission": {
+						"ref": {
+							"namespace": "0123456789abcdef0123456789abcdef",
+							"id": "a/18446744073709551615"
+						},
+						"origin": "2026-12-07T14:00:05.123456789Z",
+						"deadline": "2027-01-06T14:00:05.123456789Z",
+						"kind": "refresh",
+						"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"grant_version": 18446744073709550618,
+						"grant_datasets": ["dataset"],
+						"dataset": "dataset",
+						"generation": 18446744073709551615
+					},
+					"status": "active",
+					"recovery_pending": true,
+					"refresh": {
+						"request": "JPGEj6qHgakAaUDe78VBKqU2HcXwdxRuo70Rc8g0nfI=",
+						"version": 18446744073709550619
+					},
+					"adds": {
+						"issuance-3": {
+							"request": "Zchv7lMU+ye/DEBvS/wtj8g1DEegh5gMmujdvtpRUFU=",
+							"issuance_id": "issuance-3",
+							"dataset": "dataset",
+							"credentials": ["CE_tCLl4r019GWp0RqhrWACeY2thHbFiEbZamq3_KcU"],
+							"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+							"grant_version": 18446744073709550619
+						}
+					}
+				}
+			},
+			"creations": {
+				"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+						"not_after": "2026-12-07T15:00:00.123456789Z",
+						"kind": "initial",
+						"dataset": ""
+					},
+					"admission": "a/18446744073709551614"
+				},
+				"AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI",
+						"not_after": "2026-12-07T14:00:15.123456789Z",
+						"kind": "refresh",
+						"dataset": "dataset"
+					},
+					"admission": "a/18446744073709551615"
+				}
+			},
+			"reservations": {},
+			"grants": {
+				"0123456789abcdef0123456789abcdef/g/18446744073709551614": {
+					"datasets": ["dataset"],
+					"value": "Ag==",
+					"version": 18446744073709550619
+				}
+			},
+			"records": {
+				"But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg": {
+					"dataset": "dataset",
+					"version": 18446744073709550617
+				},
+				"CE_tCLl4r019GWp0RqhrWACeY2thHbFiEbZamq3_KcU": {
+					"dataset": "dataset",
+					"version": 18446744073709550620
+				}
+			},
+			"ends": ["ended-issuance"]
+		},
+		"refresh-expired-by-add": {
+			"namespace": "0123456789abcdef0123456789abcdef",
+			"generation": 18446744073709551615,
+			"allocator": 18446744073709551615,
+			"high_time": "2027-01-06T14:00:05.123456789Z",
+			"version": 18446744073709550620,
+			"admissions": {
+				"a/18446744073709551614": {
+					"admission": {
+						"ref": {
+							"namespace": "0123456789abcdef0123456789abcdef",
+							"id": "a/18446744073709551614"
+						},
+						"origin": "2026-12-07T14:00:00.123456789Z",
+						"deadline": "2026-12-07T15:00:00.12345679Z",
+						"kind": "initial",
+						"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"grant_version": 0,
+						"grant_datasets": [],
+						"dataset": "",
+						"generation": 18446744073709551615
+					},
+					"status": "active",
+					"recovery_pending": true,
+					"refresh": null,
+					"adds": {
+						"issuance-1": {
+							"request": "WowGe7HYNqW0uH8CM/a4bfl2SXh3V/U+flmqfADAgfE=",
+							"issuance_id": "issuance-1",
+							"dataset": "dataset",
+							"credentials": ["But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg"],
+							"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+							"grant_version": 18446744073709550618
+						}
+					}
+				},
+				"a/18446744073709551615": {
+					"admission": {
+						"ref": {
+							"namespace": "0123456789abcdef0123456789abcdef",
+							"id": "a/18446744073709551615"
+						},
+						"origin": "2026-12-07T14:00:05.123456789Z",
+						"deadline": "2027-01-06T14:00:05.123456789Z",
+						"kind": "refresh",
+						"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"grant_version": 18446744073709550618,
+						"grant_datasets": ["dataset"],
+						"dataset": "dataset",
+						"generation": 18446744073709551615
+					},
+					"status": "expired",
+					"recovery_pending": true,
+					"refresh": {
+						"request": "JPGEj6qHgakAaUDe78VBKqU2HcXwdxRuo70Rc8g0nfI=",
+						"version": 18446744073709550619
+					},
+					"adds": {
+						"issuance-3": {
+							"request": "Zchv7lMU+ye/DEBvS/wtj8g1DEegh5gMmujdvtpRUFU=",
+							"issuance_id": "issuance-3",
+							"dataset": "dataset",
+							"credentials": ["CE_tCLl4r019GWp0RqhrWACeY2thHbFiEbZamq3_KcU"],
+							"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+							"grant_version": 18446744073709550619
+						}
+					}
+				}
+			},
+			"creations": {
+				"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+						"not_after": "2026-12-07T15:00:00.123456789Z",
+						"kind": "initial",
+						"dataset": ""
+					},
+					"admission": "a/18446744073709551614"
+				},
+				"AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI",
+						"not_after": "2026-12-07T14:00:15.123456789Z",
+						"kind": "refresh",
+						"dataset": "dataset"
+					},
+					"admission": "a/18446744073709551615"
+				}
+			},
+			"reservations": {},
+			"grants": {
+				"0123456789abcdef0123456789abcdef/g/18446744073709551614": {
+					"datasets": ["dataset"],
+					"value": "Ag==",
+					"version": 18446744073709550619
+				}
+			},
+			"records": {
+				"But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg": {
+					"dataset": "dataset",
+					"version": 18446744073709550617
+				},
+				"CE_tCLl4r019GWp0RqhrWACeY2thHbFiEbZamq3_KcU": {
+					"dataset": "dataset",
+					"version": 18446744073709550620
+				}
+			},
+			"ends": ["ended-issuance"]
+		}
+	},
+	"cases": [
+		{
+			"name": "allocate initial creates the admission at the last sequence but one",
+			"method": "repository.allocate_admission",
+			"clock": "2026-12-07T14:00:00.123456789Z",
+			"before": "empty",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+						"not_after": "2026-12-07T15:00:00.123456789Z",
+						"kind": "initial",
+						"dataset": ""
+					},
+					"policy": {
+						"lifetime": 3600000000001
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"output": {
+					"creation": "created",
+					"result": {
+						"admission": {
+							"dataset": "",
+							"deadline": "2026-12-07T15:00:00.12345679Z",
+							"generation": 18446744073709551615,
+							"grant_datasets": [],
+							"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+							"grant_version": 0,
+							"kind": "initial",
+							"origin": "2026-12-07T14:00:00.123456789Z",
+							"ref": {
+								"id": "a/18446744073709551614",
+								"namespace": "0123456789abcdef0123456789abcdef"
+							}
+						},
+						"status": "active"
+					}
+				}
+			},
+			"after": "initial-created"
+		},
+		{
+			"name": "allocate replays the same creation request",
+			"method": "repository.allocate_admission",
+			"clock": "2026-12-07T14:00:01.123456789Z",
+			"before": "initial-created",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+						"not_after": "2026-12-07T15:00:00.123456789Z",
+						"kind": "initial",
+						"dataset": ""
+					},
+					"policy": {
+						"lifetime": 3600000000001
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"output": {
+					"creation": "replayed",
+					"result": {
+						"admission": {
+							"dataset": "",
+							"deadline": "2026-12-07T15:00:00.12345679Z",
+							"generation": 18446744073709551615,
+							"grant_datasets": [],
+							"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+							"grant_version": 0,
+							"kind": "initial",
+							"origin": "2026-12-07T14:00:00.123456789Z",
+							"ref": {
+								"id": "a/18446744073709551614",
+								"namespace": "0123456789abcdef0123456789abcdef"
+							}
+						},
+						"status": "active"
+					}
+				}
+			},
+			"after": "initial-replayed"
+		},
+		{
+			"name": "allocate refuses another request under the same RetryID",
+			"method": "repository.allocate_admission",
+			"clock": "2026-12-07T14:00:01.123456789Z",
+			"before": "initial-replayed",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+						"not_after": "2026-12-07T15:00:00.123456788Z",
+						"kind": "initial",
+						"dataset": ""
+					},
+					"policy": {
+						"lifetime": 3600000000001
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["conflict"]
+				}
+			},
+			"refusal": "state",
+			"after": "initial-replayed"
+		},
+		{
+			"name": "admit reports an active admission",
+			"method": "repository.update_admission_status",
+			"clock": "2026-12-07T14:00:02.123456789Z",
+			"before": "initial-replayed",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"output": {
+					"result": {
+						"admission": {
+							"dataset": "",
+							"deadline": "2026-12-07T15:00:00.12345679Z",
+							"generation": 18446744073709551615,
+							"grant_datasets": [],
+							"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+							"grant_version": 0,
+							"kind": "initial",
+							"origin": "2026-12-07T14:00:00.123456789Z",
+							"ref": {
+								"id": "a/18446744073709551614",
+								"namespace": "0123456789abcdef0123456789abcdef"
+							}
+						},
+						"status": "active"
+					}
+				}
+			},
+			"after": "initial-admitted"
+		},
+		{
+			"name": "add activates the reserved grant",
+			"method": "repository.add_admitted",
+			"clock": "2026-12-07T14:00:03.123456789Z",
+			"before": "initial-admitted",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					},
+					"issuance_id": "issuance-1",
+					"records": [
+						{
+							"schema": 1,
+							"version": 0,
+							"added_version": 0,
+							"raw": "AP8=",
+							"format": "example",
+							"verification": {
+								"key_resolution": "",
+								"issuer": {
+									"kind": "url",
+									"value": "https://issuer.example",
+									"dns_names": null,
+									"uris": null
+								},
+								"root": "",
+								"algorithm": "",
+								"key_thumbprint": "",
+								"raw_digest": "digest",
+								"authorities": null,
+								"meta": null,
+								"display": null,
+								"claim_display": null,
+								"at": "0001-01-01T00:00:00Z"
+							},
+							"status": null,
+							"dataset": "dataset",
+							"bound_key": "",
+							"holder_public": null,
+							"issuance": {
+								"credential_issuer": "",
+								"configuration_id": "",
+								"display": null,
+								"claim_display": null
+							},
+							"last_presentation_prepared_at": "0001-01-01T00:00:00Z",
+							"policy_digest": ""
+						}
+					],
+					"grant": {
+						"id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"key_id": "",
+						"expect": 0,
+						"value": "AQ==",
+						"reference_only": false,
+						"join_version": 0
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"output": {
+					"grant_version": 18446744073709550618,
+					"outcome": "committed"
+				}
+			},
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "lookup returns the committed Add receipt",
+			"method": "repository.lookup_add_receipt",
+			"clock": null,
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					},
+					"issuance_id": "issuance-1"
+				}
+			},
+			"response": {
+				"output": {
+					"ok": true,
+					"receipt": {
+						"credentials": ["But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg"],
+						"dataset": "dataset",
+						"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"grant_version": 18446744073709550618,
+						"issuance_id": "issuance-1",
+						"request": "WowGe7HYNqW0uH8CM/a4bfl2SXh3V/U+flmqfADAgfE="
+					}
+				}
+			},
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "add replays the same request",
+			"method": "repository.add_admitted",
+			"clock": "2026-12-07T14:00:04.123456789Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					},
+					"issuance_id": "issuance-1",
+					"records": [
+						{
+							"schema": 1,
+							"version": 0,
+							"added_version": 0,
+							"raw": "AP8=",
+							"format": "example",
+							"verification": {
+								"key_resolution": "",
+								"issuer": {
+									"kind": "url",
+									"value": "https://issuer.example",
+									"dns_names": null,
+									"uris": null
+								},
+								"root": "",
+								"algorithm": "",
+								"key_thumbprint": "",
+								"raw_digest": "digest",
+								"authorities": null,
+								"meta": null,
+								"display": null,
+								"claim_display": null,
+								"at": "0001-01-01T00:00:00Z"
+							},
+							"status": null,
+							"dataset": "dataset",
+							"bound_key": "",
+							"holder_public": null,
+							"issuance": {
+								"credential_issuer": "",
+								"configuration_id": "",
+								"display": null,
+								"claim_display": null
+							},
+							"last_presentation_prepared_at": "0001-01-01T00:00:00Z",
+							"policy_digest": ""
+						}
+					],
+					"grant": {
+						"id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"key_id": "",
+						"expect": 0,
+						"value": "AQ==",
+						"reference_only": false,
+						"join_version": 0
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"output": {
+					"grant_version": 18446744073709550618,
+					"outcome": "replayed"
+				}
+			},
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "add refuses another request for the same issuance",
+			"method": "repository.add_admitted",
+			"clock": "2026-12-07T14:00:04.123456789Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					},
+					"issuance_id": "issuance-1",
+					"records": [
+						{
+							"schema": 1,
+							"version": 0,
+							"added_version": 0,
+							"raw": "AP4=",
+							"format": "example",
+							"verification": {
+								"key_resolution": "",
+								"issuer": {
+									"kind": "url",
+									"value": "https://issuer.example",
+									"dns_names": null,
+									"uris": null
+								},
+								"root": "",
+								"algorithm": "",
+								"key_thumbprint": "",
+								"raw_digest": "digest",
+								"authorities": null,
+								"meta": null,
+								"display": null,
+								"claim_display": null,
+								"at": "0001-01-01T00:00:00Z"
+							},
+							"status": null,
+							"dataset": "dataset",
+							"bound_key": "",
+							"holder_public": null,
+							"issuance": {
+								"credential_issuer": "",
+								"configuration_id": "",
+								"display": null,
+								"claim_display": null
+							},
+							"last_presentation_prepared_at": "0001-01-01T00:00:00Z",
+							"policy_digest": ""
+						}
+					],
+					"grant": {
+						"id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"key_id": "",
+						"expect": 0,
+						"value": "AQ==",
+						"reference_only": false,
+						"join_version": 0
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["conflict"]
+				}
+			},
+			"refusal": "state",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "add refuses a stored record after reading the clock without advancing it",
+			"method": "repository.add_admitted",
+			"clock": "2026-12-07T14:00:04.123456789Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					},
+					"issuance_id": "issuance-6",
+					"records": [
+						{
+							"schema": 1,
+							"version": 0,
+							"added_version": 0,
+							"raw": "AP8=",
+							"format": "example",
+							"verification": {
+								"key_resolution": "",
+								"issuer": {
+									"kind": "url",
+									"value": "https://issuer.example",
+									"dns_names": null,
+									"uris": null
+								},
+								"root": "",
+								"algorithm": "",
+								"key_thumbprint": "",
+								"raw_digest": "digest",
+								"authorities": null,
+								"meta": null,
+								"display": null,
+								"claim_display": null,
+								"at": "0001-01-01T00:00:00Z"
+							},
+							"status": null,
+							"dataset": "dataset",
+							"bound_key": "",
+							"holder_public": null,
+							"issuance": {
+								"credential_issuer": "",
+								"configuration_id": "",
+								"display": null,
+								"claim_display": null
+							},
+							"last_presentation_prepared_at": "0001-01-01T00:00:00Z",
+							"policy_digest": ""
+						}
+					],
+					"grant": {
+						"id": "",
+						"key_id": "",
+						"expect": 0,
+						"value": null,
+						"reference_only": false,
+						"join_version": 0
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["conflict"]
+				}
+			},
+			"refusal": "state",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "add refuses records of two Datasets",
+			"method": "repository.add_admitted",
+			"clock": "2026-12-07T14:00:04.123456789Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					},
+					"issuance_id": "issuance-8",
+					"records": [
+						{
+							"schema": 1,
+							"version": 0,
+							"added_version": 0,
+							"raw": "CA==",
+							"format": "example",
+							"verification": {
+								"key_resolution": "",
+								"issuer": {
+									"kind": "url",
+									"value": "https://issuer.example",
+									"dns_names": null,
+									"uris": null
+								},
+								"root": "",
+								"algorithm": "",
+								"key_thumbprint": "",
+								"raw_digest": "digest",
+								"authorities": null,
+								"meta": null,
+								"display": null,
+								"claim_display": null,
+								"at": "0001-01-01T00:00:00Z"
+							},
+							"status": null,
+							"dataset": "dataset",
+							"bound_key": "",
+							"holder_public": null,
+							"issuance": {
+								"credential_issuer": "",
+								"configuration_id": "",
+								"display": null,
+								"claim_display": null
+							},
+							"last_presentation_prepared_at": "0001-01-01T00:00:00Z",
+							"policy_digest": ""
+						},
+						{
+							"schema": 1,
+							"version": 0,
+							"added_version": 0,
+							"raw": "CQ==",
+							"format": "example",
+							"verification": {
+								"key_resolution": "",
+								"issuer": {
+									"kind": "url",
+									"value": "https://issuer.example",
+									"dns_names": null,
+									"uris": null
+								},
+								"root": "",
+								"algorithm": "",
+								"key_thumbprint": "",
+								"raw_digest": "digest",
+								"authorities": null,
+								"meta": null,
+								"display": null,
+								"claim_display": null,
+								"at": "0001-01-01T00:00:00Z"
+							},
+							"status": null,
+							"dataset": "other",
+							"bound_key": "",
+							"holder_public": null,
+							"issuance": {
+								"credential_issuer": "",
+								"configuration_id": "",
+								"display": null,
+								"claim_display": null
+							},
+							"last_presentation_prepared_at": "0001-01-01T00:00:00Z",
+							"policy_digest": ""
+						}
+					],
+					"grant": {
+						"id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"key_id": "",
+						"expect": 0,
+						"value": "AQ==",
+						"reference_only": false,
+						"join_version": 0
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["malformed"]
+				}
+			},
+			"refusal": "request",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "add keeps exact holder metadata numbers and Unicode member names",
+			"method": "repository.add_admitted",
+			"clock": "2026-12-07T14:00:05.123456789Z",
+			"before": "initial-grant-active",
+			"request_text": "{\"repository_version\": 900, \"input\": {\"admission\": {\"namespace\": \"0123456789abcdef0123456789abcdef\", \"id\": \"a/18446744073709551614\"}, \"issuance_id\": \"issuance-7\", \"records\": [{\"schema\": 1, \"version\": 0, \"added_version\": 0, \"raw\": \"Bw==\", \"format\": \"example\", \"verification\": {\"key_resolution\": \"\", \"issuer\": {\"kind\": \"url\", \"value\": \"https://issuer.example\", \"dns_names\": null, \"uris\": null}, \"root\": \"\", \"algorithm\": \"\", \"key_thumbprint\": \"\", \"raw_digest\": \"digest\", \"authorities\": null, \"meta\": null, \"display\": null, \"claim_display\": null, \"at\": \"0001-01-01T00:00:00Z\"}, \"status\": null, \"dataset\": \"dataset\", \"bound_key\": \"holder-key-7\", \"holder_public\": {\"crv\":\"Ed25519\",\"kty\":\"OKP\",\"x\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"history\":{\"large\":9007199254740993,\"precise\":1.234567890123456789,\"exp\":1e3,\"\\uff5a\":\"fullwidth\",\"\\ud83d\\ude00\":\"astral\",\"\\u540d\\u524d\":\"<>&\\u65e5\\u672c\\u2028\"}}, \"issuance\": {\"credential_issuer\": \"\", \"configuration_id\": \"\", \"display\": null, \"claim_display\": null}, \"last_presentation_prepared_at\": \"0001-01-01T00:00:00Z\", \"policy_digest\": \"\"}], \"grant\": {\"id\": \"\", \"key_id\": \"\", \"expect\": 0, \"value\": null, \"reference_only\": false, \"join_version\": 0}, \"generation\": 18446744073709551615}}",
+			"response": {
+				"output": {
+					"grant_version": 0,
+					"outcome": "committed"
+				}
+			},
+			"after": "initial-holder-added"
+		},
+		{
+			"name": "lookup returns the holder Add receipt with its request digest",
+			"method": "repository.lookup_add_receipt",
+			"clock": null,
+			"before": "initial-holder-added",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					},
+					"issuance_id": "issuance-7"
+				}
+			},
+			"response": {
+				"output": {
+					"ok": true,
+					"receipt": {
+						"credentials": ["yjWHWPbSfmz0UnKTeXenSP2IOR22ec7afce_HwBe6Hk"],
+						"dataset": "dataset",
+						"grant_id": "",
+						"grant_version": 0,
+						"issuance_id": "issuance-7",
+						"request": "DHw9+VEZVAR6KXt4P1Kmd9C4brFfJIzW/qMPEJrfsdY="
+					}
+				}
+			},
+			"after": "initial-holder-added"
+		},
+		{
+			"name": "add replays the holder request with the same digest",
+			"method": "repository.add_admitted",
+			"clock": "2026-12-07T14:00:06.123456789Z",
+			"before": "initial-holder-added",
+			"request_text": "{\"repository_version\": 900, \"input\": {\"admission\": {\"namespace\": \"0123456789abcdef0123456789abcdef\", \"id\": \"a/18446744073709551614\"}, \"issuance_id\": \"issuance-7\", \"records\": [{\"schema\": 1, \"version\": 0, \"added_version\": 0, \"raw\": \"Bw==\", \"format\": \"example\", \"verification\": {\"key_resolution\": \"\", \"issuer\": {\"kind\": \"url\", \"value\": \"https://issuer.example\", \"dns_names\": null, \"uris\": null}, \"root\": \"\", \"algorithm\": \"\", \"key_thumbprint\": \"\", \"raw_digest\": \"digest\", \"authorities\": null, \"meta\": null, \"display\": null, \"claim_display\": null, \"at\": \"0001-01-01T00:00:00Z\"}, \"status\": null, \"dataset\": \"dataset\", \"bound_key\": \"holder-key-7\", \"holder_public\": {\"crv\":\"Ed25519\",\"kty\":\"OKP\",\"x\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"history\":{\"large\":9007199254740993,\"precise\":1.234567890123456789,\"exp\":1e3,\"\\uff5a\":\"fullwidth\",\"\\ud83d\\ude00\":\"astral\",\"\\u540d\\u524d\":\"<>&\\u65e5\\u672c\\u2028\"}}, \"issuance\": {\"credential_issuer\": \"\", \"configuration_id\": \"\", \"display\": null, \"claim_display\": null}, \"last_presentation_prepared_at\": \"0001-01-01T00:00:00Z\", \"policy_digest\": \"\"}], \"grant\": {\"id\": \"\", \"key_id\": \"\", \"expect\": 0, \"value\": null, \"reference_only\": false, \"join_version\": 0}, \"generation\": 18446744073709551615}}",
+			"response": {
+				"output": {
+					"grant_version": 0,
+					"outcome": "replayed"
+				}
+			},
+			"after": "initial-holder-added"
+		},
+		{
+			"name": "add refuses a fractional integer outside holder metadata",
+			"method": "repository.add_admitted",
+			"clock": "2026-12-07T14:00:05.123456789Z",
+			"before": "initial-grant-active",
+			"request_text": "{\"repository_version\": 900, \"input\": {\"admission\": {\"namespace\": \"0123456789abcdef0123456789abcdef\", \"id\": \"a/18446744073709551614\"}, \"issuance_id\": \"issuance-7\", \"records\": [{\"schema\": 1, \"version\": 0, \"added_version\": 0, \"raw\": \"Bw==\", \"format\": \"example\", \"verification\": {\"key_resolution\": \"\", \"issuer\": {\"kind\": \"url\", \"value\": \"https://issuer.example\", \"dns_names\": null, \"uris\": null}, \"root\": \"\", \"algorithm\": \"\", \"key_thumbprint\": \"\", \"raw_digest\": \"digest\", \"authorities\": null, \"meta\": null, \"display\": null, \"claim_display\": null, \"at\": \"0001-01-01T00:00:00Z\"}, \"status\": null, \"dataset\": \"dataset\", \"bound_key\": \"holder-key-7\", \"holder_public\": {\"crv\":\"Ed25519\",\"kty\":\"OKP\",\"x\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"history\":{\"large\":9007199254740993,\"precise\":1.234567890123456789,\"exp\":1e3,\"\\uff5a\":\"fullwidth\",\"\\ud83d\\ude00\":\"astral\",\"\\u540d\\u524d\":\"<>&\\u65e5\\u672c\\u2028\"}}, \"issuance\": {\"credential_issuer\": \"\", \"configuration_id\": \"\", \"display\": null, \"claim_display\": null}, \"last_presentation_prepared_at\": \"0001-01-01T00:00:00Z\", \"policy_digest\": \"\"}], \"grant\": {\"id\": \"\", \"key_id\": \"\", \"expect\": 0, \"value\": null, \"reference_only\": false, \"join_version\": 0.0}, \"generation\": 18446744073709551615}}",
+			"response": {
+				"error": {
+					"codes": ["malformed"]
+				}
+			},
+			"refusal": "request",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "add refuses an ended issuance",
+			"method": "repository.add_admitted",
+			"clock": "2026-12-07T14:00:04.123456789Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					},
+					"issuance_id": "ended-issuance",
+					"records": [
+						{
+							"schema": 1,
+							"version": 0,
+							"added_version": 0,
+							"raw": "AP8=",
+							"format": "example",
+							"verification": {
+								"key_resolution": "",
+								"issuer": {
+									"kind": "url",
+									"value": "https://issuer.example",
+									"dns_names": null,
+									"uris": null
+								},
+								"root": "",
+								"algorithm": "",
+								"key_thumbprint": "",
+								"raw_digest": "digest",
+								"authorities": null,
+								"meta": null,
+								"display": null,
+								"claim_display": null,
+								"at": "0001-01-01T00:00:00Z"
+							},
+							"status": null,
+							"dataset": "dataset",
+							"bound_key": "",
+							"holder_public": null,
+							"issuance": {
+								"credential_issuer": "",
+								"configuration_id": "",
+								"display": null,
+								"claim_display": null
+							},
+							"last_presentation_prepared_at": "0001-01-01T00:00:00Z",
+							"policy_digest": ""
+						}
+					],
+					"grant": {
+						"id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"key_id": "",
+						"expect": 0,
+						"value": "AQ==",
+						"reference_only": false,
+						"join_version": 0
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["transition"]
+				}
+			},
+			"refusal": "state",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "admit commits expiry at the deadline",
+			"method": "repository.update_admission_status",
+			"clock": "2026-12-07T15:00:00.12345679Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"output": {
+					"result": {
+						"admission": {
+							"dataset": "",
+							"deadline": "2026-12-07T15:00:00.12345679Z",
+							"generation": 18446744073709551615,
+							"grant_datasets": [],
+							"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+							"grant_version": 0,
+							"kind": "initial",
+							"origin": "2026-12-07T14:00:00.123456789Z",
+							"ref": {
+								"id": "a/18446744073709551614",
+								"namespace": "0123456789abcdef0123456789abcdef"
+							}
+						},
+						"status": "expired"
+					}
+				}
+			},
+			"after": "initial-expired"
+		},
+		{
+			"name": "admit after a clock rollback keeps the expiry without writing",
+			"method": "repository.update_admission_status",
+			"clock": "2026-12-07T14:00:04.123456789Z",
+			"before": "initial-expired",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"output": {
+					"result": {
+						"admission": {
+							"dataset": "",
+							"deadline": "2026-12-07T15:00:00.12345679Z",
+							"generation": 18446744073709551615,
+							"grant_datasets": [],
+							"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+							"grant_version": 0,
+							"kind": "initial",
+							"origin": "2026-12-07T14:00:00.123456789Z",
+							"ref": {
+								"id": "a/18446744073709551614",
+								"namespace": "0123456789abcdef0123456789abcdef"
+							}
+						},
+						"status": "expired"
+					}
+				}
+			},
+			"after": "initial-expired"
+		},
+		{
+			"name": "add after expiry writes no record",
+			"method": "repository.add_admitted",
+			"clock": "2026-12-07T15:00:00.123456791Z",
+			"before": "initial-expired",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					},
+					"issuance_id": "issuance-2",
+					"records": [
+						{
+							"schema": 1,
+							"version": 0,
+							"added_version": 0,
+							"raw": "Ag==",
+							"format": "example",
+							"verification": {
+								"key_resolution": "",
+								"issuer": {
+									"kind": "url",
+									"value": "https://issuer.example",
+									"dns_names": null,
+									"uris": null
+								},
+								"root": "",
+								"algorithm": "",
+								"key_thumbprint": "",
+								"raw_digest": "digest",
+								"authorities": null,
+								"meta": null,
+								"display": null,
+								"claim_display": null,
+								"at": "0001-01-01T00:00:00Z"
+							},
+							"status": null,
+							"dataset": "dataset",
+							"bound_key": "",
+							"holder_public": null,
+							"issuance": {
+								"credential_issuer": "",
+								"configuration_id": "",
+								"display": null,
+								"claim_display": null
+							},
+							"last_presentation_prepared_at": "0001-01-01T00:00:00Z",
+							"policy_digest": ""
+						}
+					],
+					"grant": {
+						"id": "",
+						"key_id": "",
+						"expect": 0,
+						"value": null,
+						"reference_only": false,
+						"join_version": 0
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"output": {
+					"grant_version": 0,
+					"outcome": "expired"
+				}
+			},
+			"after": "initial-expired"
+		},
+		{
+			"name": "lookup observes the expired admission",
+			"method": "repository.get_admission",
+			"clock": null,
+			"before": "initial-expired",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					}
+				}
+			},
+			"response": {
+				"output": {
+					"admission": {
+						"dataset": "",
+						"deadline": "2026-12-07T15:00:00.12345679Z",
+						"generation": 18446744073709551615,
+						"grant_datasets": [],
+						"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"grant_version": 0,
+						"kind": "initial",
+						"origin": "2026-12-07T14:00:00.123456789Z",
+						"ref": {
+							"id": "a/18446744073709551614",
+							"namespace": "0123456789abcdef0123456789abcdef"
+						}
+					},
+					"recovery_pending": true,
+					"status": "expired"
+				}
+			},
+			"after": "initial-expired"
+		},
+		{
+			"name": "lookup reports no receipt for an unseen issuance",
+			"method": "repository.lookup_add_receipt",
+			"clock": null,
+			"before": "initial-expired",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					},
+					"issuance_id": "issuance-2"
+				}
+			},
+			"response": {
+				"output": {
+					"ok": false,
+					"receipt": null
+				}
+			},
+			"after": "initial-expired"
+		},
+		{
+			"name": "allocate replay after expiry reports the committed expiry",
+			"method": "repository.allocate_admission",
+			"clock": "2026-12-07T15:00:01.12345679Z",
+			"before": "initial-expired",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+						"not_after": "2026-12-07T15:00:00.123456789Z",
+						"kind": "initial",
+						"dataset": ""
+					},
+					"policy": {
+						"lifetime": 3600000000001
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"output": {
+					"creation": "replayed",
+					"result": {
+						"admission": {
+							"dataset": "",
+							"deadline": "2026-12-07T15:00:00.12345679Z",
+							"generation": 18446744073709551615,
+							"grant_datasets": [],
+							"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+							"grant_version": 0,
+							"kind": "initial",
+							"origin": "2026-12-07T14:00:00.123456789Z",
+							"ref": {
+								"id": "a/18446744073709551614",
+								"namespace": "0123456789abcdef0123456789abcdef"
+							}
+						},
+						"status": "expired"
+					}
+				}
+			},
+			"after": "initial-expired"
+		},
+		{
+			"name": "allocate refresh captures the live grant at the last sequence",
+			"method": "repository.allocate_admission",
+			"clock": "2026-12-07T14:00:05.123456789Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI",
+						"not_after": "2026-12-07T14:00:15.123456789Z",
+						"kind": "refresh",
+						"dataset": "dataset"
+					},
+					"policy": {
+						"lifetime": 0
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"output": {
+					"creation": "created",
+					"result": {
+						"admission": {
+							"dataset": "dataset",
+							"deadline": "2027-01-06T14:00:05.123456789Z",
+							"generation": 18446744073709551615,
+							"grant_datasets": ["dataset"],
+							"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+							"grant_version": 18446744073709550618,
+							"kind": "refresh",
+							"origin": "2026-12-07T14:00:05.123456789Z",
+							"ref": {
+								"id": "a/18446744073709551615",
+								"namespace": "0123456789abcdef0123456789abcdef"
+							}
+						},
+						"status": "active"
+					}
+				}
+			},
+			"after": "refresh-created"
+		},
+		{
+			"name": "refresh grant update commits once",
+			"method": "repository.put_admitted_refresh_grant",
+			"clock": null,
+			"before": "refresh-created",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551615"
+					},
+					"update": {
+						"id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"expect": 18446744073709550618,
+						"expect_datasets": ["dataset"],
+						"value": "Ag=="
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"output": {
+					"version": 18446744073709550619
+				}
+			},
+			"after": "refresh-grant-updated"
+		},
+		{
+			"name": "refresh grant update replays its version",
+			"method": "repository.put_admitted_refresh_grant",
+			"clock": null,
+			"before": "refresh-grant-updated",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551615"
+					},
+					"update": {
+						"id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"expect": 18446744073709550618,
+						"expect_datasets": ["dataset"],
+						"value": "Ag=="
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"output": {
+					"version": 18446744073709550619
+				}
+			},
+			"after": "refresh-grant-updated"
+		},
+		{
+			"name": "refresh grant update refuses another update",
+			"method": "repository.put_admitted_refresh_grant",
+			"clock": null,
+			"before": "refresh-grant-updated",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551615"
+					},
+					"update": {
+						"id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"expect": 18446744073709550618,
+						"expect_datasets": ["dataset"],
+						"value": "Aw=="
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["conflict"]
+				}
+			},
+			"refusal": "state",
+			"after": "refresh-grant-updated"
+		},
+		{
+			"name": "refresh add references its own grant version",
+			"method": "repository.add_admitted",
+			"clock": "2026-12-07T14:00:06.123456789Z",
+			"before": "refresh-grant-updated",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551615"
+					},
+					"issuance_id": "issuance-3",
+					"records": [
+						{
+							"schema": 1,
+							"version": 0,
+							"added_version": 0,
+							"raw": "Aw==",
+							"format": "example",
+							"verification": {
+								"key_resolution": "",
+								"issuer": {
+									"kind": "url",
+									"value": "https://issuer.example",
+									"dns_names": null,
+									"uris": null
+								},
+								"root": "",
+								"algorithm": "",
+								"key_thumbprint": "",
+								"raw_digest": "digest",
+								"authorities": null,
+								"meta": null,
+								"display": null,
+								"claim_display": null,
+								"at": "0001-01-01T00:00:00Z"
+							},
+							"status": null,
+							"dataset": "dataset",
+							"bound_key": "",
+							"holder_public": null,
+							"issuance": {
+								"credential_issuer": "",
+								"configuration_id": "",
+								"display": null,
+								"claim_display": null
+							},
+							"last_presentation_prepared_at": "0001-01-01T00:00:00Z",
+							"policy_digest": ""
+						}
+					],
+					"grant": {
+						"id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"key_id": "",
+						"expect": 18446744073709550619,
+						"value": null,
+						"reference_only": true,
+						"join_version": 0
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"output": {
+					"grant_version": 18446744073709550619,
+					"outcome": "committed"
+				}
+			},
+			"after": "refresh-record-added"
+		},
+		{
+			"name": "add commits a first expiry as its result",
+			"method": "repository.add_admitted",
+			"clock": "2027-01-06T14:00:05.123456789Z",
+			"before": "refresh-record-added",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551615"
+					},
+					"issuance_id": "issuance-4",
+					"records": [
+						{
+							"schema": 1,
+							"version": 0,
+							"added_version": 0,
+							"raw": "BA==",
+							"format": "example",
+							"verification": {
+								"key_resolution": "",
+								"issuer": {
+									"kind": "url",
+									"value": "https://issuer.example",
+									"dns_names": null,
+									"uris": null
+								},
+								"root": "",
+								"algorithm": "",
+								"key_thumbprint": "",
+								"raw_digest": "digest",
+								"authorities": null,
+								"meta": null,
+								"display": null,
+								"claim_display": null,
+								"at": "0001-01-01T00:00:00Z"
+							},
+							"status": null,
+							"dataset": "dataset",
+							"bound_key": "",
+							"holder_public": null,
+							"issuance": {
+								"credential_issuer": "",
+								"configuration_id": "",
+								"display": null,
+								"claim_display": null
+							},
+							"last_presentation_prepared_at": "0001-01-01T00:00:00Z",
+							"policy_digest": ""
+						}
+					],
+					"grant": {
+						"id": "",
+						"key_id": "",
+						"expect": 0,
+						"value": null,
+						"reference_only": false,
+						"join_version": 0
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"output": {
+					"grant_version": 0,
+					"outcome": "expired"
+				}
+			},
+			"after": "refresh-expired-by-add"
+		},
+		{
+			"name": "allocate refuses after the sequence is exhausted",
+			"method": "repository.allocate_admission",
+			"clock": "2026-12-07T14:00:07.123456789Z",
+			"before": "refresh-record-added",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM",
+						"not_after": "2026-12-07T14:00:08.123456789Z",
+						"kind": "initial",
+						"dataset": ""
+					},
+					"policy": {
+						"lifetime": 0
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["unavailable"]
+				}
+			},
+			"refusal": "state",
+			"after": "refresh-record-added"
+		},
+		{
+			"name": "an earlier revision is refused",
+			"method": "repository.update_admission_status",
+			"clock": "2026-12-07T14:00:00.123456789Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 899,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["schema"]
+				}
+			},
+			"refusal": "request",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "a later revision is refused",
+			"method": "repository.update_admission_status",
+			"clock": "2026-12-07T14:00:00.123456789Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 901,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["schema"]
+				}
+			},
+			"refusal": "request",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "unknown candidate method is unsupported",
+			"method": "repository.retire_admission",
+			"clock": "2026-12-07T14:00:00.123456789Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["unsupported"]
+				}
+			},
+			"refusal": "request",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "generation above uint64 is refused",
+			"method": "repository.update_admission_status",
+			"clock": "2026-12-07T14:00:00.123456789Z",
+			"before": "initial-grant-active",
+			"request_text": "{\"repository_version\":900,\"input\":{\"admission\":{\"namespace\":\"0123456789abcdef0123456789abcdef\",\"id\":\"a/18446744073709551614\"},\"generation\":18446744073709551616}}",
+			"response": {
+				"error": {
+					"codes": ["malformed"]
+				}
+			},
+			"refusal": "request",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "negative zero generation is refused",
+			"method": "repository.update_admission_status",
+			"clock": "2026-12-07T14:00:00.123456789Z",
+			"before": "initial-grant-active",
+			"request_text": "{\"repository_version\":900,\"input\":{\"admission\":{\"namespace\":\"0123456789abcdef0123456789abcdef\",\"id\":\"a/18446744073709551614\"},\"generation\":-0}}",
+			"response": {
+				"error": {
+					"codes": ["malformed"]
+				}
+			},
+			"refusal": "request",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "fractional generation is refused",
+			"method": "repository.update_admission_status",
+			"clock": "2026-12-07T14:00:00.123456789Z",
+			"before": "initial-grant-active",
+			"request_text": "{\"repository_version\":900,\"input\":{\"admission\":{\"namespace\":\"0123456789abcdef0123456789abcdef\",\"id\":\"a/18446744073709551614\"},\"generation\":1.0}}",
+			"response": {
+				"error": {
+					"codes": ["malformed"]
+				}
+			},
+			"refusal": "request",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "string generation is refused",
+			"method": "repository.update_admission_status",
+			"clock": "2026-12-07T14:00:00.123456789Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					},
+					"generation": "18446744073709551615"
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["malformed"]
+				}
+			},
+			"refusal": "request",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "duplicate member is refused",
+			"method": "repository.update_admission_status",
+			"clock": "2026-12-07T14:00:00.123456789Z",
+			"before": "initial-grant-active",
+			"request_text": "{\"repository_version\":900,\"input\":{\"admission\":{\"namespace\":\"0123456789abcdef0123456789abcdef\",\"id\":\"a/18446744073709551614\"},\"generation\":1,\"generation\":1}}",
+			"response": {
+				"error": {
+					"codes": ["malformed"]
+				}
+			},
+			"refusal": "request",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "unknown member is refused",
+			"method": "repository.update_admission_status",
+			"clock": "2026-12-07T14:00:00.123456789Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					},
+					"generation": 18446744073709551615,
+					"deadline": "2026-12-07T14:00:00.123456789Z"
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["malformed"]
+				}
+			},
+			"refusal": "request",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "offset instant is refused",
+			"method": "repository.allocate_admission",
+			"clock": "2026-12-07T14:00:00.123456789Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ",
+						"not_after": "2026-12-07T15:00:00.123456789+00:00",
+						"kind": "initial",
+						"dataset": ""
+					},
+					"policy": {
+						"lifetime": 0
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["malformed"]
+				}
+			},
+			"refusal": "request",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "instant with a trailing zero is refused",
+			"method": "repository.allocate_admission",
+			"clock": "2026-12-07T14:00:00.123456789Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ",
+						"not_after": "2026-12-07T15:00:00.120Z",
+						"kind": "initial",
+						"dataset": ""
+					},
+					"policy": {
+						"lifetime": 0
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["malformed"]
+				}
+			},
+			"refusal": "request",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "lifetime above the maximum is refused",
+			"method": "repository.allocate_admission",
+			"clock": "2026-12-07T14:00:00.123456789Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ",
+						"not_after": "2026-12-07T15:00:00.123456789Z",
+						"kind": "initial",
+						"dataset": ""
+					},
+					"policy": {
+						"lifetime": 31536000000000001
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["malformed"]
+				}
+			},
+			"refusal": "request",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "unknown kind is refused",
+			"method": "repository.allocate_admission",
+			"clock": "2026-12-07T14:00:00.123456789Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ",
+						"not_after": "2026-12-07T15:00:00.123456789Z",
+						"kind": "renewal",
+						"dataset": ""
+					},
+					"policy": {
+						"lifetime": 0
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["malformed"]
+				}
+			},
+			"refusal": "request",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "stale writer generation is refused",
+			"method": "repository.update_admission_status",
+			"clock": "2026-12-07T14:00:04.123456789Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					},
+					"generation": 18446744073709551614
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["stale_writer"]
+				}
+			},
+			"refusal": "state",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "unknown admission is closed",
+			"method": "repository.update_admission_status",
+			"clock": "2026-12-07T14:00:04.123456789Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/1"
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["admission_closed"]
+				}
+			},
+			"refusal": "state",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "foreign namespace is closed",
+			"method": "repository.get_admission",
+			"clock": null,
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "ffffffffffffffffffffffffffffffff",
+						"id": "a/18446744073709551614"
+					}
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["admission_closed"]
+				}
+			},
+			"refusal": "state",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "unavailable clock is refused",
+			"method": "repository.update_admission_status",
+			"clock": null,
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["unavailable"]
+				}
+			},
+			"refusal": "state",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "closed creation window is refused",
+			"method": "repository.allocate_admission",
+			"clock": "2026-12-07T14:00:04.123456789Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ",
+						"not_after": "2026-12-07T14:00:04.123456789Z",
+						"kind": "initial",
+						"dataset": ""
+					},
+					"policy": {
+						"lifetime": 0
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["admission_closed"]
+				}
+			},
+			"refusal": "state",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "NotAfter beyond the lifetime is refused",
+			"method": "repository.allocate_admission",
+			"clock": "2026-12-07T14:00:04.123456789Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ",
+						"not_after": "2026-12-07T16:00:00.123456789Z",
+						"kind": "initial",
+						"dataset": ""
+					},
+					"policy": {
+						"lifetime": 3600000000000
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["credential_malformed"]
+				}
+			},
+			"refusal": "state",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "refresh of a Dataset without a grant is not found",
+			"method": "repository.allocate_admission",
+			"clock": "2026-12-07T14:00:05.123456789Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"request": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"retry_id": "BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ",
+						"not_after": "2026-12-07T14:00:15.123456789Z",
+						"kind": "refresh",
+						"dataset": "other"
+					},
+					"policy": {
+						"lifetime": 0
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["not_found"]
+				}
+			},
+			"refusal": "state",
+			"after": "initial-grant-active"
+		},
+		{
+			"name": "initial admission refuses a reference-only write",
+			"method": "repository.add_admitted",
+			"clock": "2026-12-07T14:00:04.123456789Z",
+			"before": "initial-grant-active",
+			"request": {
+				"repository_version": 900,
+				"input": {
+					"admission": {
+						"namespace": "0123456789abcdef0123456789abcdef",
+						"id": "a/18446744073709551614"
+					},
+					"issuance_id": "issuance-5",
+					"records": [
+						{
+							"schema": 1,
+							"version": 0,
+							"added_version": 0,
+							"raw": "BQ==",
+							"format": "example",
+							"verification": {
+								"key_resolution": "",
+								"issuer": {
+									"kind": "url",
+									"value": "https://issuer.example",
+									"dns_names": null,
+									"uris": null
+								},
+								"root": "",
+								"algorithm": "",
+								"key_thumbprint": "",
+								"raw_digest": "digest",
+								"authorities": null,
+								"meta": null,
+								"display": null,
+								"claim_display": null,
+								"at": "0001-01-01T00:00:00Z"
+							},
+							"status": null,
+							"dataset": "dataset",
+							"bound_key": "",
+							"holder_public": null,
+							"issuance": {
+								"credential_issuer": "",
+								"configuration_id": "",
+								"display": null,
+								"claim_display": null
+							},
+							"last_presentation_prepared_at": "0001-01-01T00:00:00Z",
+							"policy_digest": ""
+						}
+					],
+					"grant": {
+						"id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
+						"key_id": "",
+						"expect": 1,
+						"value": null,
+						"reference_only": true,
+						"join_version": 0
+					},
+					"generation": 18446744073709551615
+				}
+			},
+			"response": {
+				"error": {
+					"codes": ["conflict"]
+				}
+			},
+			"refusal": "state",
+			"after": "initial-grant-active"
+		}
+	]
+}

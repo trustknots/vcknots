@@ -75,7 +75,7 @@ CLAUDE.md
 # server_integration_* would ignore the .go sources as well.
 /wallet/conformance_sdjwt
 /wallet/examples/conformance_sdjwt/conformance_sdjwt
-/wallet/examples/custom_dispatcher/custom_dispatcher
+/wallet/examples/custom_composition/custom_composition
 /wallet/examples/custom_plugin/custom_plugin
 /wallet/examples/server_integration_jwtvc/server_integration_jwtvc
 /wallet/examples/server_integration_sdjwt/server_integration_sdjwt

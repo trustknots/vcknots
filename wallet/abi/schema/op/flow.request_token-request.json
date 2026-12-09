@@ -1,0 +1,15 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": {
+		"deadline_ms": { "type": "integer" },
+		"input": {
+			"additionalProperties": false,
+			"properties": { "tx_code": { "type": "string" } },
+			"type": "object"
+		}
+	},
+	"required": ["input"],
+	"title": "flow.request_token-request",
+	"type": "object"
+}
