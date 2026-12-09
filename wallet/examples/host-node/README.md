@@ -20,7 +20,7 @@ mise run examples
 
 - **Port calls** — The host counts Repository, HTTP, and key calls. The test server counts metadata requests and verified responses independently.
   - The Go module runs `repotest` and `keytest`, including `keytest.TestAllocator`, through the actual JavaScript ports over LF-delimited UTF-8 JSON on stdio.
-  - The Repository implements wire revision 6, including key allocations. The key store answers key store revision 1 and records an allocation only once its keys are published.
+  - The Repository implements wire revision 1, including key allocations. The key store answers key store revision 1 and records an allocation only once its keys are published.
   - Use `BigInt` for 64-bit version comparisons and `JSON.rawJSON` for large integer tokens. Pass returned handles through unchanged.
 - **Call ordering** — The Wallet adapter queues application calls FIFO, including calls made with `Promise.all`.
   - Use `abi/wasmapi/jspi/transport.mjs` for allocation and callback-scoped reentry. Direct overlap is refused before guest entry.
@@ -90,5 +90,5 @@ For writer authority and offline cutover, see the
 
 ## Host contract
 
-- Follow the [ABI integration guide](../../../docs/en/wallet-abi.md) for Repository wire revision 6, key store revision 1, terminal decisions, and checkpoint recovery.
+- Follow the [ABI integration guide](../../../docs/en/wallet-abi.md) for Repository wire revision 1, key store revision 1, terminal decisions, and checkpoint recovery.
 - The example keeps records and keys in memory. Use the [bbolt operator guide](../../storage/bolt/README.md) for maintenance of a separate durable deployment.

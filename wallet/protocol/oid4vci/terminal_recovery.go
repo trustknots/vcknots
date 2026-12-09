@@ -164,15 +164,6 @@ func (f *Flow) abandonRequestedKeys(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
-// discardGrantKey removes an unused key the flow holds: by its allocation,
-// or by ID when a version 1 to 6 checkpoint named it.
-func (f *Flow) discardGrantKey(ctx context.Context, use key.Use, id string) error {
-	if slices.Contains(f.legacyKeys, id) {
-		return f.client.issuances.DeleteUnallocatedGrantKey(ctx, id)
-	}
-	return f.client.issuances.AbandonGrantKey(ctx, f.id, use, id)
-}
-
 func (f *Flow) hasUnusedInitialKeys() bool {
 	return f != nil && (f.unusedDPoP != nil || f.unusedClientInstance)
 }
@@ -228,12 +219,12 @@ func (f *Flow) deleteUnusedInitialKeys(ctx context.Context) error {
 		return fmt.Errorf("%w: unused keys require a key store", wallet.ErrConfig)
 	}
 	if f.unusedDPoP != nil {
-		if err := f.discardGrantKey(ctx, key.UseDPoP, f.unusedDPoP.ID); err != nil {
+		if err := f.client.issuances.AbandonGrantKey(ctx, f.id, key.UseDPoP, f.unusedDPoP.ID); err != nil {
 			return fmt.Errorf("delete unused issuance keys: %w", err)
 		}
 	}
 	if f.unusedClientInstance {
-		if err := f.discardGrantKey(ctx, key.UseClientInstance, f.attestation.Instance.ID); err != nil {
+		if err := f.client.issuances.AbandonGrantKey(ctx, f.id, key.UseClientInstance, f.attestation.Instance.ID); err != nil {
 			return fmt.Errorf("delete unused issuance keys: %w", err)
 		}
 	}

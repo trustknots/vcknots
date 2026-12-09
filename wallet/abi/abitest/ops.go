@@ -54,7 +54,7 @@ func TestOps(t *testing.T, bind OpBindingFunc) {
 			previous := func(ctx context.Context, method string, data []byte) ([]byte, error) {
 				previousCalls = append(previousCalls, method)
 				if method == "repository.capabilities" {
-					return []byte(`{"output":{"repository_version":5}}`), nil
+					return []byte(`{"output":{"repository_version":1}}`), nil
 				}
 				return h.Serve(ctx, method, data)
 			}
@@ -95,13 +95,13 @@ func TestOps(t *testing.T, bind OpBindingFunc) {
 			if out, err := invoke(0, "open", legacyOpen); len(out) != 0 || err == nil || !slices.Equal(legacyCalls, []string{"repository.capabilities"}) {
 				t.Fatalf("legacy Repository open = %s, %v; callbacks = %v", out, err, legacyCalls)
 			}
-			// A host of the previous revision stops Open after the Repository probe.
+			// The development host with the same wire number stops at the probe.
 			previousOpen := map[string]any{
 				"repository_version": open["repository_version"],
 				"ports":              map[string]string{"repository": "previous", "keys": "previous", "http": "previous"},
 			}
 			if out, err := invoke(0, "open", previousOpen); len(out) != 0 || err == nil || !slices.Equal(previousCalls, []string{"repository.capabilities"}) {
-				t.Fatalf("previous Repository revision at open = %s, %v; callbacks = %v", out, err, previousCalls)
+				t.Fatalf("unnamed Repository contract at open = %s, %v; callbacks = %v", out, err, previousCalls)
 			}
 			walletRef := handle(must(0, "open", open))
 			t.Cleanup(func() {

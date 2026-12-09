@@ -6,7 +6,6 @@ import (
 	jsonv1 "encoding/json"
 	"encoding/json/jsontext"
 	"errors"
-	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -76,41 +75,14 @@ func (missingAllocationRepository) KeyAllocationOf(context.Context, string) (sto
 	return storage.KeyAllocation{}, false, nil
 }
 
-// An unused DPoP key is removed by its allocation, by ID only when an older
-// checkpoint names a key no allocation records, and kept when a current
-// checkpoint's allocation record cannot be found.
-//
-// The old checkpoint rows write the saved form of each version before 7 with
-// a key no allocation records. Versions 2 to 6 save that key as the unused
-// DPoP key. Version 1 has no unused marker: it saves the key as the flow's
-// DPoP key, taken before the credential request, and the ordinary refusal of
-// that request marks it unused. Every row observes the key deleted and the
-// flow's own allocation unchanged.
+// Unused DPoP keys are released through their allocations.
 func TestUnusedGrantKeyCleanupFollowsCustodyRecord(t *testing.T) {
-	cases := []struct {
-		name    string
-		version int
-	}{{"allocated", 0}, {"missing record", 0}}
-	for v := 1; v < checkpointVersion; v++ {
-		cases = append(cases, struct {
-			name    string
-			version int
-		}{fmt.Sprintf("old checkpoint v%d", v), v})
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, name := range []string{"allocated", "missing record"} {
+		t.Run(name, func(t *testing.T) {
 			x := newIssuanceFixture(t)
 			x.authorization["dpop_signing_alg_values_supported"] = []string{"ES256"}
 			x.token["token_type"], x.token["refresh_token"] = "DPoP", "unused-refresh"
-			if tc.version == 1 {
-				// Version 1 resumes a token only with a known expiry.
-				x.token["expires_in"] = 3600
-			}
 			f := x.authorized()
-			beforeRequest, err := f.Checkpoint()
-			if err != nil {
-				t.Fatal(err)
-			}
 			x.useGrantKeyStore(grantKeyDeletionFailure{AllocatingStore: x.keys.AllocatingStore})
 			x.refusal = "invalid_credential_request"
 			if err := f.RequestCredentials(t.Context()); !errors.Is(err, wallet.ErrUnavailable) {
@@ -126,17 +98,7 @@ func TestUnusedGrantKeyCleanupFollowsCustodyRecord(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			switch {
-			case tc.version > 0:
-				refs, err := x.keys.AllocatingStore.Generate(t.Context(), key.Spec{Algorithm: key.AlgorithmES256, Count: 1, Use: key.UseDPoP})
-				if err != nil {
-					t.Fatal(err)
-				}
-				unused = refs[0]
-				if raw, err = oldCheckpoint(tc.version, raw, beforeRequest, unused); err != nil {
-					t.Fatal(err)
-				}
-			case tc.name == "missing record":
+			if name == "missing record" {
 				o := x.walletOptions
 				o.Repository = missingAllocationRepository{x.repo}
 				w, err := wallet.New(o)
@@ -149,79 +111,29 @@ func TestUnusedGrantKeyCleanupFollowsCustodyRecord(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if tc.version == 1 && restored.hasUnusedInitialKeys() {
-				t.Fatal("a version 1 checkpoint restored an unused marker")
-			}
 			err = restored.RequestCredentials(t.Context())
 			_, signErr := x.keys.Sign(t.Context(), unused.ID, unused.Algorithm, []byte("probe"))
 			after, _, lookupErr := grantKeyAllocationOf(t, x, f.dpop.ID)
 			if lookupErr != nil {
 				t.Fatal(lookupErr)
 			}
-			if tc.name == "missing record" {
+			if name == "missing record" {
 				if !errors.Is(err, storage.ErrNotFound) || signErr != nil || after.State != allocation.State {
 					t.Fatalf("missing record changed custody: %v, sign %v, state %v", err, signErr, after.State)
 				}
 				return
 			}
-			if tc.version == 1 {
-				// The issuer's refusal is the ordinary outcome that marks the key unused.
-				if err != nil && !errors.Is(err, ErrRefused) {
-					t.Fatalf("version 1 request = %v; want the issuer's refusal", err)
-				}
-			} else if err != nil {
+			if err != nil {
 				t.Fatal(err)
 			}
 			if !errors.Is(signErr, key.ErrInvalidated) || restored.dpop != nil {
 				t.Fatalf("unused key kept: %v, sign %v", err, signErr)
 			}
-			switch {
-			case tc.name == "allocated" && after.State != wallet.KeyAllocationReleased:
+			if after.State != wallet.KeyAllocationReleased {
 				t.Fatalf("allocation not released: %v", after.State)
-			case tc.version > 0 && (after.State != allocation.State || !slices.Equal(after.Keys, allocation.Keys)):
-				t.Fatalf("old checkpoint changed the flow's allocation: %+v, want %+v", after, allocation)
 			}
 		})
 	}
-}
-
-// oldCheckpoint writes the saved form of version with keyRef as a key no
-// allocation records. Versions 2 to 6 save it as the unused DPoP key of the
-// failed flow in failed; version 1 saves it as the DPoP key of the flow in
-// beforeRequest, the form before the credential request.
-func oldCheckpoint(version int, failed, beforeRequest []byte, keyRef key.Ref) ([]byte, error) {
-	if version == 1 {
-		var rec checkpoint
-		if err := jsonv1.Unmarshal(beforeRequest, &rec); err != nil {
-			return nil, err
-		}
-		rec.Version, rec.DPoP = 1, &keyRef
-		return jsonv1.Marshal(rec)
-	}
-	var rec checkpointV7
-	if err := jsonv1.Unmarshal(failed, &rec); err != nil {
-		return nil, err
-	}
-	if rec.UnusedDPoP == nil {
-		return nil, errors.New("the failed flow saved no unused DPoP key")
-	}
-	rec.Version, rec.DPoP, rec.UnusedDPoP.ID = version, &keyRef, keyRef.ID
-	switch version {
-	case 2:
-		return jsonv1.Marshal(struct {
-			checkpoint
-			UnusedDPoP *unusedDPoPKey `json:",omitempty"`
-		}{rec.checkpoint, rec.UnusedDPoP})
-	case 3:
-		return jsonv1.Marshal(rec.checkpointV3)
-	case 4:
-		return jsonv1.Marshal(rec.checkpointV4)
-	case 5:
-		return jsonv1.Marshal(rec.checkpointV5)
-	case 6:
-		return jsonv1.Marshal(rec.checkpointV6)
-	}
-	return nil, fmt.Errorf("no saved form for version %d", version)
 }
 
 func grantKeyAllocationOf(t *testing.T, x *issuanceFixture, keyID string) (storage.KeyAllocation, bool, error) {
@@ -332,37 +244,35 @@ func TestGrantKeyAllocationRefusesForeignKey(t *testing.T) {
 	}
 }
 
-// An older checkpoint's flow ID survives a host's re-encoding that changes
-// only whitespace, member order and string escapes, and keeps integers past
-// 2^53 distinct, as a GrantVersion can be.
-func TestLegacyCheckpointFlowIDKeepsExactNumbers(t *testing.T) {
+// A checkpoint keeps its encoded flow ID and exact grant version.
+func TestCheckpointKeepsFlowIDAndExactGrantVersion(t *testing.T) {
 	x := newIssuanceFixture(t)
 	f := x.authorized()
 	raw, err := f.Checkpoint()
 	if err != nil {
 		t.Fatal(err)
 	}
-	legacy := func(grantVersion uint64) []byte {
-		var rec checkpointV7
+	encoded := func(grantVersion uint64) []byte {
+		var rec checkpoint
 		if err := jsonv1.Unmarshal(raw, &rec); err != nil {
 			t.Fatal(err)
 		}
-		rec.Version, rec.GrantVersion = 6, grantVersion
-		out, err := jsonv1.Marshal(rec.checkpointV6)
+		rec.GrantVersion = grantVersion
+		out, err := jsonv1.Marshal(rec)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return out
 	}
-	flowID := func(raw []byte) string {
+	restore := func(raw []byte) *Flow {
 		t.Helper()
 		restored, err := x.client.Restore(raw)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return restored.id
+		return restored
 	}
-	exact := legacy(1<<53 + 1)
+	exact := encoded(1<<53 + 1)
 	if !strings.Contains(string(exact), "9007199254740993") {
 		t.Fatalf("fixture lost the exact GrantVersion: %s", exact)
 	}
@@ -373,11 +283,13 @@ func TestLegacyCheckpointFlowIDKeepsExactNumbers(t *testing.T) {
 	if bytes.Equal(reencoded, exact) {
 		t.Fatal("re-encoding changed nothing")
 	}
-	id := flowID(exact)
-	if again := flowID(reencoded); again != id {
-		t.Fatalf("re-encoded checkpoint names flow %q, want %q", again, id)
+	for _, saved := range [][]byte{exact, reencoded} {
+		restored := restore(saved)
+		if restored.id != f.id || restored.grantVersion != 1<<53+1 {
+			t.Fatalf("restore changed identity or grant version: %q, %d", restored.id, restored.grantVersion)
+		}
 	}
-	if rounded := flowID(legacy(1 << 53)); rounded == id {
-		t.Fatal("GrantVersion 2^53 and 2^53+1 name the same flow")
+	if restore(encoded(1<<53)).grantVersion != 1<<53 {
+		t.Fatal("rounded grant version was not preserved")
 	}
 }

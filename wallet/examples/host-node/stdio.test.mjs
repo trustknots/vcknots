@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { createHash, generateKeyPairSync } from 'node:crypto';
-import { createRepository, REPOSITORY_WIRE_VERSION } from './repository.mjs';
+import { createRepository, REPOSITORY_WIRE_CONTRACT, REPOSITORY_WIRE_VERSION } from './repository.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('base64url');
 const frame = (method, input, deadline_ms) => JSON.stringify({ method, request: {
@@ -94,7 +94,7 @@ test('stdio preserves split UTF-8, LF frames, repository policy and cancellation
   assert.deepEqual(lookup.end, { ...decision.output.end, new_decision: false });
 
   await write(frame('repository.capabilities', {}) + frame('repository.lookup_issuance_end', { id: 'missing' }));
-  assert.deepEqual((await next()).output, { repository_version: REPOSITORY_WIRE_VERSION });
+  assert.deepEqual((await next()).output, { contract: REPOSITORY_WIRE_CONTRACT, repository_version: REPOSITORY_WIRE_VERSION });
   assert.equal((await next()).output.ok, false);
   await write(frame('repository.list', {}));
   assert.deepEqual(await next(), { poll: true });

@@ -220,6 +220,8 @@ func portSchema(typ reflect.Type) map[string]any {
 			schemaObject(properties["clock_skew_ns"])["minimum"] = 0
 		case reflect.TypeFor[recordBatch]():
 			schemaObject(properties["records"])["type"] = "array"
+		case reflect.TypeFor[wireRecord]():
+			schemaObject(properties["schema"])["const"] = credential.RecordSchema
 		case reflect.TypeFor[wireIssuanceEndRequest]():
 			candidates := schemaObject(properties["candidate_grant_keys"])
 			candidates["type"] = "array"
@@ -243,6 +245,7 @@ func portSchema(typ reflect.Type) map[string]any {
 			schema["required"] = []string{"input", "repository_version"}
 			schemaObject(properties["repository_version"])["const"] = RepositoryWireVersion
 		case reflect.TypeFor[repositoryCapabilities]():
+			schemaObject(properties["contract"])["const"] = RepositoryWireContract
 			schemaObject(properties["repository_version"])["const"] = RepositoryWireVersion
 		case reflect.TypeFor[keyStoreCapabilities]():
 			schemaObject(properties["key_store_version"])["const"] = KeyStoreWireVersion

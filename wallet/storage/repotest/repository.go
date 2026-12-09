@@ -126,7 +126,7 @@ func TestAddValidation(t *testing.T, repo storage.Repository) {
 	emptyDataset, otherDataset, oldSchema := a, a, a
 	emptyDataset.Dataset = ""
 	otherDataset.Dataset = "other"
-	oldSchema.Schema = 1
+	oldSchema.Schema = 3
 	for _, row := range []struct {
 		name    string
 		records []credential.Record
@@ -134,7 +134,7 @@ func TestAddValidation(t *testing.T, repo storage.Repository) {
 	}{
 		{"empty Dataset", []credential.Record{emptyDataset}, storage.GrantWrite{}},
 		{"mixed Dataset", []credential.Record{a, otherDataset}, storage.GrantWrite{}},
-		{"old schema", []credential.Record{oldSchema}, storage.GrantWrite{}},
+		{"development schema", []credential.Record{oldSchema}, storage.GrantWrite{}},
 		{"version without value", []credential.Record{a}, storage.GrantWrite{Expect: 1}},
 		{"empty batch with version without value", nil, storage.GrantWrite{Expect: 1}},
 	} {

@@ -23,7 +23,7 @@ func candidateTable(t *testing.T, candidate, open, serving int) (*OpTable, uint6
 	var repository HostFunc
 	if serving == RepositoryWireVersion {
 		repository = func(ctx context.Context, method string, data []byte) ([]byte, error) {
-			return Marshal(Response{Output: []byte(`{"repository_version":6}`)})
+			return Marshal(Response{Output: []byte(`{"contract":"vcknots.wallet.repository","repository_version":1}`)})
 		}
 	} else {
 		if repository, err = candidateHost(serving, repo, nil); err != nil {

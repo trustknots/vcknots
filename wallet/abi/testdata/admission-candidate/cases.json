@@ -191,7 +191,7 @@
 					"refresh": null,
 					"adds": {
 						"issuance-1": {
-							"request": "7Mdg+M4t/C4lM00RP+j6MyN6GHtcK98717FBxsnsFRs=",
+							"request": "WowGe7HYNqW0uH8CM/a4bfl2SXh3V/U+flmqfADAgfE=",
 							"issuance_id": "issuance-1",
 							"dataset": "dataset",
 							"credentials": ["But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg"],
@@ -256,7 +256,7 @@
 					"refresh": null,
 					"adds": {
 						"issuance-1": {
-							"request": "7Mdg+M4t/C4lM00RP+j6MyN6GHtcK98717FBxsnsFRs=",
+							"request": "WowGe7HYNqW0uH8CM/a4bfl2SXh3V/U+flmqfADAgfE=",
 							"issuance_id": "issuance-1",
 							"dataset": "dataset",
 							"credentials": ["But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg"],
@@ -264,7 +264,7 @@
 							"grant_version": 18446744073709550618
 						},
 						"issuance-7": {
-							"request": "LLAiDaJpNqumbbjmVXljr+oZQiYHwFZC5CurGJlB1c0=",
+							"request": "DHw9+VEZVAR6KXt4P1Kmd9C4brFfJIzW/qMPEJrfsdY=",
 							"issuance_id": "issuance-7",
 							"dataset": "dataset",
 							"credentials": ["yjWHWPbSfmz0UnKTeXenSP2IOR22ec7afce_HwBe6Hk"],
@@ -333,7 +333,7 @@
 					"refresh": null,
 					"adds": {
 						"issuance-1": {
-							"request": "7Mdg+M4t/C4lM00RP+j6MyN6GHtcK98717FBxsnsFRs=",
+							"request": "WowGe7HYNqW0uH8CM/a4bfl2SXh3V/U+flmqfADAgfE=",
 							"issuance_id": "issuance-1",
 							"dataset": "dataset",
 							"credentials": ["But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg"],
@@ -398,7 +398,7 @@
 					"refresh": null,
 					"adds": {
 						"issuance-1": {
-							"request": "7Mdg+M4t/C4lM00RP+j6MyN6GHtcK98717FBxsnsFRs=",
+							"request": "WowGe7HYNqW0uH8CM/a4bfl2SXh3V/U+flmqfADAgfE=",
 							"issuance_id": "issuance-1",
 							"dataset": "dataset",
 							"credentials": ["But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg"],
@@ -493,7 +493,7 @@
 					"refresh": null,
 					"adds": {
 						"issuance-1": {
-							"request": "7Mdg+M4t/C4lM00RP+j6MyN6GHtcK98717FBxsnsFRs=",
+							"request": "WowGe7HYNqW0uH8CM/a4bfl2SXh3V/U+flmqfADAgfE=",
 							"issuance_id": "issuance-1",
 							"dataset": "dataset",
 							"credentials": ["But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg"],
@@ -591,7 +591,7 @@
 					"refresh": null,
 					"adds": {
 						"issuance-1": {
-							"request": "7Mdg+M4t/C4lM00RP+j6MyN6GHtcK98717FBxsnsFRs=",
+							"request": "WowGe7HYNqW0uH8CM/a4bfl2SXh3V/U+flmqfADAgfE=",
 							"issuance_id": "issuance-1",
 							"dataset": "dataset",
 							"credentials": ["But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg"],
@@ -623,7 +623,7 @@
 					},
 					"adds": {
 						"issuance-3": {
-							"request": "FFvxCArxJtC6mOb4TdXS+VfYLe4OCguEwN36gV9EXXQ=",
+							"request": "Zchv7lMU+ye/DEBvS/wtj8g1DEegh5gMmujdvtpRUFU=",
 							"issuance_id": "issuance-3",
 							"dataset": "dataset",
 							"credentials": ["CE_tCLl4r019GWp0RqhrWACeY2thHbFiEbZamq3_KcU"],
@@ -702,7 +702,7 @@
 					"refresh": null,
 					"adds": {
 						"issuance-1": {
-							"request": "7Mdg+M4t/C4lM00RP+j6MyN6GHtcK98717FBxsnsFRs=",
+							"request": "WowGe7HYNqW0uH8CM/a4bfl2SXh3V/U+flmqfADAgfE=",
 							"issuance_id": "issuance-1",
 							"dataset": "dataset",
 							"credentials": ["But9amnuGeX733SQGNPSq_oEvL0TZdsxLrhtxxaTibg"],
@@ -734,7 +734,7 @@
 					},
 					"adds": {
 						"issuance-3": {
-							"request": "FFvxCArxJtC6mOb4TdXS+VfYLe4OCguEwN36gV9EXXQ=",
+							"request": "Zchv7lMU+ye/DEBvS/wtj8g1DEegh5gMmujdvtpRUFU=",
 							"issuance_id": "issuance-3",
 							"dataset": "dataset",
 							"credentials": ["CE_tCLl4r019GWp0RqhrWACeY2thHbFiEbZamq3_KcU"],
@@ -960,7 +960,7 @@
 					"issuance_id": "issuance-1",
 					"records": [
 						{
-							"schema": 3,
+							"schema": 1,
 							"version": 0,
 							"added_version": 0,
 							"raw": "AP8=",
@@ -1040,7 +1040,7 @@
 						"grant_id": "0123456789abcdef0123456789abcdef/g/18446744073709551614",
 						"grant_version": 18446744073709550618,
 						"issuance_id": "issuance-1",
-						"request": "7Mdg+M4t/C4lM00RP+j6MyN6GHtcK98717FBxsnsFRs="
+						"request": "WowGe7HYNqW0uH8CM/a4bfl2SXh3V/U+flmqfADAgfE="
 					}
 				}
 			},
@@ -1061,7 +1061,7 @@
 					"issuance_id": "issuance-1",
 					"records": [
 						{
-							"schema": 3,
+							"schema": 1,
 							"version": 0,
 							"added_version": 0,
 							"raw": "AP8=",
@@ -1132,7 +1132,7 @@
 					"issuance_id": "issuance-1",
 					"records": [
 						{
-							"schema": 3,
+							"schema": 1,
 							"version": 0,
 							"added_version": 0,
 							"raw": "AP4=",
@@ -1203,7 +1203,7 @@
 					"issuance_id": "issuance-6",
 					"records": [
 						{
-							"schema": 3,
+							"schema": 1,
 							"version": 0,
 							"added_version": 0,
 							"raw": "AP8=",
@@ -1274,7 +1274,7 @@
 					"issuance_id": "issuance-8",
 					"records": [
 						{
-							"schema": 3,
+							"schema": 1,
 							"version": 0,
 							"added_version": 0,
 							"raw": "CA==",
@@ -1311,7 +1311,7 @@
 							"policy_digest": ""
 						},
 						{
-							"schema": 3,
+							"schema": 1,
 							"version": 0,
 							"added_version": 0,
 							"raw": "CQ==",
@@ -1372,7 +1372,7 @@
 			"method": "repository.add_admitted",
 			"clock": "2026-12-07T14:00:05.123456789Z",
 			"before": "initial-grant-active",
-			"request_text": "{\"repository_version\": 900, \"input\": {\"admission\": {\"namespace\": \"0123456789abcdef0123456789abcdef\", \"id\": \"a/18446744073709551614\"}, \"issuance_id\": \"issuance-7\", \"records\": [{\"schema\": 3, \"version\": 0, \"added_version\": 0, \"raw\": \"Bw==\", \"format\": \"example\", \"verification\": {\"key_resolution\": \"\", \"issuer\": {\"kind\": \"url\", \"value\": \"https://issuer.example\", \"dns_names\": null, \"uris\": null}, \"root\": \"\", \"algorithm\": \"\", \"key_thumbprint\": \"\", \"raw_digest\": \"digest\", \"authorities\": null, \"meta\": null, \"display\": null, \"claim_display\": null, \"at\": \"0001-01-01T00:00:00Z\"}, \"status\": null, \"dataset\": \"dataset\", \"bound_key\": \"holder-key-7\", \"holder_public\": {\"crv\":\"Ed25519\",\"kty\":\"OKP\",\"x\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"history\":{\"large\":9007199254740993,\"precise\":1.234567890123456789,\"exp\":1e3,\"\\uff5a\":\"fullwidth\",\"\\ud83d\\ude00\":\"astral\",\"\\u540d\\u524d\":\"<>&\\u65e5\\u672c\\u2028\"}}, \"issuance\": {\"credential_issuer\": \"\", \"configuration_id\": \"\", \"display\": null, \"claim_display\": null}, \"last_presentation_prepared_at\": \"0001-01-01T00:00:00Z\", \"policy_digest\": \"\"}], \"grant\": {\"id\": \"\", \"key_id\": \"\", \"expect\": 0, \"value\": null, \"reference_only\": false, \"join_version\": 0}, \"generation\": 18446744073709551615}}",
+			"request_text": "{\"repository_version\": 900, \"input\": {\"admission\": {\"namespace\": \"0123456789abcdef0123456789abcdef\", \"id\": \"a/18446744073709551614\"}, \"issuance_id\": \"issuance-7\", \"records\": [{\"schema\": 1, \"version\": 0, \"added_version\": 0, \"raw\": \"Bw==\", \"format\": \"example\", \"verification\": {\"key_resolution\": \"\", \"issuer\": {\"kind\": \"url\", \"value\": \"https://issuer.example\", \"dns_names\": null, \"uris\": null}, \"root\": \"\", \"algorithm\": \"\", \"key_thumbprint\": \"\", \"raw_digest\": \"digest\", \"authorities\": null, \"meta\": null, \"display\": null, \"claim_display\": null, \"at\": \"0001-01-01T00:00:00Z\"}, \"status\": null, \"dataset\": \"dataset\", \"bound_key\": \"holder-key-7\", \"holder_public\": {\"crv\":\"Ed25519\",\"kty\":\"OKP\",\"x\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"history\":{\"large\":9007199254740993,\"precise\":1.234567890123456789,\"exp\":1e3,\"\\uff5a\":\"fullwidth\",\"\\ud83d\\ude00\":\"astral\",\"\\u540d\\u524d\":\"<>&\\u65e5\\u672c\\u2028\"}}, \"issuance\": {\"credential_issuer\": \"\", \"configuration_id\": \"\", \"display\": null, \"claim_display\": null}, \"last_presentation_prepared_at\": \"0001-01-01T00:00:00Z\", \"policy_digest\": \"\"}], \"grant\": {\"id\": \"\", \"key_id\": \"\", \"expect\": 0, \"value\": null, \"reference_only\": false, \"join_version\": 0}, \"generation\": 18446744073709551615}}",
 			"response": {
 				"output": {
 					"grant_version": 0,
@@ -1405,7 +1405,7 @@
 						"grant_id": "",
 						"grant_version": 0,
 						"issuance_id": "issuance-7",
-						"request": "LLAiDaJpNqumbbjmVXljr+oZQiYHwFZC5CurGJlB1c0="
+						"request": "DHw9+VEZVAR6KXt4P1Kmd9C4brFfJIzW/qMPEJrfsdY="
 					}
 				}
 			},
@@ -1416,7 +1416,7 @@
 			"method": "repository.add_admitted",
 			"clock": "2026-12-07T14:00:06.123456789Z",
 			"before": "initial-holder-added",
-			"request_text": "{\"repository_version\": 900, \"input\": {\"admission\": {\"namespace\": \"0123456789abcdef0123456789abcdef\", \"id\": \"a/18446744073709551614\"}, \"issuance_id\": \"issuance-7\", \"records\": [{\"schema\": 3, \"version\": 0, \"added_version\": 0, \"raw\": \"Bw==\", \"format\": \"example\", \"verification\": {\"key_resolution\": \"\", \"issuer\": {\"kind\": \"url\", \"value\": \"https://issuer.example\", \"dns_names\": null, \"uris\": null}, \"root\": \"\", \"algorithm\": \"\", \"key_thumbprint\": \"\", \"raw_digest\": \"digest\", \"authorities\": null, \"meta\": null, \"display\": null, \"claim_display\": null, \"at\": \"0001-01-01T00:00:00Z\"}, \"status\": null, \"dataset\": \"dataset\", \"bound_key\": \"holder-key-7\", \"holder_public\": {\"crv\":\"Ed25519\",\"kty\":\"OKP\",\"x\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"history\":{\"large\":9007199254740993,\"precise\":1.234567890123456789,\"exp\":1e3,\"\\uff5a\":\"fullwidth\",\"\\ud83d\\ude00\":\"astral\",\"\\u540d\\u524d\":\"<>&\\u65e5\\u672c\\u2028\"}}, \"issuance\": {\"credential_issuer\": \"\", \"configuration_id\": \"\", \"display\": null, \"claim_display\": null}, \"last_presentation_prepared_at\": \"0001-01-01T00:00:00Z\", \"policy_digest\": \"\"}], \"grant\": {\"id\": \"\", \"key_id\": \"\", \"expect\": 0, \"value\": null, \"reference_only\": false, \"join_version\": 0}, \"generation\": 18446744073709551615}}",
+			"request_text": "{\"repository_version\": 900, \"input\": {\"admission\": {\"namespace\": \"0123456789abcdef0123456789abcdef\", \"id\": \"a/18446744073709551614\"}, \"issuance_id\": \"issuance-7\", \"records\": [{\"schema\": 1, \"version\": 0, \"added_version\": 0, \"raw\": \"Bw==\", \"format\": \"example\", \"verification\": {\"key_resolution\": \"\", \"issuer\": {\"kind\": \"url\", \"value\": \"https://issuer.example\", \"dns_names\": null, \"uris\": null}, \"root\": \"\", \"algorithm\": \"\", \"key_thumbprint\": \"\", \"raw_digest\": \"digest\", \"authorities\": null, \"meta\": null, \"display\": null, \"claim_display\": null, \"at\": \"0001-01-01T00:00:00Z\"}, \"status\": null, \"dataset\": \"dataset\", \"bound_key\": \"holder-key-7\", \"holder_public\": {\"crv\":\"Ed25519\",\"kty\":\"OKP\",\"x\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"history\":{\"large\":9007199254740993,\"precise\":1.234567890123456789,\"exp\":1e3,\"\\uff5a\":\"fullwidth\",\"\\ud83d\\ude00\":\"astral\",\"\\u540d\\u524d\":\"<>&\\u65e5\\u672c\\u2028\"}}, \"issuance\": {\"credential_issuer\": \"\", \"configuration_id\": \"\", \"display\": null, \"claim_display\": null}, \"last_presentation_prepared_at\": \"0001-01-01T00:00:00Z\", \"policy_digest\": \"\"}], \"grant\": {\"id\": \"\", \"key_id\": \"\", \"expect\": 0, \"value\": null, \"reference_only\": false, \"join_version\": 0}, \"generation\": 18446744073709551615}}",
 			"response": {
 				"output": {
 					"grant_version": 0,
@@ -1430,7 +1430,7 @@
 			"method": "repository.add_admitted",
 			"clock": "2026-12-07T14:00:05.123456789Z",
 			"before": "initial-grant-active",
-			"request_text": "{\"repository_version\": 900, \"input\": {\"admission\": {\"namespace\": \"0123456789abcdef0123456789abcdef\", \"id\": \"a/18446744073709551614\"}, \"issuance_id\": \"issuance-7\", \"records\": [{\"schema\": 3, \"version\": 0, \"added_version\": 0, \"raw\": \"Bw==\", \"format\": \"example\", \"verification\": {\"key_resolution\": \"\", \"issuer\": {\"kind\": \"url\", \"value\": \"https://issuer.example\", \"dns_names\": null, \"uris\": null}, \"root\": \"\", \"algorithm\": \"\", \"key_thumbprint\": \"\", \"raw_digest\": \"digest\", \"authorities\": null, \"meta\": null, \"display\": null, \"claim_display\": null, \"at\": \"0001-01-01T00:00:00Z\"}, \"status\": null, \"dataset\": \"dataset\", \"bound_key\": \"holder-key-7\", \"holder_public\": {\"crv\":\"Ed25519\",\"kty\":\"OKP\",\"x\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"history\":{\"large\":9007199254740993,\"precise\":1.234567890123456789,\"exp\":1e3,\"\\uff5a\":\"fullwidth\",\"\\ud83d\\ude00\":\"astral\",\"\\u540d\\u524d\":\"<>&\\u65e5\\u672c\\u2028\"}}, \"issuance\": {\"credential_issuer\": \"\", \"configuration_id\": \"\", \"display\": null, \"claim_display\": null}, \"last_presentation_prepared_at\": \"0001-01-01T00:00:00Z\", \"policy_digest\": \"\"}], \"grant\": {\"id\": \"\", \"key_id\": \"\", \"expect\": 0, \"value\": null, \"reference_only\": false, \"join_version\": 0.0}, \"generation\": 18446744073709551615}}",
+			"request_text": "{\"repository_version\": 900, \"input\": {\"admission\": {\"namespace\": \"0123456789abcdef0123456789abcdef\", \"id\": \"a/18446744073709551614\"}, \"issuance_id\": \"issuance-7\", \"records\": [{\"schema\": 1, \"version\": 0, \"added_version\": 0, \"raw\": \"Bw==\", \"format\": \"example\", \"verification\": {\"key_resolution\": \"\", \"issuer\": {\"kind\": \"url\", \"value\": \"https://issuer.example\", \"dns_names\": null, \"uris\": null}, \"root\": \"\", \"algorithm\": \"\", \"key_thumbprint\": \"\", \"raw_digest\": \"digest\", \"authorities\": null, \"meta\": null, \"display\": null, \"claim_display\": null, \"at\": \"0001-01-01T00:00:00Z\"}, \"status\": null, \"dataset\": \"dataset\", \"bound_key\": \"holder-key-7\", \"holder_public\": {\"crv\":\"Ed25519\",\"kty\":\"OKP\",\"x\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"history\":{\"large\":9007199254740993,\"precise\":1.234567890123456789,\"exp\":1e3,\"\\uff5a\":\"fullwidth\",\"\\ud83d\\ude00\":\"astral\",\"\\u540d\\u524d\":\"<>&\\u65e5\\u672c\\u2028\"}}, \"issuance\": {\"credential_issuer\": \"\", \"configuration_id\": \"\", \"display\": null, \"claim_display\": null}, \"last_presentation_prepared_at\": \"0001-01-01T00:00:00Z\", \"policy_digest\": \"\"}], \"grant\": {\"id\": \"\", \"key_id\": \"\", \"expect\": 0, \"value\": null, \"reference_only\": false, \"join_version\": 0.0}, \"generation\": 18446744073709551615}}",
 			"response": {
 				"error": {
 					"codes": ["malformed"]
@@ -1454,7 +1454,7 @@
 					"issuance_id": "ended-issuance",
 					"records": [
 						{
-							"schema": 3,
+							"schema": 1,
 							"version": 0,
 							"added_version": 0,
 							"raw": "AP8=",
@@ -1601,7 +1601,7 @@
 					"issuance_id": "issuance-2",
 					"records": [
 						{
-							"schema": 3,
+							"schema": 1,
 							"version": 0,
 							"added_version": 0,
 							"raw": "Ag==",
@@ -1906,7 +1906,7 @@
 					"issuance_id": "issuance-3",
 					"records": [
 						{
-							"schema": 3,
+							"schema": 1,
 							"version": 0,
 							"added_version": 0,
 							"raw": "Aw==",
@@ -1977,7 +1977,7 @@
 					"issuance_id": "issuance-4",
 					"records": [
 						{
-							"schema": 3,
+							"schema": 1,
 							"version": 0,
 							"added_version": 0,
 							"raw": "BA==",
@@ -2543,7 +2543,7 @@
 					"issuance_id": "issuance-5",
 					"records": [
 						{
-							"schema": 3,
+							"schema": 1,
 							"version": 0,
 							"added_version": 0,
 							"raw": "BQ==",

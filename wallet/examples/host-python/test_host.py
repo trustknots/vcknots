@@ -412,7 +412,7 @@ class RepositoryVersionTest(unittest.TestCase):
     def test_version_and_presence_before_effects(self):
         repo = Repository()
         good = {"records": [], "issuance_id": "", "grant": {"id": "", "key_id": "", "expect": 0, "value": None, "reference_only": False, "join_version": 0}}
-        for version in [None, 0, 1, 2, True, 1.5, "1"]:
+        for version in [None, 0, 2, 6, True, 1.5, "1"]:
             with self.subTest(version=version):
                 with self.assertRaises(PortError):
                     repo.output("add", {"repository_version": version, "input": good})
@@ -426,6 +426,13 @@ class RepositoryVersionTest(unittest.TestCase):
             malformed = {**good, "grant": {k: v for k, v in good["grant"].items() if k != field}}
             with self.subTest(field=field), self.assertRaises(PortError):
                 repo.output("add", {"repository_version": REPOSITORY_WIRE_VERSION, "input": malformed})
+        record = json.loads((ABI / "testdata/credential-record.json").read_text())
+        record.update(version=0, added_version=0)
+        for schema in [True, 1.0, 3]:
+            malformed = {**good, "records": [{**record, "schema": schema}]}
+            with self.subTest(schema=schema), self.assertRaises(PortError) as refused:
+                repo.output("add", {"repository_version": REPOSITORY_WIRE_VERSION, "input": malformed})
+            self.assertEqual(refused.exception.code, "internal")
         self.assertEqual(repo.output("add", {"repository_version": REPOSITORY_WIRE_VERSION, "input": good}), 0)
         self.assertEqual(repo.output("list", {"repository_version": REPOSITORY_WIRE_VERSION, "input": {}}), [])
 

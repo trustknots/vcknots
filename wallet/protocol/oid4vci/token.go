@@ -375,8 +375,8 @@ func (f *Flow) validateTokenRequestContext(c tokenRequestContext) error {
 }
 
 func (f *Flow) accessTokenError() error {
-	if f.tokenExpiry == "legacy_unknown" || f.token.Details == nil && !f.requestContext.Known {
-		return fmt.Errorf("%w: legacy token expiry is ambiguous", ErrState)
+	if f.token.Details == nil && !f.requestContext.Known {
+		return fmt.Errorf("%w: missing token request context", ErrState)
 	}
 	if !f.tokenExpiresAt.IsZero() && !f.client.options.Now().Before(f.tokenExpiresAt) {
 		return fmt.Errorf("%w: access token expired", ErrState)
@@ -389,7 +389,7 @@ func (f *Flow) validatePendingToken() error {
 		return err
 	}
 	switch f.tokenExpiry {
-	case "", "unknown", "legacy_unknown":
+	case "", "unknown":
 		if !f.tokenExpiresAt.IsZero() {
 			return fmt.Errorf("%w: unknown token expiry has a deadline", ErrMalformed)
 		}

@@ -17,9 +17,8 @@ import (
 )
 
 const (
-	refreshToken             = "refresh_token"
-	refreshGrantVersion      = 3
-	boundRefreshGrantVersion = 4
+	refreshToken        = "refresh_token"
+	refreshGrantVersion = 1
 )
 
 type refreshClient struct {
@@ -46,8 +45,8 @@ type refreshGrant struct {
 	Registration        *registrationBinding `json:",omitempty"`
 	Client              *refreshClient       `json:",omitempty"`
 	ClientInstance      *refreshInstance     `json:",omitempty"`
-	Version             int                  `json:",omitempty"`
-	RequestContext      *tokenRequestContext `json:",omitempty"`
+	Version             int
+	RequestContext      *tokenRequestContext
 	Targets             []credentialTarget
 	Token               string
 	AuthorizationServer string
@@ -71,26 +70,8 @@ func (r refreshGrant) matchesRepositoryKeys(grant wallet.Grant) bool {
 	return dpop == grant.KeyID && clientInstance == grant.ClientInstanceKeyID
 }
 
-// MarshalJSONTo preserves each historical envelope, including nested checkpoints.
+// MarshalJSONTo keeps an unadvertised DPoP algorithm list null.
 func (r refreshGrant) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if r.Version == 0 {
-		return json.MarshalEncode(enc, struct {
-			Targets             []credentialTarget
-			Token               string
-			AuthorizationServer string
-			DPoP                *key.Ref `json:",omitempty"`
-		}{r.Targets, r.Token, r.AuthorizationServer, r.DPoP})
-	}
-	if r.Version == 1 {
-		return json.MarshalEncode(enc, struct {
-			Version             int
-			RequestContext      *tokenRequestContext
-			Targets             []credentialTarget
-			Token               string
-			AuthorizationServer string
-			DPoP                *key.Ref `json:",omitempty"`
-		}{r.Version, r.RequestContext, r.Targets, r.Token, r.AuthorizationServer, r.DPoP})
-	}
 	type wire refreshGrant
 	advertised, err := json.Marshal(r.DPoPAlgorithms, json.FormatNilSliceAsNull(true))
 	if err != nil {
@@ -144,10 +125,8 @@ func (c *Client) refresh(ctx context.Context, begin func(context.Context) (*issu
 	if err := c.validateDPoPKey(grant.DPoP); err != nil {
 		return nil, err
 	}
-	if grant.Version >= 2 {
-		if err := c.validateDPoPSelection(grant.DPoP, grant.DPoPAlgorithms); err != nil {
-			return nil, err
-		}
+	if err := c.validateDPoPSelection(grant.DPoP, grant.DPoPAlgorithms); err != nil {
+		return nil, err
 	}
 	mapping, err := mapRefreshTargets(is, grant.Targets, captured)
 	if err != nil {
@@ -211,9 +190,7 @@ func (c *Client) refresh(ctx context.Context, begin func(context.Context) (*issu
 	if grant.DPoP != nil && !slices.Contains(advertised, string(grant.DPoP.Algorithm)) {
 		return nil, fmt.Errorf("%w: stored DPoP algorithm is no longer supported", key.ErrUnsupported)
 	}
-	if grant.RequestContext != nil {
-		f.requestContext = *grant.RequestContext
-	}
+	f.requestContext = *grant.RequestContext
 	if err := f.validateRequestContext(); err != nil {
 		return nil, err
 	}
@@ -224,7 +201,7 @@ func (c *Client) refresh(ctx context.Context, begin func(context.Context) (*issu
 	if f.attestation != nil {
 		clientID = f.attestation.ClientID
 	}
-	if grant.Client != nil && *grant.Client != f.refreshClient(clientID) {
+	if *grant.Client != f.refreshClient(clientID) {
 		return nil, fmt.Errorf("%w: refresh client differs from saved identity", wallet.ErrConfig)
 	}
 	if f.attestation == nil && f.registration == nil && (as.AuthMethods == nil || !slices.Contains(as.AuthMethods, "none")) {
@@ -253,67 +230,33 @@ func decodeRefreshGrant(raw []byte) (refreshGrant, error) {
 	if err := json.Unmarshal(raw, &header); err != nil {
 		return grant, err
 	}
-	if header.Version < 0 || header.Version > boundRefreshGrantVersion {
+	if header.Version != refreshGrantVersion {
 		return grant, fmt.Errorf("%w: refresh payload version %d", credential.ErrSchema, header.Version)
 	}
-	if header.Version == 0 {
-		var legacy struct {
-			Targets             []credentialTarget
-			Token               string
-			AuthorizationServer string
-			DPoP                *key.Ref `json:",omitempty"`
+	type wire refreshGrant
+	if err := json.Unmarshal(raw, (*wire)(&grant), json.RejectUnknownMembers(true)); err != nil {
+		return grant, err
+	}
+	var members map[string]jsontext.Value
+	if err := json.Unmarshal(raw, &members); err != nil {
+		return grant, err
+	}
+	for _, name := range []string{"Client", "RequestContext", "Targets", "Token", "AuthorizationServer"} {
+		if len(members[name]) == 0 || bytes.Equal(members[name], []byte("null")) {
+			return grant, fmt.Errorf("%w: missing refresh %s", ErrMalformed, name)
 		}
-		if err := json.Unmarshal(raw, &legacy, json.RejectUnknownMembers(true)); err != nil {
-			return grant, err
-		}
-		grant = refreshGrant{Targets: legacy.Targets, Token: legacy.Token, AuthorizationServer: legacy.AuthorizationServer, DPoP: legacy.DPoP}
-	} else {
-		type wire refreshGrant
-		if header.Version == 1 {
-			var legacy struct {
-				Version             int
-				RequestContext      *tokenRequestContext
-				Targets             []credentialTarget
-				Token               string
-				AuthorizationServer string
-				DPoP                *key.Ref `json:",omitempty"`
-			}
-			if err := json.Unmarshal(raw, &legacy, json.RejectUnknownMembers(true)); err != nil {
-				return grant, err
-			}
-			grant = refreshGrant{Version: legacy.Version, RequestContext: legacy.RequestContext, Targets: legacy.Targets, Token: legacy.Token, AuthorizationServer: legacy.AuthorizationServer, DPoP: legacy.DPoP}
-		} else {
-			if err := json.Unmarshal(raw, (*wire)(&grant), json.RejectUnknownMembers(true)); err != nil {
-				return grant, err
-			}
-			var members map[string]jsontext.Value
-			if err := json.Unmarshal(raw, &members); err != nil {
-				return grant, err
-			}
-			for _, name := range []string{"Version", "RequestContext", "Targets", "Token", "AuthorizationServer"} {
-				if len(members[name]) == 0 || bytes.Equal(members[name], []byte("null")) {
-					return grant, fmt.Errorf("%w: missing refresh %s", ErrMalformed, name)
-				}
-			}
-			if len(members["DPoPAlgorithms"]) == 0 {
-				return grant, fmt.Errorf("%w: missing refresh DPoPAlgorithms", ErrMalformed)
-			}
-			if err := validateDPoPAdvertisement(grant.DPoP, grant.DPoPAlgorithms); err != nil {
-				return grant, err
-			}
-			if bytes.Equal(members["Registration"], []byte("null")) {
-				return grant, fmt.Errorf("%w: null refresh registration", ErrMalformed)
-			}
-			if _, present := members["Client"]; present && grant.Version < refreshGrantVersion {
-				return grant, fmt.Errorf("%w: client identity in legacy refresh grant", ErrMalformed)
-			}
-			if bytes.Equal(members["ClientInstance"], []byte("null")) {
-				return grant, fmt.Errorf("%w: null refresh client instance", ErrMalformed)
-			}
-		}
-		if grant.RequestContext == nil {
-			return grant, fmt.Errorf("%w: missing refresh request context", ErrMalformed)
-		}
+	}
+	if len(members["DPoPAlgorithms"]) == 0 {
+		return grant, fmt.Errorf("%w: missing refresh DPoPAlgorithms", ErrMalformed)
+	}
+	if err := validateDPoPAdvertisement(grant.DPoP, grant.DPoPAlgorithms); err != nil {
+		return grant, err
+	}
+	if bytes.Equal(members["Registration"], []byte("null")) {
+		return grant, fmt.Errorf("%w: null refresh registration", ErrMalformed)
+	}
+	if bytes.Equal(members["ClientInstance"], []byte("null")) {
+		return grant, fmt.Errorf("%w: null refresh client instance", ErrMalformed)
 	}
 
 	if err := grant.validateClient(); err != nil {
@@ -323,16 +266,16 @@ func decodeRefreshGrant(raw []byte) (refreshGrant, error) {
 }
 
 func (r refreshGrant) validateClient() error {
-	if r.Registration != nil && (r.Version < 2 || r.AuthorizationServer != r.Registration.AuthorizationServer) {
+	if r.Registration != nil && r.AuthorizationServer != r.Registration.AuthorizationServer {
 		return fmt.Errorf("%w: inconsistent registered refresh server", ErrMalformed)
 	}
-	if (r.Version == boundRefreshGrantVersion) != (r.ClientInstance != nil) {
-		return fmt.Errorf("%w: inconsistent refresh client key version", ErrMalformed)
+	if r.Client == nil {
+		return fmt.Errorf("%w: missing refresh client identity", ErrMalformed)
+	}
+	if (r.Client.Method == clientAttestationMethod) != (r.ClientInstance != nil) {
+		return fmt.Errorf("%w: inconsistent refresh client instance key", ErrMalformed)
 	}
 	if r.ClientInstance != nil {
-		if r.Client == nil || r.Client.Method != clientAttestationMethod {
-			return fmt.Errorf("%w: instance key requires attested refresh", ErrMalformed)
-		}
 		ref := r.ClientInstance.Key
 		public, err := ref.Public.CryptoKey()
 		if err != nil || ref.ID == "" {
@@ -349,15 +292,6 @@ func (r refreshGrant) validateClient() error {
 				return fmt.Errorf("%w: refresh client instance and DPoP keys must be independent", ErrMalformed)
 			}
 		}
-	}
-	if r.Version < refreshGrantVersion {
-		if r.Client != nil {
-			return fmt.Errorf("%w: client identity in legacy refresh grant", ErrMalformed)
-		}
-		return nil
-	}
-	if r.Client == nil {
-		return fmt.Errorf("%w: missing refresh client identity", ErrMalformed)
 	}
 	switch r.Client.Method {
 	case "none":
@@ -471,24 +405,13 @@ func (f *Flow) refreshBytes(token tokenResponse) ([]byte, error) {
 	if f.refresh != nil {
 		targets = f.refresh.Targets
 	}
-	context := f.requestContext
-	version := refreshGrantVersion
+	client := f.refreshClient(f.clientID)
+	grant := refreshGrant{
+		Version: refreshGrantVersion, Client: &client, Registration: f.registration,
+		RequestContext: &f.requestContext, Token: rt, AuthorizationServer: f.authorization.Issuer,
+		Targets: targets, DPoP: f.dpop, DPoPAlgorithms: slices.Clone(f.authorization.DPoPAlgorithms),
+	}
 	if f.attestation != nil {
-		version = boundRefreshGrantVersion
-	}
-	if f.pendingToken != nil && f.pendingToken.Candidate != nil {
-		candidate, err := decodeRefreshGrant(f.pendingToken.Candidate.Value)
-		if err != nil {
-			return nil, fmt.Errorf("%w: token candidate: %w", ErrMalformed, err)
-		}
-		version = candidate.Version
-	}
-	grant := refreshGrant{Version: version, Registration: f.registration, RequestContext: &context, Token: rt, AuthorizationServer: f.authorization.Issuer, Targets: targets, DPoP: f.dpop, DPoPAlgorithms: slices.Clone(f.authorization.DPoPAlgorithms)}
-	if version >= refreshGrantVersion {
-		client := f.refreshClient(f.clientID)
-		grant.Client = &client
-	}
-	if version == boundRefreshGrantVersion && f.attestation != nil {
 		grant.ClientInstance = &refreshInstance{Key: f.attestation.Instance, WalletManaged: f.attestation.WalletManaged}
 	}
 	if err := grant.validateClient(); err != nil {
@@ -536,30 +459,26 @@ func (f *Flow) validateRefresh() error {
 	if err := f.client.validateDPoPKey(r.DPoP); err != nil {
 		return err
 	}
-	if r.Version >= 2 {
-		if err := validateDPoPAdvertisement(r.DPoP, r.DPoPAlgorithms); err != nil {
-			return err
-		}
+	if err := validateDPoPAdvertisement(r.DPoP, r.DPoPAlgorithms); err != nil {
+		return err
 	}
-	if r.Version < 0 || r.Version > boundRefreshGrantVersion {
+	if r.Version != refreshGrantVersion {
 		return fmt.Errorf("%w: refresh payload version %d", credential.ErrSchema, r.Version)
 	}
 	if err := r.validateClient(); err != nil {
 		return err
 	}
-	if r.Client != nil && *r.Client != f.refreshClient(f.clientID) {
+	if *r.Client != f.refreshClient(f.clientID) {
 		return fmt.Errorf("%w: refresh client differs from flow identity", ErrMalformed)
 	}
 	if r.ClientInstance != nil && (f.attestation == nil || r.ClientInstance.WalletManaged != f.attestation.WalletManaged || !sameClientInstanceKey(r.ClientInstance.Key, f.attestation.Instance)) {
 		return fmt.Errorf("%w: refresh client key differs from flow identity", ErrMalformed)
 	}
-	if (r.Version >= 1) != (r.RequestContext != nil) {
-		return fmt.Errorf("%w: refresh version and request context disagree", ErrMalformed)
+	if r.RequestContext == nil {
+		return fmt.Errorf("%w: missing refresh request context", ErrMalformed)
 	}
-	if r.RequestContext != nil {
-		if err := f.validateTokenRequestContext(*r.RequestContext); err != nil {
-			return err
-		}
+	if err := f.validateTokenRequestContext(*r.RequestContext); err != nil {
+		return err
 	}
 	if f.issuance == nil || f.issuance.Record().Refresh == nil || f.grantID == "" || f.grantID != f.issuance.Record().Refresh.GrantID || len(f.targets) != 1 || !slices.ContainsFunc(r.Targets, func(t credentialTarget) bool {
 		return t == f.targets[0] || f.targets[0].Identifier == "" && t.ConfigurationID == f.targets[0].ConfigurationID
@@ -618,18 +537,6 @@ func (f *Flow) deleteRefusedGrant(ctx context.Context, cause error) error {
 }
 
 func (r *refreshGrant) UnmarshalJSON(raw []byte) error {
-	var members map[string]jsontext.Value
-	if err := json.Unmarshal(raw, &members); err != nil {
-		return err
-	}
-	if bytes.Equal(members["Version"], []byte("0")) {
-		delete(members, "Version")
-		var err error
-		raw, err = json.Marshal(members)
-		if err != nil {
-			return err
-		}
-	}
 	value, err := decodeRefreshGrant(raw)
 	if err == nil {
 		*r = value

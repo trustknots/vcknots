@@ -63,4 +63,4 @@ go run .
 
 - `wallet/` で `mise run examples` を実行すると、独立 Go モジュールのビルド、race test、lint が走ります。
 - Node と Python の追加要件と実行コマンドは、上の各サンプルを参照してください。
-- オフラインの保守手順は [bbolt の変換](../storage/bolt/README.md)と[スナップショットからの回復](../storage/recovery/README.md)を参照してください。
+- 停止中のストアを検査・修復する手順は [bbolt の保守](../storage/bolt/README.md)を参照してください。

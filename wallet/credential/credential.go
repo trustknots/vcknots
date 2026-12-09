@@ -329,7 +329,7 @@ func (c Credential) PrecedesForPresentation(other Credential) bool {
 }
 
 // RecordSchema is the Record.Schema this package writes and restores.
-const RecordSchema = 3
+const RecordSchema = 1
 
 // Record is the stored form of a Credential; Restore is the only way back.
 type Record struct {

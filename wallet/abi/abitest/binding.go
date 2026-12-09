@@ -47,7 +47,7 @@ func hostTransport(t *testing.T, bind func(*testing.T, abi.HostFunc) abi.HostFun
 			return nil, err
 		}
 		if method == "repository.capabilities" {
-			return abi.Marshal(abi.Response{Output: []byte(`{"repository_version":6}`)})
+			return abi.Marshal(abi.Response{Output: []byte(`{"contract":"vcknots.wallet.repository","repository_version":1}`)})
 		}
 		call, ok := methods[method]
 		if !ok {
@@ -395,7 +395,7 @@ func TestBinding(t *testing.T, bind func(t *testing.T, host abi.HostFunc) abi.Ho
 			calls := 0
 			host := bind(t, func(ctx context.Context, method string, data []byte) ([]byte, error) {
 				if method == "repository.capabilities" {
-					return abi.Marshal(abi.Response{Output: []byte(`{"repository_version":6}`)})
+					return abi.Marshal(abi.Response{Output: []byte(`{"contract":"vcknots.wallet.repository","repository_version":1}`)})
 				}
 				calls++
 				var request abi.RepositoryRequest
@@ -445,7 +445,7 @@ func TestBinding(t *testing.T, bind func(t *testing.T, host abi.HostFunc) abi.Ho
 				return nil, fmt.Errorf("deadline-free call sent deadline_ms: %s", deadline)
 			}
 			if method == "repository.capabilities" {
-				return abi.Marshal(abi.Response{Output: []byte(`{"repository_version":6}`)})
+				return abi.Marshal(abi.Response{Output: []byte(`{"contract":"vcknots.wallet.repository","repository_version":1}`)})
 			}
 			return abi.Marshal(abi.Response{Output: []byte(`{}`)})
 		})
@@ -467,7 +467,7 @@ func TestBinding(t *testing.T, bind func(t *testing.T, host abi.HostFunc) abi.Ho
 				return nil, fmt.Errorf("deadline lost")
 			}
 			if method == "repository.capabilities" {
-				return abi.Marshal(abi.Response{Output: []byte(`{"repository_version":6}`)})
+				return abi.Marshal(abi.Response{Output: []byte(`{"contract":"vcknots.wallet.repository","repository_version":1}`)})
 			}
 			if method == "repository.add" {
 				if err := proxy.DeleteGrant(ctx, "callback", 0); err != nil {

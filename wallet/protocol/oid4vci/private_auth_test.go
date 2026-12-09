@@ -819,7 +819,7 @@ func TestPrivateKeyJWTRefreshPendingAndTerminalRecovery(t *testing.T) {
 	}
 }
 
-func TestPrivateKeyJWTNestedBindingAndLegacyRefusal(t *testing.T) {
+func TestPrivateKeyJWTNestedBindingAndUnboundRefusal(t *testing.T) {
 	p := newPrivateFixture(t)
 	p.token["refresh_token"] = "RT0"
 	first := p.authorized()
@@ -846,7 +846,7 @@ func TestPrivateKeyJWTNestedBindingAndLegacyRefusal(t *testing.T) {
 	}
 	for _, location := range []string{"refresh", "original", "candidate", "captured metadata", "captured DPoP"} {
 		t.Run(location, func(t *testing.T) {
-			var saved checkpointV5
+			var saved checkpoint
 			if err := jsonv1.Unmarshal(raw, &saved); err != nil {
 				t.Fatal(err)
 			}
@@ -895,38 +895,11 @@ func TestPrivateKeyJWTNestedBindingAndLegacyRefusal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, version := range []int{1, 2, 3, 4, 5} {
-		t.Run(fmt.Sprint(version), func(t *testing.T) {
-			var doc map[string]any
-			if err := json.Unmarshal(legacy, &doc); err != nil {
-				t.Fatal(err)
-			}
-			doc["Version"] = version
-			for _, name := range []string{"FlowID", "RequestedKeys", "LegacyKeys"} {
-				delete(doc, name)
-			}
-			if version < 4 {
-				delete(doc, "TerminalRecovery")
-			}
-			if version < 3 {
-				for _, name := range []string{"RequestContext", "TokenExpiry", "GrantVersion", "PendingToken"} {
-					delete(doc, name)
-				}
-				tok := fixture.As[map[string]any](doc["Token"])
-				tok["expires_in"] = 0
-				delete(tok, "scope")
-			}
-			raw, err := json.Marshal(doc)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if _, err := public.client.Restore(raw); err != nil {
-				t.Fatal("legacy nonprivate control failed", err)
-			}
-			if _, err := p.client.Restore(raw); !errors.Is(err, wallet.ErrConfig) {
-				t.Fatal("unbound legacy adopted private mode", err)
-			}
-		})
+	if _, err := public.client.Restore(legacy); err != nil {
+		t.Fatal("ordinary checkpoint control failed", err)
+	}
+	if _, err := p.client.Restore(legacy); !errors.Is(err, wallet.ErrConfig) {
+		t.Fatal("unbound checkpoint adopted private mode", err)
 	}
 }
 
@@ -1191,112 +1164,6 @@ func TestPrivateKeyJWTRefreshSchema(t *testing.T) {
 				t.Fatal(err)
 			}
 		})
-	}
-}
-
-func TestLegacyV4ReceivedRefreshCandidate(t *testing.T) {
-	x := newIssuanceFixture(t)
-	_, dataset := refreshDataset(t, x)
-	original, _, err := x.repo.LookupGrant(t.Context(), dataset)
-	if err != nil {
-		t.Fatal(err)
-	}
-	grant, err := decodeRefreshGrant(original.Value)
-	if err != nil {
-		t.Fatal(err)
-	}
-	grant.Version = 1
-	value, err := json.Marshal(grant, json.Deterministic(true))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := x.repo.PutGrant(t.Context(), wallet.GrantUpdate{ID: original.ID, Expect: original.Version, ExpectDatasets: original.Datasets, Value: value}); err != nil {
-		t.Fatal(err)
-	}
-	fault := &refreshWriteFault{Repository: x.repo, fail: true}
-	o := x.walletOptions
-	o.Repository = fault
-	w, err := wallet.New(o)
-	if err != nil {
-		t.Fatal(err)
-	}
-	replaceIssuances(x.client, w.Issuances())
-	x.token["refresh_token"] = "legacy-received-rotation"
-	f, err := x.client.BeginRefresh(t.Context(), dataset)
-	if !errors.Is(err, wallet.ErrUnavailable) {
-		t.Fatal(err)
-	}
-	candidate, err := decodeRefreshGrant(f.pendingToken.Candidate.Value)
-	if err != nil {
-		t.Fatal(err)
-	}
-	candidate.Version = 1
-	f.pendingToken.Candidate.Value, err = json.Marshal(candidate, json.Deterministic(true))
-	if err != nil {
-		t.Fatal(err)
-	}
-	raw, err := f.Checkpoint()
-	if err != nil {
-		t.Fatal(err)
-	}
-	var doc map[string]any
-	if err := json.Unmarshal(raw, &doc); err != nil {
-		t.Fatal(err)
-	}
-	doc["Version"] = 4
-	for _, name := range []string{"FlowID", "RequestedKeys", "LegacyKeys"} {
-		delete(doc, name)
-	}
-	raw, err = json.Marshal(doc)
-	if err != nil {
-		t.Fatal(err)
-	}
-	retainedCandidate := bytes.Clone(f.pendingToken.Candidate.Value)
-	retainedOriginal := bytes.Clone(f.pendingToken.Original.Grant.Value)
-	f, err = x.client.Restore(raw)
-	if err != nil {
-		t.Fatal("legacy v4 candidate rejected", err)
-	}
-	again, err := f.Checkpoint()
-	if err != nil {
-		t.Fatal(err)
-	}
-	f, err = x.client.Restore(again)
-	if err != nil || !bytes.Equal(f.pendingToken.Candidate.Value, retainedCandidate) || !bytes.Equal(f.pendingToken.Original.Grant.Value, retainedOriginal) {
-		t.Fatal("legacy checkpoint rewrote retained candidate or original", err)
-	}
-	calls := len(x.tokenForms)
-	fault.fail = false
-	if err := f.RequestCredentials(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.RequestCredentials(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	after, _, err := x.repo.LookupGrant(t.Context(), dataset)
-	if err != nil {
-		t.Fatal(err)
-	}
-	rotated, err := decodeRefreshGrant(after.Value)
-	if err != nil || rotated.Token != "legacy-received-rotation" || len(x.tokenForms) != calls || !bytes.Equal(after.Value, retainedCandidate) {
-		t.Fatal("legacy recovery lost received refresh or replayed token", err)
-	}
-	x.token["refresh_token"] = "fresh-rotation"
-	next, err := x.client.BeginRefresh(t.Context(), dataset)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := next.RequestCredentials(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	current, exists, err := x.repo.LookupGrant(t.Context(), dataset)
-	if err != nil || !exists {
-		t.Fatalf("lookup upgraded grant: %v", err)
-	}
-	upgraded, err := decodeRefreshGrant(current.Value)
-	if err != nil || upgraded.Version != refreshGrantVersion || upgraded.Client == nil ||
-		*upgraded.Client != (refreshClient{Method: "none", ClientID: x.client.options.ClientID}) {
-		t.Fatalf("fresh refresh did not bind the legacy grant: %v", err)
 	}
 }
 

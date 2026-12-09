@@ -379,6 +379,9 @@ func (p repositoryProxy) capabilities(ctx context.Context) error {
 	if err := p.host.call(ctx, "repository.capabilities", p.revision(), struct{}{}, func(data []byte) error { return Unmarshal(data, &out) }, func(refusal *Error) error { return refusal }); err != nil {
 		return err
 	}
+	if out.Contract != RepositoryWireContract {
+		return fmt.Errorf("%w: repository contract %q required", credential.ErrSchema, RepositoryWireContract)
+	}
 	if out.RepositoryVersion != p.revision() {
 		return fmt.Errorf("%w: repository_version %d required", credential.ErrSchema, p.revision())
 	}

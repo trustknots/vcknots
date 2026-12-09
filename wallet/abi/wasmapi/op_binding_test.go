@@ -202,7 +202,7 @@ func TestOpenWasmRequiresRepositoryAndHTTP(t *testing.T) {
 	for _, ports := range []string{`{"keys":"host","http":"host"}`, `{"keys":"host","repository":"host"}`} {
 		t.Run(ports, func(t *testing.T) {
 			call := opBinding(t, map[string]abi.HostFunc{"host": func(context.Context, string, []byte) ([]byte, error) { t.Fatal("open invoked host"); return nil, nil }})
-			out, err := call(t.Context(), 0, "open", []byte(`{"input":{"repository_version":6,"ports":`+ports+`}}`))
+			out, err := call(t.Context(), 0, "open", []byte(`{"input":{"repository_version":1,"ports":`+ports+`}}`))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -223,7 +223,7 @@ func TestOpenWasmRequiresRepositoryAndHTTP(t *testing.T) {
 func TestOpInvalidBuffersReturnEnvelope(t *testing.T) {
 	module, _ := opModule(t, map[string]abi.HostFunc{"host": func(_ context.Context, method string, _ []byte) ([]byte, error) {
 		if method == "repository.capabilities" {
-			return []byte(`{"output":{"repository_version":6}}`), nil
+			return []byte(`{"output":{"contract":"vcknots.wallet.repository","repository_version":1}}`), nil
 		}
 		if method == "key_store.capabilities" {
 			return []byte(`{"output":{"key_store_version":1}}`), nil
@@ -232,7 +232,7 @@ func TestOpInvalidBuffersReturnEnvelope(t *testing.T) {
 		return nil, nil
 	}})
 	ctx := t.Context()
-	request := []byte(`{"input":{"repository_version":6,"ports":{"repository":"host","keys":"host","http":"host"}}}`)
+	request := []byte(`{"input":{"repository_version":1,"ports":{"repository":"host","keys":"host","http":"host"}}}`)
 	reqPtr := allocateBytes(t, ctx, module, request)
 	openPtr := allocateBytes(t, ctx, module, []byte("open"))
 	opened, err := module.ExportedFunction("wallet_call").Call(ctx, 0, uint64(openPtr), 4, uint64(reqPtr), uint64(len(request)))

@@ -412,7 +412,7 @@ func TestSuccessorSerializesPausedWriters(t *testing.T) {
 	})
 }
 
-// The successor image keeps schema 6's other facts: its namespace survives
+// The successor image keeps schema 1's other facts: its namespace survives
 // reopening, distinct images get distinct namespaces, and a valid repair
 // receipt stays readable beside admission rows.
 func TestSuccessorKeepsNamespaceAndReceipts(t *testing.T) {
@@ -458,21 +458,20 @@ func TestSuccessorKeepsNamespaceAndReceipts(t *testing.T) {
 
 func strings32(c byte) string { return string(bytes.Repeat([]byte{c}, 32)) }
 
-// Neither route crosses into the other's format: ordinary Open, schema-6
+// Neither route crosses into the other's format: ordinary Open, schema 1
 // methods and incident diagnosis refuse a successor image, and the successor
-// route refuses schema 6, legacy, empty and missing files, all unchanged.
+// route refuses schema 1, legacy, empty and missing files, all unchanged.
 func TestFormatsRefuseEachOtherUnchanged(t *testing.T) {
 	ctx := t.Context()
 	r, path := createImage(t)
 	admission := allocate(t, r, initial(t, r, 1, epoch.Add(hour)), epoch).Result().Admission
-	// A schema-6 handle, as an older binary holds, refuses the image; the
-	// successor handle serves the same methods at the successor format.
-	older := &Repository{db: r.db}
-	if _, err := older.List(ctx); !errors.Is(err, credential.ErrSchema) {
-		t.Fatalf("a schema-6 read on a successor image = %v", err)
+	// An ordinary handle refuses the candidate image even when it already holds the file.
+	ordinary := &Repository{db: r.db}
+	if _, err := ordinary.List(ctx); !errors.Is(err, credential.ErrSchema) {
+		t.Fatalf("a schema 1 read on a successor image = %v", err)
 	}
-	if _, err := older.Add(ctx, []credential.Record{rec("one", "d1", "")}, storage.GrantWrite{}, ""); !errors.Is(err, credential.ErrSchema) {
-		t.Fatalf("a schema-6 write on a successor image = %v", err)
+	if _, err := ordinary.Add(ctx, []credential.Record{rec("one", "d1", "")}, storage.GrantWrite{}, ""); !errors.Is(err, credential.ErrSchema) {
+		t.Fatalf("a schema 1 write on a successor image = %v", err)
 	}
 	if err := r.db.View(func(tx *bbolt.Tx) error { _, err := boltimage.Diagnose(tx); return err }); !errors.Is(err, credential.ErrSchema) {
 		t.Fatalf("diagnosis of a successor image = %v", err)
@@ -876,7 +875,7 @@ func (sc targetScript) end() storage.IssuanceEndRequest {
 }
 
 // endDecision writes an End through the admission Update, as the existing
-// End path decides it; the schema-6 method refuses a successor image.
+// End path decides it; the schema 1 method refuses a successor image.
 func endDecision(request storage.IssuanceEndRequest) func(repository.AdmissionState, repository.State, repository.Txn) (repository.AdmittedChange, error) {
 	return func(_ repository.AdmissionState, s repository.State, _ repository.Txn) (repository.AdmittedChange, error) {
 		change, _, err := repository.PutIssuanceEnd(s, request)
@@ -996,7 +995,7 @@ func TestSuccessorTargetsSurviveReopen(t *testing.T) {
 	}
 	r = reopen(t, mustOpenSuccessor(t, path), path)
 	if _, err := (&Repository{db: r.db}).List(ctx); !errors.Is(err, credential.ErrSchema) {
-		t.Fatalf("a schema-6 read of an image with targets = %v", err)
+		t.Fatalf("a schema 1 read of an image with targets = %v", err)
 	}
 }
 

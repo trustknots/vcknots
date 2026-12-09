@@ -171,17 +171,16 @@ func TestCheckpointApprovedHolderProof(t *testing.T) {
 		return client
 	}
 	for _, tc := range []struct {
-		name                                       string
-		approved, current, legacy, tampered, stale bool
+		name                                              string
+		approved, current, missing, null, tampered, stale bool
 	}{
 		{name: "bound same policy", approved: true, current: true},
 		{name: "bound weaker policy", approved: true},
-		{name: "legacy bound same policy", approved: true, current: true, legacy: true},
-		{name: "legacy bound weaker policy", approved: true, legacy: true},
+		{name: "missing true binding", approved: true, current: true, missing: true},
 		{name: "explicit false remains false"},
-		{name: "legacy unsigned same policy", legacy: true},
+		{name: "missing false binding", missing: true},
+		{name: "null key binding", null: true},
 		{name: "new requirement", current: true, stale: true},
-		{name: "legacy new requirement", current: true, legacy: true, stale: true},
 		{name: "explicit false tampering", approved: true, current: true, tampered: true, stale: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -199,18 +198,28 @@ func TestCheckpointApprovedHolderProof(t *testing.T) {
 				if selection["key_binding"] != tc.approved {
 					t.Errorf("checkpoint key_binding = %v, want %v", selection["key_binding"], tc.approved)
 				}
-				if tc.legacy {
+				if tc.missing {
 					delete(selection, "key_binding")
+				}
+				if tc.null {
+					selection["key_binding"] = nil
 				}
 				if tc.tampered {
 					selection["key_binding"] = false
 				}
 			})
+			calls, signatures, posts, reads := adapter.calls, adapter.signatures, f.posts.Load(), f.repo.reads
 			restored, err := client(t, tc.current).Restore(raw)
+			if tc.missing || tc.null {
+				if restored != nil || !errors.Is(err, presentation.ErrMalformed) ||
+					adapter.calls != calls || adapter.signatures != signatures || f.posts.Load() != posts || f.repo.reads != reads {
+					t.Fatalf("corrupt key binding restored or caused effects: %v", err)
+				}
+				return
+			}
 			if err != nil {
 				t.Fatal(err)
 			}
-			calls, signatures, posts := adapter.calls, adapter.signatures, f.posts.Load()
 			_, err = restored.Authenticate(ctx)
 			if tc.stale {
 				if !errors.Is(err, presentation.ErrStale) {
@@ -329,10 +338,6 @@ func TestCheckpointSignedDCAPIPrefixRemoved(t *testing.T) {
 				{strict, raw, cause, true},
 				{original, badOrigin, presentation.ErrUnauthenticated, false},
 				{strict, badOrigin, cause, false},
-			}
-			if multisigned {
-				legacy := editCheckpoint(t, raw, func(fields map[string]any) { delete(fields, "approved_signers") })
-				refusals = append(refusals, refusal{strict, legacy, cause, true})
 			}
 			if !multisigned {
 				badSignature := editCheckpoint(t, raw, func(fields map[string]any) {
@@ -457,7 +462,7 @@ func TestCheckpointMultisignedPolicyUsesApprovedSigner(t *testing.T) {
 				t.Fatal(err)
 			}
 			raw := checkpointBytes(t, e)
-			legacy := editCheckpoint(t, raw, func(fields map[string]any) {
+			missing := editCheckpoint(t, raw, func(fields map[string]any) {
 				signers := fixture.As[[]any](fields["approved_signers"])
 				if len(signers) != 1 || signers[0] != approvedID {
 					t.Fatalf("approved signers = %v, want %q", signers, approvedID)
@@ -472,28 +477,31 @@ func TestCheckpointMultisignedPolicyUsesApprovedSigner(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for i, saved := range [][]byte{raw, legacy} {
-				restored, err := current.Restore(saved)
-				if err != nil {
-					t.Fatal(err)
+			reads := f.repo.reads
+			for _, saved := range [][]byte{
+				missing,
+				editCheckpoint(t, raw, func(fields map[string]any) { fields["approved_signers"] = nil }),
+				editCheckpoint(t, raw, func(fields map[string]any) { fields["approved_signers"] = []string{} }),
+				editCheckpoint(t, raw, func(fields map[string]any) { fields["approved_signers"] = []string{""} }),
+			} {
+				if restored, err := original.Restore(saved); restored != nil || !errors.Is(err, presentation.ErrMalformed) {
+					t.Fatalf("invalid signers with original policy restored: %v", err)
 				}
-				wantStale := i == 0 && tc.wantStale
-				reads := f.repo.reads
-				if _, err := restored.Authenticate(ctx); !errors.Is(err, tc.want) ||
-					errors.Is(err, presentation.ErrStale) != wantStale || errors.Is(err, presentation.ErrPrefix) != wantStale {
-					t.Fatalf("Authenticate checkpoint %d = %v, want %v with stale and prefix=%v", i, err, tc.want, wantStale)
-				}
-				if _, err := restored.Send(ctx); !errors.Is(err, presentation.ErrUnauthenticated) ||
-					f.repo.reads != reads || f.format.calls != 0 || f.posts.Load() != 0 {
-					t.Fatalf("refused checkpoint caused presentation effects: %v", err)
+				if restored, err := current.Restore(saved); restored != nil || !errors.Is(err, presentation.ErrMalformed) {
+					t.Fatalf("invalid signers with current policy restored: %v", err)
 				}
 			}
-			old, err := original.Restore(legacy)
+			restored, err := current.Restore(raw)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := old.Authenticate(ctx); err != nil {
-				t.Fatalf("legacy checkpoint with its original policy and authenticator: %v", err)
+			if _, err := restored.Authenticate(ctx); !errors.Is(err, tc.want) ||
+				errors.Is(err, presentation.ErrStale) != tc.wantStale || errors.Is(err, presentation.ErrPrefix) != tc.wantStale {
+				t.Fatalf("Authenticate checkpoint = %v, want %v with stale and prefix=%v", err, tc.want, tc.wantStale)
+			}
+			if _, err := restored.Send(ctx); !errors.Is(err, presentation.ErrUnauthenticated) ||
+				f.repo.reads != reads || f.format.calls != 0 || f.posts.Load() != 0 {
+				t.Fatalf("refused checkpoint caused presentation effects: %v", err)
 			}
 		})
 	}

@@ -86,12 +86,21 @@ test('protected issuance uses exact creation and checkpoint bytes through WASM',
   const old = checkpoint.slice(), oldCreation = creation.slice();
   const baseline = { ...calls }, abiBaseline = abi.length;
   const envelope = json(checkpoint);
-  const aad = utf8(['vcknots/oid4vci/checkpoint/v2', context.walletID, namespace, admission.ref.id, protection.id].join('\0'));
+  const checkpointContext = [context.walletID, namespace, admission.ref.id, protection.id];
+  const aad = utf8(['vcknots/oid4vci/admitted-checkpoint/v1', ...checkpointContext].join('\0'));
   const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: decode(envelope.nonce), additionalData: aad }, protection.key, decode(envelope.ciphertext));
   assert.deepEqual(json(plain), { wallet_id: context.walletID, namespace, admission_id: admission.ref.id, payload: raw });
+  const draftNonce = crypto.getRandomValues(new Uint8Array(12));
+  const draftData = utf8(['vcknots/oid4vci/checkpoint/v2', ...checkpointContext].join('\0'));
+  const draftCiphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: draftNonce, additionalData: draftData }, protection.key, plain);
+  const draftCheckpoint = tamper(checkpoint, e => {
+    e.nonce = encode(draftNonce);
+    e.ciphertext = encode(new Uint8Array(draftCiphertext));
+  });
   await assert.rejects(driver.receive(offerURL), code('busy'));
   await assert.rejects(driver.restore(decode(raw)), code('malformed'));
   await assert.rejects(driver.restore(creation), code('malformed'));
+  await assert.rejects(driver.restore(draftCheckpoint), code('malformed'));
   await assert.rejects(driver.allocate(checkpoint), code('malformed'));
   await assert.rejects(driver.restore(corrupt(checkpoint, 0, 1)), code('malformed'));
   const changedKey = tamper(checkpoint, e => { e.key_id = 'other-key'; });

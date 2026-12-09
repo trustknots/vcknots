@@ -224,7 +224,7 @@ func TestRecordRestore(t *testing.T) {
 		change func(*credential.Record, *fixture)
 		want   error
 	}{
-		{"schema 1 without AddedVersion", func(r *credential.Record, _ *fixture) { r.Schema, r.AddedVersion = 1, 0 }, credential.ErrSchema},
+		{"development schema 3", func(r *credential.Record, _ *fixture) { r.Schema = 3 }, credential.ErrSchema},
 		{"unknown schema", func(r *credential.Record, _ *fixture) { r.Schema = credential.RecordSchema + 1 }, credential.ErrSchema},
 		{"raw digest mismatch", func(r *credential.Record, _ *fixture) { r.Verification.RawDigest = "x" }, credential.ErrRawDigest},
 		{"ParsedCredential parsed from other bytes", func(_ *credential.Record, f *fixture) { f.raw = []byte(`{}`) }, errArgument},

@@ -104,9 +104,7 @@ func (h *hostStores) output(ctx context.Context, method string, data []byte) (an
 	switch method {
 
 	case "repository.capabilities":
-		return struct {
-			RepositoryVersion int `json:"repository_version"`
-		}{abi.RepositoryWireVersion}, nil
+		return map[string]any{"contract": abi.RepositoryWireContract, "repository_version": abi.RepositoryWireVersion}, nil
 	case "repository.list":
 		return h.store().List(ctx)
 	case "repository.get":
@@ -743,9 +741,7 @@ func TestMaintenanceRealBackendErrorBridge(t *testing.T) {
 		var cause error
 		switch method {
 		case "repository.capabilities":
-			value = struct {
-				Version int `json:"repository_version"`
-			}{abi.RepositoryWireVersion}
+			value = map[string]any{"contract": abi.RepositoryWireContract, "repository_version": abi.RepositoryWireVersion}
 		case "repository.list":
 			value, cause = repo.List(ctx)
 		default:

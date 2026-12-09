@@ -25,10 +25,6 @@ type IssuanceOperations interface {
 	// AbandonGrantKey releases the key flow allocated for use unless a stored
 	// grant adopted it; keyID names the key the flow holds, or is empty.
 	AbandonGrantKey(ctx context.Context, flow string, use key.Use, keyID string) error
-	// DeleteUnallocatedGrantKey deletes an unused grant key that has no
-	// allocation record and that the caller created and holds; it refuses a
-	// key any allocation holds.
-	DeleteUnallocatedGrantKey(ctx context.Context, keyID string) error
 	HolderKeyAlgorithms(context.Context) ([]key.Algorithm, error)
 	SignHolderProof(context.Context, *issuance.Issuance, string, []byte) ([]byte, error)
 	Defer(*issuance.Issuance, time.Duration) error

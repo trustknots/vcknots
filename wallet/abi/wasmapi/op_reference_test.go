@@ -70,7 +70,7 @@ func refusal(t *testing.T) func([]byte, error) error {
 // An instance that serves a reference refuses Wallet calls, and one that
 // serves a Wallet refuses reference calls.
 func TestOpReferenceInstanceServesOneRole(t *testing.T) {
-	open := []byte(`{"input":{"repository_version":6,"store":{"kind":"memory"},"writer_generation":0,"clock":{"kind":"host"}}}`)
+	open := []byte(`{"input":{"repository_version":1,"store":{"kind":"memory"},"writer_generation":0,"clock":{"kind":"host"}}}`)
 	references, _ := opModule(t, map[string]abi.HostFunc{})
 	if err := refusal(t)(exportCall(t, references, "reference_call")(t.Context(), 0, "reference.open", open)); err != nil {
 		t.Fatal(err)

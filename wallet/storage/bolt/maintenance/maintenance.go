@@ -192,25 +192,17 @@ func retryReceipt(tx *bbolt.Tx, p *boltimage.Incident, id credential.ID) (Repair
 	if err != nil {
 		return RepairReceipt{}, true, err
 	}
-	decodeEnvelope := recordcodec.DecodeEnvelope
-	if p.Manifest.Schema == "5" {
-		decodeEnvelope = recordcodec.DecodeLegacyEnvelope
-	}
 	if string(tx.Bucket([]byte(boltimage.MetadataBucket)).Get([]byte(boltimage.SchemaKey))) != p.Manifest.Schema {
 		return RepairReceipt{}, true, storage.ErrConflict
 	}
-	envelope, err := decodeEnvelope(id, tx.Bucket([]byte(boltimage.RecordsBucket)).Get([]byte(id)))
+	envelope, err := recordcodec.DecodeEnvelope(id, tx.Bucket([]byte(boltimage.RecordsBucket)).Get([]byte(id)))
 	if err != nil {
 		return RepairReceipt{}, true, conflict(err)
 	}
 	if !equalReceipt(receipt, expectedReceipt(p, id, envelope)) {
 		return RepairReceipt{}, true, storage.ErrConflict
 	}
-	if p.Manifest.Schema == "5" {
-		if _, err := boltimage.HistoricalRecord(tx, id); err != nil {
-			return RepairReceipt{}, true, err
-		}
-	} else if _, _, err := boltimage.LoadRecord(tx, id); err != nil {
+	if _, _, err := boltimage.LoadRecord(tx, id); err != nil {
 		return RepairReceipt{}, true, err
 	}
 	return receipt, true, nil

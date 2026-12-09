@@ -143,7 +143,7 @@ function specKey(spec) {
 }
 
 const creationPurpose = 'vcknots/oid4vci/creation/v1';
-const checkpointPurpose = 'vcknots/oid4vci/checkpoint/v2';
+const checkpointPurpose = 'vcknots/oid4vci/admitted-checkpoint/v1';
 
 function protectedContext(purpose, walletID, namespace, identity, keyID) {
   const fields = [purpose, walletID, namespace, identity, keyID];

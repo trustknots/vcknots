@@ -6,7 +6,7 @@ schemas](schema/op) and [frozen examples](testdata/op) define the individual wir
 ## Open, call, and release
 
 - **Open** — Call `open` with handle zero. Each binding owns one `OpTable` and at most one open Wallet.
-  - Set `repository_version: 6`. Open probes the Repository with the caller's context before allocating a handle. See the [Repository contract](../../docs/en/wallet-abi.md#repository-wire-revision-6).
+  - Set `repository_version: 1`. Open probes the Repository with the caller's context before allocating a handle. See the [Repository contract](../../docs/en/wallet-abi.md#repository-wire-revision-1).
   - Register `ports.repository` and `ports.keys`, plus `ports.http` on WASI. Optional ports are `http`, `roots`, `type_metadata`, `key_attester`, `wallet_attester`, and `log`. Omitted optional ports keep the preset defaults.
   - Set `enable_mdoc: true` to enable ISO mdoc. Supply its issuer trust anchors through `ports.roots`.
   - Set `check_issuer_crls: true` to require current certificate revocation lists when resolving issuer keys. The resolver fetches them through the configured HTTP transport.

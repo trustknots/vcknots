@@ -3,7 +3,6 @@ package repository
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"iter"
 	"math"
@@ -16,9 +15,9 @@ import (
 	"github.com/trustknots/vcknots/wallet/storage/internal/recordcodec"
 )
 
-// Snapshot is a store snapshot taken inside its write transaction.
-type Snapshot[R any] struct {
-	Records     map[credential.ID]R
+// State is a store snapshot taken inside its write transaction.
+type State struct {
+	Records     map[credential.ID]credential.Record
 	Grants      map[string]storage.Grant
 	Version     uint64
 	GrantKeys   map[string]bool
@@ -26,8 +25,6 @@ type Snapshot[R any] struct {
 	Allocations map[key.AllocationID]storage.KeyAllocation
 	Members     Members
 }
-
-type State = Snapshot[credential.Record]
 
 // Change contains replacements, with nil values deleting an entry and absent keys leaving it untouched.
 type Change struct {
@@ -460,21 +457,6 @@ func ValidateState(s State) error {
 		return err
 	}
 	return validateMembers(s)
-}
-
-// LegacyState holds every historical row and the store high-water mark.
-type LegacyState = Snapshot[recordcodec.Record2]
-
-func ValidateLegacyState(s LegacyState) error {
-	metadata := State{Records: make(map[credential.ID]credential.Record), Grants: s.Grants, Version: s.Version, GrantKeys: s.GrantKeys, Ends: s.Ends}
-	for id, r := range s.Records {
-		if err := errors.Join(recordcodec.ValidateLegacyMetadata(r), r.Validate()); err != nil {
-			return err
-		}
-		// Only relationship facts enter the shared snapshot validator, never a live Record.
-		metadata.Records[id] = credential.Record{Raw: r.Raw, Dataset: r.Dataset, BoundKey: r.BoundKey, Version: r.Version}
-	}
-	return validateStateRelationships(metadata)
 }
 
 func validateStateRelationships(s State) error {

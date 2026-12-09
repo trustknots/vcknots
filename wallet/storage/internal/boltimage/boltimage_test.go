@@ -244,36 +244,16 @@ func TestStageRevalidatesSourceAtPublication(t *testing.T) {
 	}
 }
 
-func TestHistoricalStateRejectsEmptyCurrentImage(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "current.db")
-	db, err := bbolt.Open(path, 0o600, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := db.Close(); err != nil {
-			t.Error(err)
-		}
-	})
-	if err := db.Update(func(tx *bbolt.Tx) error {
-		for _, name := range SchemaBuckets("6") {
-			if _, err := tx.CreateBucket([]byte(name)); err != nil {
+func TestMaintenanceRejectsUnreleasedFormats(t *testing.T) {
+	for _, version := range []string{"2", "3", "4", "5", "6", "7"} {
+		t.Run(version, func(t *testing.T) {
+			db := image(t, version, nil)
+			if err := db.View(func(tx *bbolt.Tx) error {
+				_, err := Diagnose(tx)
 				return err
+			}); !errors.Is(err, credential.ErrSchema) {
+				t.Fatalf("diagnosis accepted schema %s: %v", version, err)
 			}
-		}
-		return PutVersionMetadata(tx, "6")
-	}); err != nil {
-		t.Fatal(err)
-	}
-	if err := db.View(func(tx *bbolt.Tx) error {
-		if _, err := Diagnose(tx); err != nil {
-			return err
-		}
-		if _, err := HistoricalState(tx); !errors.Is(err, credential.ErrSchema) {
-			t.Fatal("schema6 admitted as empty historical schema5", err)
-		}
-		return nil
-	}); err != nil {
-		t.Fatal(err)
+		})
 	}
 }

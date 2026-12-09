@@ -14,7 +14,7 @@ A C or Wasm host supplies storage, keys and transport, then calls Wallet operati
 1. Register the `repository` and `keys` ports.
    - For WASI, also register `http`. The C binding uses its default HTTP transport when `http` is omitted.
 2. Set each entry in `open.input.ports` to its registration name. Omitted optional ports use the preset adapters.
-3. Call `open` on handle zero with `repository_version: 6`. Each binding opens one Wallet at a time.
+3. Call `open` on handle zero with `repository_version: 1`. Each binding opens one Wallet at a time.
 
 The ABI applies the HAIP preset's proof and response rules.
 
@@ -42,7 +42,7 @@ Save the exact checkpoint bytes in trusted host storage. Treat them as sensitive
 
 When saving presentation approval, persist the selected values, snapshot version and `consent_digest` together. Restoring an approval without its digest, or with changed consent details, returns `stale` and requires fresh consent.
 
-Run `wallet.reconcile_key_cleanup` to retry recorded key retirement and allocation release. It is safe to repeat after restart. A terminal decision's pending keys are retried through that decision. An error can follow a committed acknowledgement. There is no background cleanup worker. Use the [bbolt conversion guide](https://github.com/trustknots/vcknots/blob/main/wallet/storage/bolt/README.md#historical-formats) and [historical snapshot recovery guide](https://github.com/trustknots/vcknots/blob/main/wallet/storage/recovery/README.md#run-recovery) for offline maintenance.
+Run `wallet.reconcile_key_cleanup` to retry recorded key retirement and allocation release. It is safe to repeat after restart. A terminal decision's pending keys are retried through that decision. An error can follow a committed acknowledgement. There is no background cleanup worker. See the [bbolt maintenance guide](https://github.com/trustknots/vcknots/blob/main/wallet/storage/bolt/README.md#inspect-repair-and-restart-a-stopped-store) for offline inspection, repair, and verification.
 
 ## 4. Bind the transport and check your host
 
@@ -54,9 +54,9 @@ Use [repotest](https://github.com/trustknots/vcknots/tree/main/wallet/storage/re
 
 ## 5. Check the callback contracts
 
-### Repository wire revision 6
+### Repository wire revision 1
 
-Each Repository request includes `repository_version: 6`. Open probes `repository.capabilities` with the caller's context before creating a handle or invoking effectful ports. The reply must be `{"repository_version":6}`. This revision is independent of record schemas, storage formats and transport layouts. Go hosts can use `abi.RepositoryWireVersion`, `RepositoryRequest` and `ValidateRepositoryRequest`.
+Each Repository request includes `repository_version: 1`. Open probes `repository.capabilities` with the caller's context before creating a handle or invoking effectful ports. The reply must be `{"contract":"vcknots.wallet.repository","repository_version":1}`. This revision is independent of record schemas, storage formats and transport layouts. Go hosts can use `abi.RepositoryWireContract`, `abi.RepositoryWireVersion`, `RepositoryRequest` and `ValidateRepositoryRequest`.
 
 - **Begin and record**
   - `begin_key_allocation` stores `{id, owner, spec}` once. An identical retry returns the stored allocation. A different owner or spec returns `conflict`.
@@ -75,7 +75,7 @@ Each Repository request includes `repository_version: 6`. Open probes `repositor
 - **Retire**
   - Delete the specific Credential generation and queue retirement atomically when its holder key loses its last reference. Pending retirement prevents reuse.
   - `repository.list_pending_key_deletions` returns pending holder and grant keys. After the key store deletes the key, the Wallet calls `repository.acknowledge_key_deletion`, or `repository.acknowledge_issuance_key_deletions` for an issuance's terminal keys.
-  - For a key with no allocation, such as a legacy checkpoint key, `repository.retire_unallocated_key` atomically queues retirement only when no record, grant or terminal decision holds it.
+  - For a key with no recorded allocation, `repository.retire_unallocated_key` atomically queues retirement only when no record, grant or terminal decision holds it.
 
 `credentials.delete` reads the record and calls `repository.retire_credential` at most once. This callback can queue retirement of the holder key as well as remove the record. `repository.delete` skips the holder-key retirement check. Both callbacks detach the grant when the last record in the Dataset is removed.
 
@@ -83,7 +83,7 @@ Each Repository request includes `repository_version: 6`. Open probes `repositor
 
 Add requires explicit `records`, `grant` and `issuance_id`. An empty issuance ID identifies an independent import. Grant writes require all members, including zero or null values. A batch carries its flow in `grant_key_flow`. A terminal write can carry the candidate flow in `candidate_key_flow`. Grant updates compare the captured version and full `expect_datasets` membership atomically and preserve key identity. A number next to a storage error does not acknowledge a grant write. `PutIssuanceEnd` returns `{end, transition}` for a trusted decision or transition refusal. Other errors carry no decision.
 
-Record schema 3 requires explicit nullable `holder_public`. DID-bound records retain the admitted public JWK, including normalized unknown members and exact JSON numbers. Put cannot replace it. Align DID `candidate_ids` with resolver keys. Verification callbacks receive `now` and `clock_skew_ns`; presentation callbacks receive `now`. Return proof candidate indexes so the Wallet can derive issuer evidence from the resolver results. Formats verify the holder's actual signature before returning a bound presentation.
+Record schema 1 requires explicit nullable `holder_public`. DID-bound records retain the admitted public JWK, including normalized unknown members and exact JSON numbers. Put cannot replace it. Align DID `candidate_ids` with resolver keys. Verification callbacks receive `now` and `clock_skew_ns`; presentation callbacks receive `now`. Return proof candidate indexes so the Wallet can derive issuer evidence from the resolver results. Formats verify the holder's actual signature before returning a bound presentation.
 
 For writes that return an empty object, return [`{}`](https://github.com/trustknots/vcknots/blob/main/wallet/abi/schema/empty.json). A `null` result returns `schema` and does not confirm the write.
 

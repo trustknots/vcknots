@@ -4,7 +4,7 @@
 	"properties": {
 		"deadline_ms": { "type": "integer" },
 		"input": {},
-		"repository_version": { "const": 6, "type": "integer" }
+		"repository_version": { "const": 1, "type": "integer" }
 	},
 	"required": ["input", "repository_version"],
 	"title": "repository-request",

@@ -16,7 +16,7 @@ go test -race ./abi/wasmapi -timeout 360s
 - **Host import** — `wallet_host.call` receives UTF-8 `<registration>/<port-method>` and borrowed JSON.
   - Copy borrowed bytes before retaining them or calling back. Allocate the response with guest `alloc`, then return `BigInt(address) << 32n | BigInt(size)`. The guest copies and frees it.
   - Buffers belong to a module instance. The binding holds no buffer or object-table lock across a callback.
-- **Ports** — `open` on handle zero requires `repository_version: 6` plus `repository`, `keys`, and `http`. WASI supplies time and entropy. See the [ABI guide](../../../docs/en/wallet-abi.md) for negotiation and operation schemas.
+- **Ports** — `open` on handle zero requires `repository_version: 1` plus `repository`, `keys`, and `http`. WASI supplies time and entropy. See the [ABI guide](../../../docs/en/wallet-abi.md) for negotiation and operation schemas.
 - **Cancellation** — The host handles already-cancelled calls before guest entry and enforces the deadline while the guest waits.
   - `deadline_ms` sets the optional absolute guest deadline. Host context and AbortSignal stay on the host side.
   - A guest check after return can discard a late result. Host work may already have had effects.

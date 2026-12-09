@@ -363,7 +363,7 @@ func TestAdmissionRequestRefusesAnInvalidRecordAsMalformed(t *testing.T) {
 		if c.Name != "add activates the reserved grant" {
 			continue
 		}
-		request := strings.Replace(string(c.Request), `"schema": 3`, `"schema": 2`, 1)
+		request := strings.Replace(string(c.Request), `"schema": 1`, `"schema": 3`, 1)
 		if request == string(c.Request) {
 			t.Fatal("fixture record has no schema member to change")
 		}
@@ -371,7 +371,7 @@ func TestAdmissionRequestRefusesAnInvalidRecordAsMalformed(t *testing.T) {
 			t.Fatal(err)
 		}
 		if err := validateAdmissionRequest(fixture.CandidateVersion, c.Method, []byte(request)); !errors.Is(err, credential.ErrMalformed) {
-			t.Fatalf("record schema 2: %v", err)
+			t.Fatalf("record schema 3: %v", err)
 		}
 		return
 	}

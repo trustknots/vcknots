@@ -62,9 +62,7 @@ type Flow struct {
 	// POST that is not a credential request or poll.
 	sending wallet.TargetOperation
 	// requestedKeys are uses the flow allocated but holds no key for yet.
-	requestedKeys []key.Use
-	// legacyKeys are keys a version 1 to 6 checkpoint named; no allocation holds them.
-	legacyKeys         []string
+	requestedKeys      []key.Use
 	registration       *registrationBinding
 	grantID            string
 	grantVersion       uint64

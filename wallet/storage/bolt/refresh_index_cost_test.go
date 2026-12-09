@@ -71,7 +71,7 @@ func TestIndexedReadVisitsNoUnrelatedRows(t *testing.T) {
 }
 
 // TestMeasureIndexedRefreshCost repeats the vw-67j.425 baseline sizes on a
-// schema 7 image and an indexed image of the same records. It measures only
+// admission candidate image and an indexed image of the same records. It measures only
 // when WALLET_REFRESH_COST is set.
 func TestMeasureIndexedRefreshCost(t *testing.T) {
 	if os.Getenv("WALLET_REFRESH_COST") == "" {
@@ -97,11 +97,11 @@ func TestMeasureIndexedRefreshCost(t *testing.T) {
 				name string
 				run  func() error
 			}{
-				{"schema 7 LookupGrantMembers", func() error { _, _, _, err := successor.LookupGrantMembers(t.Context(), "target"); return err }},
+				{"admission candidate LookupGrantMembers", func() error { _, _, _, err := successor.LookupGrantMembers(t.Context(), "target"); return err }},
 				{"indexed LookupGrantMembers", func() error { _, _, _, err := indexed.LookupGrantMembers(t.Context(), "target"); return err }},
 				{"indexed absent LookupGrantMembers", func() error { _, _, _, err := indexed.LookupGrantMembers(t.Context(), "absent"); return err }},
-				{"schema 7 Get control", func() error { _, err := successor.Get(t.Context(), target); return err }},
-				{"schema 7 Put", put(t, successor, target)},
+				{"admission candidate Get control", func() error { _, err := successor.Get(t.Context(), target); return err }},
+				{"admission candidate Put", put(t, successor, target)},
 				{"indexed Put", put(t, indexed, target)},
 			} {
 				result := testing.Benchmark(func(b *testing.B) {

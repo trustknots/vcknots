@@ -12,7 +12,7 @@ import (
 	"go.etcd.io/bbolt"
 )
 
-// SealIndexed builds and validates a sealed copy of a schema 7 image.
+// SealIndexed builds and validates a sealed copy of a admission candidate image.
 // The caller manages exclusion of old deployments and the external epoch.
 func SealIndexed(source, target string) error {
 	return convertIndexedImage(source, target, true)

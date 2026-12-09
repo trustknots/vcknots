@@ -14,7 +14,7 @@ From `wallet/`:
 
 - Start with the [integration guide](../../docs/en/wallet-abi.md), then use the exact [operations](ops.md), [schemas](schema), and [test fixtures](testdata).
   - Register `repository` and `keys`. WASI also requires `http`.
-  - Set `repository_version: 6` on `open` and Repository requests. The capability probe must return `{"repository_version":6}`.
+  - Set `repository_version: 1` on `open` and Repository requests. The capability probe must return `{"contract":"vcknots.wallet.repository","repository_version":1}`.
   - Answer `key_store.capabilities` with `{"key_store_version":1}` and implement `key_store.allocate`, `key_store.release` and `key_store.retire`. See the [key store contract](../../docs/en/wallet-abi.md#key-store-revision-1).
   - Read operation output even when an error is present and persist any returned checkpoint.
 - Keep synchronous callbacks reentrant. Release host and binding locks before entering a callback.
@@ -28,7 +28,7 @@ From `wallet/`:
 
 ## Test the admission fixture
 
-- Use Repository revision `6` with a standard Wallet build.
+- Use Repository revision `1` with a standard Wallet build.
 - Build with `vcknots_admission_candidate` and open revision `900` to exercise
   issuance and refresh recovery in the [Python C API example](../examples/host-python/README.md#reference-repository-fixture)
   or the [Node WASM example](../examples/host-node/README.md#reference-repository-fixture).

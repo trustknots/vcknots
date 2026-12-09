@@ -28,8 +28,7 @@ func (e verifierPolicyRefusal) Unwrap() error { return e.error }
 
 type multisignedPolicyRefusal struct {
 	error
-	filtered    []verifierPolicyRefusal
-	allFiltered bool
+	filtered []verifierPolicyRefusal
 }
 
 func (e multisignedPolicyRefusal) Unwrap() error { return e.error }
@@ -41,7 +40,6 @@ func (c *Client) receiveDCAPIRequest(ctx context.Context, invocation DCAPIInvoca
 	}
 	var signatures []SignedRequest
 	var filteredByPolicy []verifierPolicyRefusal
-	var signatureCount int
 	switch invocation.Protocol {
 	case dcapiUnsigned:
 		delete(params, "client_id")
@@ -85,7 +83,6 @@ func (c *Client) receiveDCAPIRequest(ctx context.Context, invocation DCAPIInvoca
 		if multi.Payload == "" || len(multi.Signatures) == 0 {
 			return request{}, fmt.Errorf("%w: oid4vp: multi-signed request needs payload and signatures", presentation.ErrMalformed)
 		}
-		signatureCount = len(multi.Signatures)
 		payload, err := base64.RawURLEncoding.Strict().DecodeString(multi.Payload)
 		if err != nil {
 			return request{}, fmt.Errorf("%w: oid4vp: request payload: %w", presentation.ErrMalformed, err)
@@ -161,7 +158,7 @@ func (c *Client) receiveDCAPIRequest(ctx context.Context, invocation DCAPIInvoca
 		if err != nil {
 			var none noAuthenticatedRequest
 			if len(filteredByPolicy) != 0 && originErr == nil && (len(signatures) == 0 || errors.As(err, &none)) {
-				err = multisignedPolicyRefusal{err, filteredByPolicy, len(filteredByPolicy) == signatureCount}
+				err = multisignedPolicyRefusal{err, filteredByPolicy}
 			}
 			return request{}, err
 		}

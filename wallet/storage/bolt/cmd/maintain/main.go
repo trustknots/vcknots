@@ -16,25 +16,7 @@ import (
 	"time"
 
 	"github.com/trustknots/vcknots/wallet/storage/bolt/maintenance"
-	"github.com/trustknots/vcknots/wallet/storage/internal/boltimage"
 )
-
-func convert(args []string, output io.Writer) error {
-	if len(args) > 0 && args[0] == "convert" {
-		args = args[1:]
-	}
-	flags := flag.NewFlagSet("convert", flag.ContinueOnError)
-	flags.SetOutput(output)
-	source := flags.String("source", "", "retained offline schema-3/4 Bolt file")
-	target := flags.String("target", "", "new schema-5 file; must not exist")
-	if err := flags.Parse(args); err != nil {
-		return err
-	}
-	if *source == "" || *target == "" || flags.NArg() != 0 {
-		return fmt.Errorf("usage: convert -source OLD -target NEW")
-	}
-	return boltimage.ConvertLegacy(*source, *target)
-}
 
 type maintenanceRequest struct {
 	Operation string `json:"operation"`
@@ -227,7 +209,7 @@ func dispatchCommand(args []string, input io.Reader, output, diagnostic io.Write
 		defer cancel()
 		return superviseMaintenance(ctx, executable, request, output)
 	}
-	return convert(args, diagnostic)
+	return fmt.Errorf("usage: maintain <inspect|repair|verify> -store FILE")
 }
 
 func main() {

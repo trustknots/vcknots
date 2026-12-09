@@ -139,7 +139,7 @@ function lifetimeValue(policy) {
 const recordFields = ['schema', 'version', 'added_version', 'raw', 'format', 'verification', 'status', 'dataset', 'bound_key', 'holder_public', 'issuance', 'last_presentation_prepared_at', 'policy_digest'];
 function recordValue(record) {
   required(record, recordFields, ['status', 'holder_public']);
-  if (record.schema !== 3n) refuse('internal', 'Invalid record schema');
+  if (record.schema !== 1n) refuse('internal', 'Invalid record schema');
   uint(record.version); uint(record.added_version); bytesValue(record.raw);
   for (const field of ['format', 'dataset', 'bound_key', 'policy_digest', 'last_presentation_prepared_at']) if (typeof record[field] !== 'string') refuse('malformed', 'Invalid record field');
   if (record.holder_public !== null && (!record.bound_key || typeof record.holder_public !== 'object' || typeof record.holder_public.kty !== 'string')) refuse('malformed', 'Holder public requires BoundKey and a JWK');

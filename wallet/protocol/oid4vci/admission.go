@@ -62,8 +62,7 @@ func (c *Client) admitted(ctx context.Context, ref issuance.AdmissionRef, kind w
 // ReceiveOfferAdmitted is [Client.ReceiveOffer] under an initial admission the
 // host allocated before any issuer work. The Flow checks the admission
 // before each request, signature and key allocation, its credential
-// Issuances begin under it, and it has no checkpoint until a successor
-// checkpoint revision carries the admission.
+// Issuances begin under it, and its checkpoint retains the admission.
 func (c *Client) ReceiveOfferAdmitted(ctx context.Context, offerURL string, ref issuance.AdmissionRef) (*Flow, error) {
 	if err := c.validate(); err != nil {
 		return nil, err

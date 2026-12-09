@@ -210,49 +210,36 @@ func ValidateStructure(tx *bbolt.Tx) error {
 
 func Diagnose(tx *bbolt.Tx) (Diagnosis, error) {
 	metadata := tx.Bucket([]byte(MetadataBucket))
-	if metadata == nil {
+	if metadata == nil || string(metadata.Get([]byte(SchemaKey))) != SchemaVersion {
 		return Diagnosis{}, credential.ErrSchema
 	}
-	version := string(metadata.Get([]byte(SchemaKey)))
-	switch version {
-	case SchemaV5:
-		return DiagnoseRecords(tx, version, recordcodec.DecodeLegacyEnvelope, recordcodec.DecodeLegacyRecord, repository.ValidateLegacyState)
-	case SchemaV6:
-		// SuccessorSchema has no incident or repair route yet; it is refused below.
-		return DiagnoseRecords(tx, version, recordcodec.DecodeEnvelope, recordcodec.DecodeRecord, repository.ValidateState)
-	default:
-		return Diagnosis{}, credential.ErrSchema
-	}
-}
-
-func DiagnoseRecords[R any](tx *bbolt.Tx, version string, decodeEnvelope func(credential.ID, []byte) (recordcodec.Envelope, error), decodeRecord func(credential.ID, []byte, []byte) (R, error), validate func(repository.Snapshot[R]) error) (Diagnosis, error) {
 	result := Diagnosis{Targets: make(map[credential.ID]CopyDiagnosis)}
 	if err := ValidateStructure(tx); err != nil {
 		return result, err
 	}
-	if err := ValidateFormat(tx, version); err != nil {
+	if err := ValidateFormat(tx, SchemaVersion); err != nil {
 		return result, err
 	}
-	result.Schema = version
-	result.Namespace = string(tx.Bucket([]byte(MetadataBucket)).Get([]byte(NamespaceKey)))
+	result.Schema = SchemaVersion
+	result.Namespace = string(metadata.Get([]byte(NamespaceKey)))
 	referenced := make(map[string]bool)
-	snapshot, err := LoadSnapshot(tx, func(tx *bbolt.Tx, id credential.ID) (R, error) {
+	snapshot, err := LoadSnapshot(tx, func(tx *bbolt.Tx, id credential.ID) (credential.Record, error) {
 		raw := tx.Bucket([]byte(RecordsBucket)).Get([]byte(id))
-		envelope, err := decodeEnvelope(id, raw)
+		envelope, err := recordcodec.DecodeEnvelope(id, raw)
 		if err != nil {
-			return *new(R), err
+			return credential.Record{}, err
 		}
 		referenced[envelope.PayloadSHA256] = true
 		a := tx.Bucket([]byte(PayloadABucket)).Get([]byte(envelope.PayloadSHA256))
 		b := tx.Bucket([]byte(PayloadBBucket)).Get([]byte(envelope.PayloadSHA256))
-		recordA, errA := decodeRecord(id, raw, a)
-		recordB, errB := decodeRecord(id, raw, b)
+		recordA, errA := recordcodec.DecodeRecord(id, raw, a)
+		recordB, errB := recordcodec.DecodeRecord(id, raw, b)
 		if errA != nil && errB != nil {
-			return *new(R), errors.Join(errA, errB)
+			return credential.Record{}, errors.Join(errA, errB)
 		}
 		if errA == nil && errB == nil {
 			if !bytes.Equal(a, b) {
-				return *new(R), credential.ErrSchema
+				return credential.Record{}, credential.ErrSchema
 			}
 			return recordA, nil
 		}
@@ -267,7 +254,7 @@ func DiagnoseRecords[R any](tx *bbolt.Tx, version string, decodeEnvelope func(cr
 		return selected, nil
 	})
 	if err == nil {
-		err = validate(snapshot)
+		err = repository.ValidateState(snapshot)
 	}
 	if err == nil {
 		for _, name := range []string{PayloadABucket, PayloadBBucket} {
@@ -342,7 +329,7 @@ func LoadIncident(path string) (incident *Incident, resultErr error) {
 	if err := StrictMaintenanceJSON(raw, &manifest, "manifest_version", "schema", "namespace", "image_sha256", "image_bytes"); err != nil {
 		return nil, schema(err)
 	}
-	if manifest.ManifestVersion != 1 || (manifest.Schema != SchemaV5 && manifest.Schema != SchemaV6) || !IsCanonicalHex(manifest.Namespace, 16) || !IsCanonicalHex(manifest.ImageSHA256, 32) || manifest.ImageBytes <= 0 {
+	if manifest.ManifestVersion != 1 || manifest.Schema != SchemaVersion || !IsCanonicalHex(manifest.Namespace, 16) || !IsCanonicalHex(manifest.ImageSHA256, 32) || manifest.ImageBytes <= 0 {
 		return nil, credential.ErrSchema
 	}
 	original, originalIdentity, err := ExistingFile(filepath.Join(dir, "original.db"), true)

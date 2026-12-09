@@ -139,7 +139,7 @@ func ordinaryHost(repo storage.Repository) HostFunc {
 		var value any
 		if err == nil {
 			if method == "repository.capabilities" {
-				value = repositoryCapabilities{RepositoryVersion: RepositoryWireVersion}
+				value = repositoryCapabilities{Contract: RepositoryWireContract, RepositoryVersion: RepositoryWireVersion}
 			} else {
 				value, err = answer(ctx, method, request.Input)
 			}

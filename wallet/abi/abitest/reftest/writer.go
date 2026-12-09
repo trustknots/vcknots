@@ -183,7 +183,7 @@ func TestProtectedWriterCallbacks[R writerStore](t *testing.T, bind func(*testin
 func TestProtectedReferenceEntry[R writerStore](t *testing.T, bind func(*testing.T, map[string]abi.HostFunc) abi.OpCallFunc, entry ReferenceCallFunc, stores WriterStores[R]) {
 	ctx := t.Context()
 	dir := t.TempDir()
-	source, target := filepath.Join(dir, "schema7.db"), filepath.Join(dir, "indexed.db")
+	source, target := filepath.Join(dir, "admission-candidate.db"), filepath.Join(dir, "indexed.db")
 	base, err := stores.Create(ctx, source, time.Now)
 	if err != nil {
 		t.Fatal(err)
@@ -236,7 +236,7 @@ func TestProtectedReferenceEntry[R writerStore](t *testing.T, bind func(*testing
 	cfg["writer_generation"] = 1
 	store["path"] = source
 	if _, err := r.call(0, openProtected, cfg); err == nil {
-		t.Fatal("protected reference accepted schema 7")
+		t.Fatal("protected reference accepted the admission candidate")
 	}
 	store["path"] = target
 	for _, version := range []int{abi.RepositoryWireVersion, abi.CandidateRevision} {

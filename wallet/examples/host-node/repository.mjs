@@ -2,7 +2,8 @@ import { cloneJSON, holderJSON, uint64 } from './json.mjs';
 import { decode, digest, utf8 } from './bytes.mjs';
 import { refuse } from './errors.mjs';
 
-export const REPOSITORY_WIRE_VERSION = 6;
+export const REPOSITORY_WIRE_VERSION = 1;
+export const REPOSITORY_WIRE_CONTRACT = 'vcknots.wallet.repository';
 
 const observations = new Set([
   'repository.capabilities', 'repository.get', 'repository.list', 'repository.lookup_grant',
@@ -206,7 +207,7 @@ export function createRepository() {
     };
 
     switch (method) {
-      case 'repository.capabilities': return { repository_version: REPOSITORY_WIRE_VERSION };
+      case 'repository.capabilities': return { contract: REPOSITORY_WIRE_CONTRACT, repository_version: REPOSITORY_WIRE_VERSION };
       case 'repository.begin_key_allocation': {
         idValue(input.owner); validateSpec(input.spec);
         const stored = allocations.get(input.id);
@@ -564,7 +565,7 @@ async function validateRecord(record) {
     if (!record.bound_key) refuse('malformed', 'Holder public requires BoundKey');
     await publicKey(record.holder_public);
   }
-  if (record.schema!==3) refuse('internal','Invalid record schema');
+  if (record.schema!==1) refuse('internal','Invalid record schema');
   uint64(record.version); uint64(record.added_version);
   if (record.raw!==null) bytesValue(record.raw);
   for (const field of ['format','dataset','bound_key','policy_digest','last_presentation_prepared_at']) if (typeof record[field]!=='string') refuse('malformed','Invalid record field');

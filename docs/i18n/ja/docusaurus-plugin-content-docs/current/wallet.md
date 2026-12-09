@@ -105,7 +105,7 @@ DPoP 鍵、Credential のホルダー鍵、登録済み OAuth クライアント
 
 [サンプルガイド](https://github.com/trustknots/vcknots/blob/main/wallet/examples/README.ja.md)には、[Go の独自構成](https://github.com/trustknots/vcknots/tree/main/wallet/examples/custom_composition)、[Wasm/Node](https://github.com/trustknots/vcknots/blob/main/wallet/examples/host-node/README.md)、[C/Python](https://github.com/trustknots/vcknots/blob/main/wallet/examples/host-python/README.md)の例があります。これらの例ではストアと鍵はプロセス内にのみ保持されます。[Go の conformance CLI](https://github.com/trustknots/vcknots/blob/main/wallet/examples/conformance_sdjwt/README.md)は bbolt とソフトウェア鍵のデータベースを永続化します。CLI は独立した TLS、発行者、検証者の証明書バンドルを必要とします。ローカルテストの成功は OIDF 認証の結果ではありません。
 
-オフラインの保守手順は [bbolt の変換](https://github.com/trustknots/vcknots/blob/main/wallet/storage/bolt/README.md)と[スナップショットからの回復](https://github.com/trustknots/vcknots/blob/main/wallet/storage/recovery/README.md)を参照してください。Data Integrity は `@direction` を含む文書を `ErrBaseDirectionUnsupported` で拒否します。
+停止中のストアを検査・修復する手順は [bbolt の保守](https://github.com/trustknots/vcknots/blob/main/wallet/storage/bolt/README.md)を参照してください。Data Integrity は `@direction` を含む文書を `ErrBaseDirectionUnsupported` で拒否します。
 
 ## C または Wasm のホストから接続する
 

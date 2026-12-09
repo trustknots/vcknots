@@ -63,4 +63,4 @@ Use the [SD-JWT VC conformance CLI](conformance_sdjwt/README.md) for persistent 
 
 - Run `mise run examples` from `wallet/` to build, race-test, and lint the standalone Go modules.
 - See the Node and Python guides above for host prerequisites and scenario commands.
-- See [bbolt conversion](../storage/bolt/README.md) and [historical snapshot recovery](../storage/recovery/README.md) for offline maintenance.
+- See [bbolt maintenance](../storage/bolt/README.md) to inspect, repair, or verify a stopped store.

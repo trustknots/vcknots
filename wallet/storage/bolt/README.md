@@ -8,11 +8,10 @@ A competing opener waits up to one second before returning `wallet.ErrUnavailabl
   - bbolt is unavailable on `wasip1`. Supply a host Repository there.
   - Files are unencrypted. Supply an encrypted Repository if the deployment requires it.
 - **On-disk contract**
-  - Normal `Open` accepts schema 6 with Record schema 3. Legacy CredentialStorage returns `ErrOldFormat`; unsupported schemas return `credential.ErrSchema`. Opening never migrates a file.
+  - Normal `Open` accepts schema 1 with Record schema 1. Legacy CredentialStorage returns `ErrOldFormat`; unsupported schemas return `credential.ErrSchema`. Opening never migrates a file.
   - Key allocation intents live in the optional `key_allocations` bucket. The first allocation creates it together with a `key_allocations` metadata marker in one transaction. Open and offline verification refuse a file that has one without the other. Older binaries refuse a file with either. This check assumes the file kept its metadata; it cannot detect the loss of both the marker and the bucket together.
   - Batch admission, refresh grants, terminal decisions, and pending key deletions share the transaction. Issuance-bound Add checks the terminal fence, including for empty batches. Key deletion is external and acknowledged after it succeeds.
   - Both digest-keyed payload copies must validate and agree on every read. A damaged copy refuses the read. Put advances Version, preserves AddedVersion, and preserves the admitted HolderPublic including normalized JWK metadata. Two payload copies in one file offer no protection against file or device loss.
-  - See [historical snapshot recovery](../recovery/README.md) for trusted schema 5 snapshots.
 
 ## Inspect, repair, and restart a stopped store
 
@@ -33,7 +32,7 @@ Go callers of `Inspect`, `Repair`, and `Verify` must provide equivalent process 
    - Complete the host's key-continuity and checkpoint checks before controlled restart.
 
 ```sh
-go build -o wallet-store ./storage/bolt/cmd/convert
+go build -o wallet-store ./storage/bolt/cmd/maintain
 ./wallet-store inspect -store wallet.db -evidence incident-001
 ./wallet-store repair -store wallet.db -incident incident-001/manifest.json -id CREDENTIAL_ID
 ./wallet-store verify -store wallet.db
@@ -47,24 +46,18 @@ go build -o wallet-store ./storage/bolt/cmd/convert
   - Exact-copy repair requires one surviving current payload and complete, correct metadata. Two bad copies, metadata damage, structurally valid historical row loss, rollback, and lost external keys are outside this guarantee.
   - A storage error does not establish that external key effects were rolled back. The operator retains incidents and controls installation and restart. Linux fixtures do not establish native Windows, Darwin, mobile, or power-loss durability.
 
-## Historical formats
+## Legacy CredentialStorage
 
-- **CredentialStorage** — Retain the original and verify raw records again by importing them into a new Wallet Repository. Mutable DID history cannot be reconstructed from today's key.
-- **Schema 3 or 4** — Create a separate schema-5 archival copy:
-
-  ```sh
-  go run ./storage/bolt/cmd/convert convert -source OLD.db -target NEW.db
-  ```
-
-  - Conversion preserves old grants, pending key intents, version high-water, and terminal history. It synchronizes and publishes without replacing an existing target. Inspect any retained target after a publication or sync error before retrying.
-  - The schema-6 Wallet cannot open this output.
-- **Schema 5** — Offline inspect, repair, and verify still support the archived format. Use [offline recovery](../recovery/README.md) on a trusted image to create a distinct schema-6 store. A missing historical holder identity blocks the whole target.
+The previous Wallet used an unversioned `CredentialStorage` bucket. Retain the original
+file and use the [legacy import example](../../examples/legacy_reimport) to verify the
+raw credentials again before storing them in a new Repository. Mutable DID history
+cannot be reconstructed from today's key.
 
 ## Protected indexed images in candidate builds
 
 The candidate cutover creates a separate indexed image from a stopped
-schema-7 source. `SealIndexed` verifies the copy before publishing it sealed.
-The source remains on schema 7. Exclude the old deployment from write access
+`candidate-admission` source. `SealIndexed` verifies the copy before publishing it sealed.
+The source remains on `candidate-admission`. Exclude the old deployment from write access
 to the source before serving the successor, including aliases and other
 writable copies that the deployment can reach.
 

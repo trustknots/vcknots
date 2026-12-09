@@ -426,15 +426,6 @@ func FuzzVCICheckpoint(f *testing.F) {
 	}
 	f.Add(private)
 	delete(document, "Registration")
-	document["Version"] = json.RawMessage(`1`)
-	for _, name := range []string{"FlowID", "RequestedKeys", "LegacyKeys"} {
-		delete(document, name)
-	}
-	v1, err := json.Marshal(document)
-	if err != nil {
-		f.Fatal(err)
-	}
-	f.Add(v1)
 	f.Add([]byte(`{"Version":0}`))
 	f.Add([]byte(`null`))
 	f.Fuzz(func(t *testing.T, raw []byte) {
@@ -452,7 +443,7 @@ func FuzzVCICheckpoint(f *testing.F) {
 		if err := nativejson.Unmarshal(raw, &header); err != nil {
 			t.Fatal(err)
 		}
-		if header.Version != 1 && header.Version != checkpointVersion || restored.clientID != header.ClientID {
+		if header.Version != checkpointVersion || restored.clientID != header.ClientID {
 			t.Fatal("VCI checkpoint lost version or client identity")
 		}
 		encoded, err := restored.Checkpoint()

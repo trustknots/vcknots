@@ -18,7 +18,7 @@ import (
 	"github.com/trustknots/vcknots/wallet/storage"
 )
 
-const payloadCodec = "record-payload-json-2"
+const payloadCodec = "record-payload-json-1"
 
 // Envelope holds the sole metadata authority for a stored record.
 type Envelope struct {

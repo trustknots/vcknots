@@ -14,7 +14,7 @@ C または Wasm のホストは、ストア、鍵、通信手段を用意し、
 1. `repository` と `keys` を登録します。
    - WASI では `http` も登録します。C バインディングは `http` の省略時に既定の HTTP トランスポートを使います。
 2. `open.input.ports` の各項目に登録名を指定します。任意のポートを省略すると、プリセットのアダプターを使います。
-3. ハンドル 0 に対して `repository_version: 6` を指定し、`open` を呼びます。各バインディングで同時に開ける Wallet は一つです。
+3. ハンドル 0 に対して `repository_version: 1` を指定し、`open` を呼びます。各バインディングで同時に開ける Wallet は一つです。
 
 証明と応答には、HAIP プリセットのルールが適用されます。
 
@@ -42,7 +42,7 @@ Wallet の操作には Wallet のハンドルを使います。Flow、Exchange�
 
 提示の承認を保存する場合は、選択内容、スナップショットのバージョン、`consent_digest` を一緒に保存します。ダイジェストがない場合や同意内容が変わった場合は、復元時に `stale` が返ります。改めて保有者の同意を得てください。
 
-`wallet.reconcile_key_cleanup` は、記録済みの鍵の退役と割り当ての解放を再試行します。再起動後も繰り返し呼べます。終了判断に残った処理は、その判断を再試行する際に進みます。完了の記録が保存された後にエラーが返ることもあります。後処理はバックグラウンドでは実行されません。オフラインの保守は [bbolt の変換](https://github.com/trustknots/vcknots/blob/main/wallet/storage/bolt/README.md#historical-formats)と[スナップショットからの回復](https://github.com/trustknots/vcknots/blob/main/wallet/storage/recovery/README.md#run-recovery)を参照してください。
+`wallet.reconcile_key_cleanup` は、記録済みの鍵の退役と割り当ての解放を再試行します。再起動後も繰り返し呼べます。終了判断に残った処理は、その判断を再試行する際に進みます。完了の記録が保存された後にエラーが返ることもあります。後処理はバックグラウンドでは実行されません。オフラインでの点検・修復・検証は [bbolt の保守手順](https://github.com/trustknots/vcknots/blob/main/wallet/storage/bolt/README.md#inspect-repair-and-restart-a-stopped-store)を参照してください。
 
 ## 4. トランスポートを接続して検査する
 
@@ -54,9 +54,9 @@ Wallet の操作には Wallet のハンドルを使います。Flow、Exchange�
 
 ## 5. コールバックの契約を確認する
 
-### Repository ワイヤー契約のリビジョン 6
+### Repository ワイヤー契約のリビジョン 1
 
-Repository の要求には `repository_version: 6` を含めます。Open はハンドルを作成したり、副作用のあるポートを呼び出したりする前に、呼び出し元の context で `repository.capabilities` を確認します。応答は `{"repository_version":6}` です。このリビジョンは、レコードやストアの形式、トランスポートのレイアウトとは独立しています。Go ホストでは `abi.RepositoryWireVersion`、`RepositoryRequest`、`ValidateRepositoryRequest` を使えます。
+Repository の要求には `repository_version: 1` を含めます。Open はハンドルを作成したり、副作用のあるポートを呼び出したりする前に、呼び出し元の context で `repository.capabilities` を確認します。応答は `{"contract":"vcknots.wallet.repository","repository_version":1}` です。このリビジョンは、レコードやストアの形式、トランスポートのレイアウトとは独立しています。Go ホストでは `abi.RepositoryWireContract`、`abi.RepositoryWireVersion`、`RepositoryRequest`、`ValidateRepositoryRequest` を使えます。
 
 - **開始と記録**
   - `begin_key_allocation` は `{id, owner, spec}` を一度だけ保存します。同じ内容の再試行には保存済みの割り当てを返します。owner や spec が異なれば `conflict` を返します。
@@ -76,7 +76,7 @@ Repository の要求には `repository_version: 6` を含めます。Open はハ
 - **退役**
   - 指定された世代の Credential を削除し、最後の参照を失った保有者鍵を同じトランザクションで退役待ちにします。退役待ちの鍵は再利用できません。
   - `repository.list_pending_key_deletions` は後処理を待つ保有者鍵と grant 鍵を返します。鍵ストアで削除できたら、Wallet が `repository.acknowledge_key_deletion` で完了を記録します。
-  - Issuance の終了に伴う鍵の削除には `repository.acknowledge_issuance_key_deletions` を使います。旧チェックポイントの鍵など割り当てのない鍵は、レコード、grant、終了判断のいずれも保持していない場合に限り、`repository.retire_unallocated_key` で退役待ちにします。確認と登録は同じトランザクションで行います。
+  - Issuance の終了に伴う鍵の削除には `repository.acknowledge_issuance_key_deletions` を使います。割り当ての履歴を持たない鍵は、レコード、grant、終了判断のいずれも保持していない場合に限り、`repository.retire_unallocated_key` で退役待ちにします。確認と登録は同じトランザクションで行います。
 
 `credentials.delete` はレコードを読み、`repository.retire_credential` を最大一度呼びます。このコールバックはレコードの削除と、必要に応じた保有者鍵の退役登録を同じ処理で行います。`repository.delete` は保有者鍵の退役判定を省きます。どちらのコールバックも、Dataset の最後のレコードを削除すると grant の関連付けを解除します。
 
@@ -84,7 +84,7 @@ Repository の要求には `repository_version: 6` を含めます。Open はハ
 
 Add には `records`、`grant`、`issuance_id` を明示します。単体の import では空の issuance ID を指定します。grant の書き込みにはゼロ値や null を含め、すべてのメンバーが必要です。バッチのフローは `grant_key_flow`、終了判断で候補鍵のフローを指定する場合は `candidate_key_flow` を使います。grant の更新は、読み取ったバージョンと `expect_datasets` の全メンバーを原子的に照合し、鍵の識別情報を保持します。ストレージエラーと一緒に数値が返っても、grant の保存が完了したとは限りません。`PutIssuanceEnd` は確定済みの終了判断または遷移拒否に `{end, transition}` を返します。それ以外のエラーには終了判断を含めません。
 
-レコードスキーマ 3 は、null を許す `holder_public` の明示が必要です。DID に束縛されたレコードは、正規化済みの未知のメンバーや JSON 数値の精度も含め、受け入れ時の公開 JWK を保持します。Put でこの値は変更できません。DID の `candidate_ids` は、リゾルバーの鍵と同じ順序にします。検証のコールバックは `now` と `clock_skew_ns`、提示のコールバックは `now` を受け取ります。検証の結果には候補のインデックスを返します。Wallet はリゾルバーの結果から発行者の証拠を確定します。鍵に束縛した提示を返す前に、フォーマット側で保有者の署名を検証します。
+レコードスキーマ 1 は、null を許す `holder_public` の明示が必要です。DID に束縛されたレコードは、正規化済みの未知のメンバーや JSON 数値の精度も含め、受け入れ時の公開 JWK を保持します。Put でこの値は変更できません。DID の `candidate_ids` は、リゾルバーの鍵と同じ順序にします。検証のコールバックは `now` と `clock_skew_ns`、提示のコールバックは `now` を受け取ります。検証の結果には候補のインデックスを返します。Wallet はリゾルバーの結果から発行者の証拠を確定します。鍵に束縛した提示を返す前に、フォーマット側で保有者の署名を検証します。
 
 書き込みの結果が空のオブジェクトの場合は [`{}`](https://github.com/trustknots/vcknots/blob/main/wallet/abi/schema/empty.json) を返します。`null` が返ると Wallet は `schema` エラーを返し、書き込みの成否を確定できません。
 

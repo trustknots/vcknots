@@ -10,7 +10,8 @@ from threading import Lock
 from datetime import datetime, timezone
 from cryptography.hazmat.primitives.asymmetric import ec, ed25519, rsa
 
-REPOSITORY_WIRE_VERSION = 6
+REPOSITORY_WIRE_VERSION = 1
+REPOSITORY_WIRE_CONTRACT = "vcknots.wallet.repository"
 GRANT_KEY_FIELDS = ("key_id", "client_instance_key_id")
 OBSERVATIONS = {
     "capabilities", "get", "list", "lookup_grant", "list_pending_key_deletions",
@@ -306,7 +307,7 @@ class Repository:
 
     def _output(self, method, input, cancelled):
         if method == "capabilities":
-            return {"repository_version": REPOSITORY_WIRE_VERSION}
+            return {"contract": REPOSITORY_WIRE_CONTRACT, "repository_version": REPOSITORY_WIRE_VERSION}
         if method == "begin_key_allocation":
             id_value(input["owner"])
             validate_spec(input["spec"])
@@ -632,7 +633,7 @@ def validate_record(record):
         if not record["bound_key"]:
             raise PortError("malformed", "holder public requires BoundKey")
         public_key(record["holder_public"])
-    if record["schema"] != 3:
+    if type(record["schema"]) is not int or record["schema"] != 1:
         raise PortError("internal", "invalid record schema")
     uint(record["version"])
     uint(record["added_version"])

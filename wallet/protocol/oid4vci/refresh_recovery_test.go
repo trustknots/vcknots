@@ -233,55 +233,6 @@ func TestTokenDeadlineUsesRequestStart(t *testing.T) {
 	}
 }
 
-func TestLegacyTokenExpiryProvenance(t *testing.T) {
-	for _, version := range []int{1, 2} {
-		for _, seconds := range []int64{0, 60} {
-			t.Run(fmt.Sprintf("v%d/%d", version, seconds), func(t *testing.T) {
-				x := newIssuanceFixture(t)
-				f := x.authorized()
-				raw, err := f.Checkpoint()
-				if err != nil {
-					t.Fatal(err)
-				}
-				var legacy checkpointV2
-				if err := json.Unmarshal(raw, &legacy); err != nil {
-					t.Fatal(err)
-				}
-				legacy.Version = version
-				legacy.Token.ExpiresIn = seconds
-				if seconds > 0 {
-					legacy.TokenExpiresAt = x.client.options.Now().Add(time.Minute)
-				}
-				var value any = legacy
-				if version == 1 {
-					value = legacy.legacyCheckpoint
-				}
-				raw, err = jsonv1.Marshal(value)
-				if err != nil {
-					t.Fatal(err)
-				}
-				f, err = x.client.Restore(raw)
-				if err != nil {
-					t.Fatal(err)
-				}
-				if f.requestContext.Known {
-					t.Fatal("legacy request provenance invented")
-				}
-				if seconds == 0 {
-					if f.tokenExpiry != "legacy_unknown" || !f.tokenExpiresAt.IsZero() {
-						t.Fatal("legacy zero reclassified")
-					}
-					if err := f.RequestCredentials(context.Background()); !errors.Is(err, ErrState) {
-						t.Fatal("ambiguous legacy access used", err)
-					}
-				} else if !f.tokenExpiresAt.Equal(legacy.TokenExpiresAt) {
-					t.Fatal("legacy saved estimate changed")
-				}
-			})
-		}
-	}
-}
-
 func TestRefreshOmittedDetailsUseRequestContext(t *testing.T) {
 	for _, route := range []string{"details required", "scope configuration", "unknown scope", "historical configuration"} {
 		t.Run(route, func(t *testing.T) {
@@ -473,67 +424,43 @@ func TestRefreshCheckpointEnvelope(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	restored, err := x.client.Restore(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := restored.Checkpoint()
+	if err != nil || !bytes.Equal(raw, again) {
+		t.Fatalf("refresh envelope changed: %v", err)
+	}
 	for _, row := range []struct {
 		name    string
 		version int
-		context bool
+		remove  string
 		want    error
 	}{
-		{"legacy", 0, false, nil}, {"legacy context version", 1, true, nil}, {"legacy DPoP snapshot", 2, true, nil}, {"current", refreshGrantVersion, true, nil}, {"future", 99, true, credential.ErrSchema}, {"legacy context", 0, true, ErrMalformed}, {"missing context", 1, false, ErrMalformed},
+		{"development unversioned", 0, "Version", credential.ErrSchema},
+		{"development v1", 1, "DPoPAlgorithms", ErrMalformed},
+		{"development v2", 2, "", credential.ErrSchema},
+		{"development v3", 3, "", credential.ErrSchema},
+		{"development v4", 4, "", credential.ErrSchema},
+		{"future", 99, "", credential.ErrSchema},
+		{"missing context", 1, "RequestContext", ErrMalformed},
+		{"missing identity", 1, "Client", ErrMalformed},
 	} {
 		t.Run(row.name, func(t *testing.T) {
-			var saved checkpointV4
-			if err := jsonv1.Unmarshal(raw, &saved); err != nil {
-				t.Fatal(err)
-			}
 			var envelope map[string]any
 			if err := jsonv1.Unmarshal(raw, &envelope); err != nil {
 				t.Fatal(err)
 			}
 			refresh := fixture.As[map[string]any](envelope["Refresh"])
 			refresh["Version"] = row.version
-			if row.version == 0 {
-				delete(refresh, "Version")
-			}
-			if row.version < 2 {
-				delete(refresh, "DPoPAlgorithms")
-				saved.Refresh.DPoPAlgorithms = nil
-			}
-			if row.version < refreshGrantVersion {
-				delete(refresh, "Client")
-				saved.Refresh.Client = nil
-			}
-			saved.Refresh.Version = row.version
-			if !row.context {
-				delete(refresh, "RequestContext")
-				saved.Refresh.RequestContext = nil
-			}
+			delete(refresh, row.remove)
 			candidate, err := jsonv1.Marshal(envelope)
 			if err != nil {
 				t.Fatal(err)
 			}
-			restored, err := x.client.Restore(candidate)
-			if row.want != nil {
-				if !errors.Is(err, row.want) {
-					t.Fatalf("Restore = %v, want %v", err, row.want)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			again, err := restored.Checkpoint()
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !bytes.Equal(candidate, again) {
-				var roundtrip checkpointV4
-				if err := jsonv1.Unmarshal(again, &roundtrip); err != nil {
-					t.Fatal(err)
-				}
-				if !reflect.DeepEqual(saved.Refresh, roundtrip.Refresh) {
-					t.Fatal("refresh envelope changed")
-				}
+			if _, err := x.client.Restore(candidate); !errors.Is(err, row.want) {
+				t.Fatalf("Restore = %v, want %v", err, row.want)
 			}
 		})
 	}
@@ -628,84 +555,45 @@ func TestRefreshPreservesSiblingMetadataWithoutFormat(t *testing.T) {
 }
 
 func TestPreAuthorizedOmittedDetailsProvenance(t *testing.T) {
-	for _, legacy := range []bool{false, true} {
-		t.Run(fmt.Sprint(legacy), func(t *testing.T) {
-			x := newIssuanceFixture(t)
-			x.authorization["grant_types_supported"] = []string{preAuthorizedCode, refreshToken}
-			x.authorization["token_endpoint_auth_methods_supported"] = []string{"none"}
-			x.token["refresh_token"] = "original"
-			delete(x.token, "authorization_details")
-			f := x.authorized()
-			if !slices.Equal(f.requestContext.PreAuthorizedConfigurations, []string{"degree"}) || len(f.requestContext.ScopeConfigurations) != 0 {
-				t.Fatal("preauth provenance replaced by scope")
-			}
-			raw, err := f.Checkpoint()
-			if err != nil {
-				t.Fatal(err)
-			}
-			f, err = x.client.Restore(raw)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if err := f.RequestCredentials(t.Context()); err != nil {
-				t.Fatal(err)
-			}
-			dataset := f.issuance.Dataset("")
-			original, _, err := x.repo.LookupGrant(t.Context(), dataset)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if legacy {
-				var envelope map[string]any
-				if err := jsonv1.Unmarshal(original.Value, &envelope); err != nil {
-					t.Fatal(err)
-				}
-				delete(envelope, "Version")
-				delete(envelope, "RequestContext")
-				delete(envelope, "DPoPAlgorithms")
-				delete(envelope, "Client")
-				value, err := jsonv1.Marshal(envelope)
-				if err != nil {
-					t.Fatal(err)
-				}
-				if _, err := x.repo.PutGrant(t.Context(), wallet.GrantUpdate{ID: original.ID, Expect: original.Version, ExpectDatasets: original.Datasets, Value: value}); err != nil {
-					t.Fatal(err)
-				}
-				original, _, err = x.repo.LookupGrant(t.Context(), dataset)
-				if err != nil {
-					t.Fatal(err)
-				}
-			}
-			x.token["refresh_token"] = "rotated"
-			refreshed, err := x.client.BeginRefresh(t.Context(), dataset)
-			if legacy {
-				if !errors.Is(err, ErrMalformed) || refreshed == nil || refreshed.pendingToken == nil || refreshed.pendingToken.Candidate != nil {
-					t.Fatalf("legacy inferred authority: %v", err)
-				}
-				current, _, err := x.repo.LookupGrant(t.Context(), dataset)
-				if err != nil || !reflect.DeepEqual(original, current) {
-					t.Fatal("legacy grant changed", err)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			raw, err = refreshed.Checkpoint()
-			if err != nil {
-				t.Fatal(err)
-			}
-			refreshed, err = x.client.Restore(raw)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if err := refreshed.RequestCredentials(t.Context()); err != nil {
-				t.Fatal(err)
-			}
-			body := x.credentialBodies[len(x.credentialBodies)-1]
-			if body["identifier"] != "" || body["configuration"] != "degree" {
-				t.Fatal("preauth reused an identifier")
-			}
-		})
+	x := newIssuanceFixture(t)
+	x.authorization["grant_types_supported"] = []string{preAuthorizedCode, refreshToken}
+	x.authorization["token_endpoint_auth_methods_supported"] = []string{"none"}
+	x.token["refresh_token"] = "original"
+	delete(x.token, "authorization_details")
+	f := x.authorized()
+	if !slices.Equal(f.requestContext.PreAuthorizedConfigurations, []string{"degree"}) || len(f.requestContext.ScopeConfigurations) != 0 {
+		t.Fatal("preauth provenance replaced by scope")
+	}
+	raw, err := f.Checkpoint()
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err = x.client.Restore(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.RequestCredentials(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	dataset := f.issuance.Dataset("")
+	x.token["refresh_token"] = "rotated"
+	refreshed, err := x.client.BeginRefresh(t.Context(), dataset)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err = refreshed.Checkpoint()
+	if err != nil {
+		t.Fatal(err)
+	}
+	refreshed, err = x.client.Restore(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := refreshed.RequestCredentials(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	body := x.credentialBodies[len(x.credentialBodies)-1]
+	if body["identifier"] != "" || body["configuration"] != "degree" {
+		t.Fatal("preauth reused an identifier")
 	}
 }

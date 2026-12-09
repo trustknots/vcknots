@@ -18,9 +18,8 @@ import (
 	"go.etcd.io/bbolt"
 )
 
-// The admission route below is private: only isolated successor images reach
-// it, and Open never selects it. Existing methods keep schema 6, so they
-// refuse a successor image before writing, as an older binary does.
+// The private admission route opens only admission candidate images.
+// Ordinary Open refuses those images before writing.
 
 // createSuccessor creates a successor image at a path that must not exist.
 func createSuccessor(ctx context.Context, path string) (*Repository, error) {

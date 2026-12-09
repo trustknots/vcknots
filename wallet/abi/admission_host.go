@@ -105,7 +105,7 @@ func (w admissionWire) serve(ctx context.Context, repo hostRepository, ordinary 
 	}
 	switch method {
 	case "repository.capabilities":
-		return repositoryCapabilities{RepositoryVersion: w.version}, nil
+		return repositoryCapabilities{Contract: RepositoryWireContract, RepositoryVersion: w.version}, nil
 	case refreshMembersMethod:
 		return serveRefreshMembers(ctx, repo, input)
 	case pendingEndsMethod:

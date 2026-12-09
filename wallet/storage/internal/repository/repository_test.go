@@ -70,11 +70,11 @@ func add(s State, records []credential.Record, grant wallet.GrantWrite) (Change,
 
 func TestAcceptAdd(t *testing.T) {
 	a := snapshot().Records[ID([]byte("a"))]
-	emptyDataset, otherDataset, oldSchema, unreadable := a, a, a, a
+	emptyDataset, otherDataset, developmentSchema, unreadable := a, a, a, a
 	unreadable.Verification.ClaimDisplay = []credential.ClaimDisplay{{Path: credential.ClaimPath{json.Number("1e1000")}}}
 	emptyDataset.Dataset = ""
 	otherDataset.Dataset = "other"
-	oldSchema.Schema = 1
+	developmentSchema.Schema = 3
 	for _, row := range []struct {
 		name     string
 		records  []credential.Record
@@ -87,7 +87,7 @@ func TestAcceptAdd(t *testing.T) {
 		{name: "valid batch", records: []credential.Record{a}},
 		{name: "empty Dataset before ID conflict", records: []credential.Record{emptyDataset}, argument: true},
 		{name: "mixed Dataset", records: []credential.Record{a, otherDataset}, argument: true},
-		{name: "old schema", records: []credential.Record{oldSchema}, argument: true},
+		{name: "development schema", records: []credential.Record{developmentSchema}, argument: true},
 		{name: "unreadable claim path", records: []credential.Record{unreadable}, argument: true},
 		{name: "version without value before stored state", records: []credential.Record{a}, grant: wallet.GrantWrite{Expect: 5}, argument: true},
 		{name: "empty batch with version without value", grant: wallet.GrantWrite{Expect: 5}, argument: true},
@@ -257,7 +257,7 @@ func TestStoredVersionsAndSchema(t *testing.T) {
 	if err := recordcodec.ValidateMetadata(valid); err != nil {
 		t.Fatal(err)
 	}
-	for _, alter := range []func(*credential.Record){func(r *credential.Record) { r.Schema = 1 }, func(r *credential.Record) { r.Version = 0 }, func(r *credential.Record) { r.AddedVersion = 0 }} {
+	for _, alter := range []func(*credential.Record){func(r *credential.Record) { r.Schema = 3 }, func(r *credential.Record) { r.Version = 0 }, func(r *credential.Record) { r.AddedVersion = 0 }} {
 		record := valid
 		alter(&record)
 		if err := recordcodec.ValidateMetadata(record); !errors.Is(err, credential.ErrSchema) {

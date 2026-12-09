@@ -184,7 +184,7 @@ func TestPortCallbackDoesNotDeadlock(t *testing.T) {
 	calls := 0
 	binding = wasmBinding(t, func(ctx context.Context, method string, request []byte) ([]byte, error) {
 		if method == "repository.capabilities" {
-			return []byte(`{"output":{"repository_version":6}}`), nil
+			return []byte(`{"output":{"contract":"vcknots.wallet.repository","repository_version":1}}`), nil
 		}
 		if method == "key_store.capabilities" {
 			return []byte(`{"output":{"key_store_version":1}}`), nil

@@ -181,9 +181,8 @@ func refusedOnReopen(t *testing.T, path string) {
 	}
 }
 
-// Every schema 6 or 7 entry, maintenance included, refuses an indexed image
-// before writing, and the indexed route refuses schema 6, schema 7 and a
-// schema 7 image relabelled as indexed, all unchanged.
+// Ordinary and admission candidate routes refuse indexed images. The indexed
+// route refuses images of either format, even if their format marker is rewritten.
 func TestIndexedAndOlderFormatsRefuseEachOther(t *testing.T) {
 	ctx := t.Context()
 	f := populatedIndexed(t)
@@ -204,7 +203,6 @@ func TestIndexedAndOlderFormatsRefuseEachOther(t *testing.T) {
 	unchanged("Verify", maintenance.Verify(f.path))
 	_, err = maintenance.Inspect(f.path, filepath.Join(t.TempDir(), "evidence"))
 	unchanged("Inspect", err)
-	unchanged("WriteConversion", WriteConversion(ConversionOptions{Source: f.path, Target: filepath.Join(t.TempDir(), "target.db")}))
 	unchanged("convertIndexed", convertIndexed(f.path, filepath.Join(t.TempDir(), "target.db")))
 
 	db, err := bbolt.Open(f.path, 0o600, nil)
@@ -218,7 +216,7 @@ func TestIndexedAndOlderFormatsRefuseEachOther(t *testing.T) {
 		unchanged("an older handle's Add", err)
 	}
 	_, err = admissionRoute{Repository: &Repository{db: db}}.AdmissionNamespace(ctx)
-	unchanged("admission on a schema 6 handle", err)
+	unchanged("admission on a schema 1 handle", err)
 	closeDB(t, db)
 	hash = fileHash(t, f.path)
 
@@ -260,10 +258,8 @@ func TestIndexedAndOlderFormatsRefuseEachOther(t *testing.T) {
 	}
 }
 
-// A schema 7 image with admitted grants, an outstanding admission, a
-// recorded key allocation and an adopted one without member history copies
-// to an indexed target with equal store and admission state; the source
-// stays byte for byte and keeps opening as schema 7.
+// An indexed copy preserves all store and admission facts, including recorded
+// and adopted key allocations. The admission candidate source stays unchanged.
 func TestConvertIndexedFromSuccessor(t *testing.T) {
 	ctx := t.Context()
 	dir := t.TempDir()
@@ -346,7 +342,7 @@ func TestConvertIndexedFromSuccessor(t *testing.T) {
 	hash = fileHash(t, current)
 	missing := filepath.Join(dir, "from-current.db")
 	if err := convertIndexed(current, missing); !errors.Is(err, credential.ErrSchema) {
-		t.Fatalf("conversion of schema 6 = %v", err)
+		t.Fatalf("conversion of schema 1 = %v", err)
 	}
 	if _, err := os.Lstat(missing); !errors.Is(err, os.ErrNotExist) || fileHash(t, current) != hash {
 		t.Fatal("a refused conversion left a target or changed its source")

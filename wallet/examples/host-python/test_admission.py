@@ -5,7 +5,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from admission import AdmissionHost, PortError, decide, format_instant, parse_instant
-from repository import REPOSITORY_WIRE_VERSION, Repository
+from repository import REPOSITORY_WIRE_CONTRACT, REPOSITORY_WIRE_VERSION, Repository
 
 FIXTURE = json.loads((Path(__file__).resolve().parent / "../../abi/testdata/admission-candidate/cases.json").read_text())
 # Cases name their states; each distinct state is stored once.
@@ -126,7 +126,9 @@ class OrdinaryHostTest(unittest.TestCase):
     def test_shipped_repository_advertises_its_own_revision_and_refuses_candidate_calls(self):
         self.assertGreater(VERSION, REPOSITORY_WIRE_VERSION, "the fixture revision follows the ordinary revision")
         repository = Repository()
-        self.assertEqual(repository.output("capabilities", {"repository_version": REPOSITORY_WIRE_VERSION, "input": {}}), {"repository_version": REPOSITORY_WIRE_VERSION})
+        self.assertEqual(repository.output("capabilities", {"repository_version": REPOSITORY_WIRE_VERSION, "input": {}}), {
+            "contract": REPOSITORY_WIRE_CONTRACT, "repository_version": REPOSITORY_WIRE_VERSION,
+        })
         for case in FIXTURE["cases"]:
             if "request" not in case:
                 continue

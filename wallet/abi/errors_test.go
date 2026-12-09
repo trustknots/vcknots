@@ -185,7 +185,7 @@ func TestBindingFaultWithLateCancellation(t *testing.T) {
 func TestNullErrorWithOutput(t *testing.T) {
 	proxy := NewRepository(func(_ context.Context, method string, _ []byte) ([]byte, error) {
 		if method == "repository.capabilities" {
-			return []byte(`{"output":{"repository_version":6}}`), nil
+			return []byte(`{"output":{"contract":"vcknots.wallet.repository","repository_version":1}}`), nil
 		}
 		return []byte(`{"output":{},"error":null}`), nil
 	})

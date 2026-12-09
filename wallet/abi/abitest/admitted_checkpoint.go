@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/ecdsa"
 	"encoding/json/jsontext"
+	json "encoding/json/v2"
 	"fmt"
 	"maps"
 	"strings"
@@ -113,8 +114,12 @@ func TestOpAdmittedCheckpoint(t *testing.T, bind OpBindingFunc) {
 	if err := abi.Unmarshal(writer.Must(flow, "flow.checkpoint", struct{}{})[0], &raw); err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(raw, []byte(`"Version":8`)) {
-		t.Fatalf("admitted checkpoint = %s", raw)
+	var header struct {
+		Version int
+		Mode    string
+	}
+	if err := json.Unmarshal(raw, &header); err != nil || header.Version != 1 || header.Mode != "admitted" {
+		t.Fatalf("admitted checkpoint header = %+v, %v", header, err)
 	}
 	// A C binding holds one Wallet at a time; the writer's goes first.
 	release(t, writer, writerWallet)

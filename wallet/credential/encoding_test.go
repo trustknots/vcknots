@@ -141,7 +141,7 @@ func TestRecordValidate(t *testing.T) {
 		name   string
 		change func(*credential.Record)
 	}{
-		{"schema", func(r *credential.Record) { r.Schema = 1 }},
+		{"schema", func(r *credential.Record) { r.Schema = 3 }},
 		{"issuer kind", func(r *credential.Record) { r.Verification.Issuer.Kind = 0 }},
 		{"status meaning", func(r *credential.Record) {
 			r.StatusChecks = []credential.StatusCheck{{Meaning: credential.Meaning(999)}}

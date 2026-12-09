@@ -520,7 +520,7 @@ func TestFixedWalletAttesterAndCheckpoint(t *testing.T) {
 	if _, _, err := fixed.Attest(t.Context(), publicFixtureKey(t), x.server.URL); err == nil {
 		t.Fatal("fixed JWT used with another key")
 	}
-	var rec checkpointV7
+	var rec checkpoint
 	if err := json.Unmarshal(raw, &rec); err != nil {
 		t.Fatal(err)
 	}
@@ -1305,38 +1305,6 @@ func TestUnusedClientInstanceDeletionRetriesAfterRestore(t *testing.T) {
 	}
 }
 
-func TestRestoredLegacyGeneratedClientInstanceUsesOriginalStore(t *testing.T) {
-	x := newAuthorizationFixture(t)
-	enableWalletAttestation(t, x.issuanceFixture)
-	f := x.receiveAuthorization()
-	if _, err := f.BeginAuthorization(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	raw, err := f.Checkpoint()
-	if err != nil {
-		t.Fatal(err)
-	}
-	var saved checkpointV6
-	if err := json.Unmarshal(raw, &saved); err != nil {
-		t.Fatal(err)
-	}
-	saved.Version = 5
-	saved.Attestation.WalletManaged = false
-	raw, err = json.Marshal(saved.checkpointV5, json.FormatNilSliceAsNull(true), json.FormatNilMapAsNull(true))
-	if err != nil {
-		t.Fatal(err)
-	}
-	x.client.options.Keys = x.keys
-	x.useGrantKeyStore(struct{ key.SigningStore }{&soft.Store{}})
-	f, err = x.client.Restore(raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ReceiveAuthorizationResponse(t.Context(), x.callback(f)); err != nil {
-		t.Fatalf("legacy checkpoint lost access to its original signer: %v", err)
-	}
-}
-
 func TestRefreshRetainsAttestedInstanceKeyAcrossExpiry(t *testing.T) {
 	for _, tc := range []struct {
 		name       string
@@ -1499,7 +1467,7 @@ func TestRefreshWithUnknownOriginalInstanceDoesNotSendToken(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	legacy.Version, legacy.ClientInstance = refreshGrantVersion, nil
+	legacy.ClientInstance = nil
 	raw, err := json.Marshal(legacy, json.Deterministic(true))
 	if err != nil {
 		t.Fatal(err)
@@ -1508,7 +1476,7 @@ func TestRefreshWithUnknownOriginalInstanceDoesNotSendToken(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := x.client.BeginRefresh(t.Context(), dataset); !errors.Is(err, wallet.ErrConfig) {
+	if _, err := x.client.BeginRefresh(t.Context(), dataset); !errors.Is(err, ErrMalformed) {
 		t.Fatalf("expected a missing original client key error: %v", err)
 	}
 	current, ok, err := x.repo.LookupGrant(t.Context(), dataset)
@@ -1530,7 +1498,7 @@ func TestAttestedRefreshGrantKeyOwnershipProperty(t *testing.T) {
 		managed := rapid.Bool().Draw(check, "Wallet-managed instance")
 		withDPoP := rapid.Bool().Draw(check, "independent DPoP proof")
 		payload := refreshGrant{
-			Version: boundRefreshGrantVersion, AuthorizationServer: "https://issuer.example",
+			Version: refreshGrantVersion, AuthorizationServer: "https://issuer.example",
 			Token: "refresh", RequestContext: &tokenRequestContext{Known: true},
 			Targets:        []credentialTarget{{ConfigurationID: "degree"}},
 			Client:         &refreshClient{Method: clientAttestationMethod, ClientID: "wallet"},

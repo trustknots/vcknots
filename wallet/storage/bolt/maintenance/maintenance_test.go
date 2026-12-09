@@ -618,7 +618,7 @@ func maintenanceBinary(t *testing.T) string {
 		if runtime.GOOS == "windows" {
 			maintenanceBuild.path += ".exe"
 		}
-		cmd := exec.Command("go", "build", "-o", maintenanceBuild.path, "../cmd/convert")
+		cmd := exec.Command("go", "build", "-o", maintenanceBuild.path, "../cmd/maintain")
 		out, err := cmd.CombinedOutput()
 		if err != nil {
 			maintenanceBuild.err = fmt.Errorf("build: %w: %s", err, out)

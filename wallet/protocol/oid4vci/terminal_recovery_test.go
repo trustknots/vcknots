@@ -153,7 +153,7 @@ func TestTerminalReplyRecoveryContinuesTargets(t *testing.T) {
 						t.Fatal("lost reply discarded continuation", err)
 					}
 					if strings.HasPrefix(loss, "first Add") && loss != "first Add without terminal" {
-						assertLegacyStartedPending(t, f)
+						assertStartedPending(t, f)
 						copy, err := issuance.Restore(f.issuance.Record())
 						if err != nil {
 							t.Fatal(err)
@@ -480,17 +480,17 @@ func assertTerminalCheckpointRelations(t *testing.T, f *Flow) {
 	for _, row := range []struct {
 		name   string
 		want   error
-		mutate func(*checkpointV4)
+		mutate func(*checkpoint)
 	}{
-		{"cursor", ErrMalformed, func(r *checkpointV4) { r.TerminalRecovery.TargetIndex++ }},
-		{"identity", ErrMalformed, func(r *checkpointV4) { r.TerminalRecovery.Record.ID += "other" }},
-		{"batch bytes", wallet.ErrConflict, func(r *checkpointV4) { r.PendingBatch.Credentials[0] = []byte("different") }},
-		{"missing batch", ErrMalformed, func(r *checkpointV4) { r.PendingBatch = nil }},
-		{"wrong preterminal state", ErrMalformed, func(r *checkpointV4) { r.TerminalRecovery.Record.State = issuance.StateCompleted }},
-		{"unknown version", credential.ErrSchema, func(r *checkpointV4) { r.Version = 99 }},
+		{"cursor", ErrMalformed, func(r *checkpoint) { r.TerminalRecovery.TargetIndex++ }},
+		{"identity", ErrMalformed, func(r *checkpoint) { r.TerminalRecovery.Record.ID += "other" }},
+		{"batch bytes", wallet.ErrConflict, func(r *checkpoint) { r.PendingBatch.Credentials[0] = []byte("different") }},
+		{"missing batch", ErrMalformed, func(r *checkpoint) { r.PendingBatch = nil }},
+		{"wrong preterminal state", ErrMalformed, func(r *checkpoint) { r.TerminalRecovery.Record.State = issuance.StateCompleted }},
+		{"unknown version", credential.ErrSchema, func(r *checkpoint) { r.Version = 99 }},
 	} {
 		t.Run(row.name, func(t *testing.T) {
-			var saved checkpointV7
+			var saved checkpoint
 			if err := jsonv1.Unmarshal(raw, &saved); err != nil {
 				t.Fatal(err)
 			}
@@ -501,7 +501,7 @@ func assertTerminalCheckpointRelations(t *testing.T, f *Flow) {
 			if _, err := f.client.Restore(valid); err != nil {
 				t.Fatal("valid counterpart", err)
 			}
-			row.mutate(&saved.checkpointV4)
+			row.mutate(&saved)
 			invalid, err := jsonv1.Marshal(saved)
 			if err != nil {
 				t.Fatal(err)
@@ -521,42 +521,18 @@ func assertTerminalCheckpointRelations(t *testing.T, f *Flow) {
 		t.Fatal(err)
 	}
 	if _, err := f.client.Restore(missing); !errors.Is(err, ErrMalformed) {
-		t.Fatal("v4 recovery slot presence ignored", err)
-	}
-	members["Version"] = []byte("3")
-	for _, name := range []string{"FlowID", "RequestedKeys", "LegacyKeys"} {
-		delete(members, name)
-	}
-	legacy, err := json.Marshal(members)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := f.client.Restore(legacy); !errors.Is(err, ErrMalformed) {
-		t.Fatal("legacy terminal plus pending was repaired by guessing", err)
+		t.Fatal("recovery slot presence ignored", err)
 	}
 }
 
-func assertLegacyStartedPending(t *testing.T, f *Flow) {
+func assertStartedPending(t *testing.T, f *Flow) {
 	t.Helper()
 	raw, err := f.Checkpoint()
 	if err != nil {
 		t.Fatal(err)
 	}
-	var members map[string]jsontext.Value
-	if err := json.Unmarshal(raw, &members); err != nil {
-		t.Fatal(err)
-	}
-	delete(members, "TerminalRecovery")
-	members["Version"] = []byte("3")
-	for _, name := range []string{"FlowID", "RequestedKeys", "LegacyKeys"} {
-		delete(members, name)
-	}
-	legacy, err := json.Marshal(members)
-	if err != nil {
-		t.Fatal(err)
-	}
-	restored, err := f.client.Restore(legacy)
+	restored, err := f.client.Restore(raw)
 	if err != nil || restored.pendingBatch == nil || restored.targetIndex != f.targetIndex || !reflect.DeepEqual(restored.targets, f.targets) || !reflect.DeepEqual(restored.issuance.Record(), f.issuance.Record()) || restored.grantVersion != 0 {
-		t.Fatal("valid v3 pending evidence was lost", err)
+		t.Fatal("valid pending evidence was lost", err)
 	}
 }

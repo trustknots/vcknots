@@ -208,7 +208,8 @@ func TestDPoPSavedCorruptionBeforeEffects(t *testing.T) {
 			_, restoreErr := c.Restore(badCheckpoint)
 			_, refreshErr := c.BeginRefresh(t.Context(), dataset)
 			p.store.panicCalls = false
-			// Only v2 grants require a snapshot member; legacy checkpoints allow omission.
+			// The checkpoint captures Authorization metadata, where an omitted
+			// advertisement has the same meaning as an explicit null.
 			if corruption != "missing snapshot" && (!errors.Is(restoreErr, ErrMalformed) || errors.Is(restoreErr, wallet.ErrConfig)) {
 				t.Fatalf("corrupt checkpoint must be malformed: %v", restoreErr)
 			}
@@ -308,7 +309,7 @@ func TestDPoPRefreshUnpinnedRemoteRefusal(t *testing.T) {
 
 func TestRefreshGrantAdvertisementWire(t *testing.T) {
 	for _, advertised := range [][]string{nil, {}, {"ES256", "ES384"}} {
-		grant := refreshGrant{Version: 2, RequestContext: &tokenRequestContext{}, DPoPAlgorithms: advertised}
+		grant := refreshWireFixture(advertised)
 		raw, err := json.Marshal(grant)
 		if err != nil {
 			t.Fatal(err)
@@ -317,58 +318,39 @@ func TestRefreshGrantAdvertisementWire(t *testing.T) {
 		if err != nil || !reflect.DeepEqual(advertised, decoded.DPoPAlgorithms) {
 			t.Fatal("snapshot lost absent/empty/list distinction", err)
 		}
-		var v2 map[string]any
-		if err := json.Unmarshal(raw, &v2); err != nil {
+		var members map[string]any
+		if err := json.Unmarshal(raw, &members); err != nil {
 			t.Fatal(err)
 		}
-		delete(v2, "DPoPAlgorithms")
-		missing, err := json.Marshal(v2)
+		delete(members, "DPoPAlgorithms")
+		missing, err := json.Marshal(members)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if _, err := decodeRefreshGrant(missing); !errors.Is(err, ErrMalformed) {
-			t.Fatal("v2 reader accepted missing snapshot", err)
-		}
-		for _, version := range []int{0, 1} {
-			grant.Version = version
-			raw, err := json.Marshal(grant)
-			if err != nil || bytes.Contains(raw, []byte("DPoPAlgorithms")) {
-				t.Fatal("legacy writer injected snapshot", err)
-			}
-			if _, err := decodeRefreshGrant(raw); err != nil {
-				t.Fatal("legacy writer broke historical members", err)
-			}
-			var members map[string]any
-			if err := json.Unmarshal(raw, &members); err != nil {
-				t.Fatal(err)
-			}
-			members["DPoPAlgorithms"] = advertised
-			injected, err := json.Marshal(members)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if _, err := decodeRefreshGrant(injected); err == nil {
-				t.Fatal("legacy reader accepted snapshot injection")
-			}
+			t.Fatal("reader accepted missing DPoP snapshot", err)
 		}
 	}
 }
 
-func FuzzRefreshGrantAdvertisement(f *testing.F) {
-	for _, version := range []int{0, 1, 2, refreshGrantVersion} {
-		for _, advertised := range [][]string{nil, {}, {"ES256", "ES384"}} {
-			grant := refreshGrant{Version: version, RequestContext: &tokenRequestContext{}, DPoPAlgorithms: advertised}
-			if version == refreshGrantVersion {
-				grant.Client = &refreshClient{Method: "none"}
-			}
-			value, err := json.Marshal(grant, json.Deterministic(true))
-			if err != nil {
-				f.Fatal(err)
-			}
-			f.Add(value)
-		}
+func refreshWireFixture(advertised []string) refreshGrant {
+	return refreshGrant{
+		Version: refreshGrantVersion, Client: &refreshClient{Method: "none"},
+		RequestContext: &tokenRequestContext{}, Targets: []credentialTarget{{ConfigurationID: "example"}},
+		Token: "refresh", AuthorizationServer: "https://issuer.example", DPoPAlgorithms: advertised,
 	}
-	f.Add([]byte(`{"Version":2,"DPoPAlgorithms":"ES256"}`))
+}
+
+func FuzzRefreshGrantAdvertisement(f *testing.F) {
+	for _, advertised := range [][]string{nil, {}, {"ES256", "ES384"}} {
+		value, err := json.Marshal(refreshWireFixture(advertised), json.Deterministic(true))
+		if err != nil {
+			f.Fatal(err)
+		}
+		f.Add(value)
+	}
+	f.Add([]byte(`{"Version":1,"DPoPAlgorithms":"ES256"}`))
+	f.Add([]byte(`{"Version":2,"DPoPAlgorithms":[]}`))
 	f.Fuzz(func(t *testing.T, raw []byte) {
 		grant, err := decodeRefreshGrant(raw)
 		if err != nil {

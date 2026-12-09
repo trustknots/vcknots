@@ -47,7 +47,7 @@
 					"type": ["object", "null"]
 				},
 				"redirect_uri": { "type": "string" },
-				"repository_version": { "const": 6, "type": "integer" }
+				"repository_version": { "const": 1, "type": "integer" }
 			},
 			"required": ["repository_version"],
 			"type": "object"

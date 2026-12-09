@@ -160,7 +160,7 @@ func TestRecordRefusalsRetainCauses(t *testing.T) {
 		t.Fatal("lost schema/decoder/checksum cause", err)
 	}
 	for _, mutate := range []func(*Envelope){
-		func(e *Envelope) { e.ID = "other" }, func(e *Envelope) { e.RecordSchema = 1 }, func(e *Envelope) { e.AddedVersion = 0 }, func(e *Envelope) { e.AddedVersion = e.Version + 1 }, func(e *Envelope) { e.PayloadCodec = "future" }, func(e *Envelope) { e.PayloadSHA256 = strings.ToUpper(e.PayloadSHA256) }, func(e *Envelope) { e.Dataset = "" },
+		func(e *Envelope) { e.ID = "other" }, func(e *Envelope) { e.RecordSchema = 3 }, func(e *Envelope) { e.AddedVersion = 0 }, func(e *Envelope) { e.AddedVersion = e.Version + 1 }, func(e *Envelope) { e.PayloadCodec = "record-payload-json-2" }, func(e *Envelope) { e.PayloadSHA256 = strings.ToUpper(e.PayloadSHA256) }, func(e *Envelope) { e.Dataset = "" },
 	} {
 		var e Envelope
 		if err := json.Unmarshal(encoded.Envelope, &e); err != nil {

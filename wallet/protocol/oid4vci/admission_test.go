@@ -234,7 +234,7 @@ func TestAdmittedFlowIssuesUnderItsAdmission(t *testing.T) {
 		t.Fatalf("receipt = %+v, %t, %v; stored %d", receipt, ok, err, x.stored())
 	}
 	raw, err := f.Checkpoint()
-	if err != nil || !bytes.Contains(raw, []byte(`"Version":8`)) {
+	if err != nil || !bytes.Contains(raw, []byte(`"Version":1`)) {
 		t.Fatalf("Checkpoint of an admitted Flow = %s, %v", raw, err)
 	}
 }

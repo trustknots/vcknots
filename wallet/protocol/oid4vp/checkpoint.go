@@ -44,7 +44,7 @@ type selectionInput struct {
 	CredentialID       credential.ID          `json:"credential_id"`
 	Disclose           []credential.ClaimPath `json:"disclose"`
 	TransactionIndexes []int                  `json:"transaction_data"`
-	KeyBinding         *bool                  `json:"key_binding,omitempty"`
+	KeyBinding         *bool                  `json:"key_binding"`
 }
 
 type checkpoint struct {
@@ -126,6 +126,15 @@ func (c *Client) Restore(raw []byte) (*Exchange, error) {
 	if err := record.Request.validate(); err != nil {
 		return nil, err
 	}
+	for _, sel := range record.Selections {
+		if sel.KeyBinding == nil {
+			return nil, fmt.Errorf("%w: oid4vp: missing checkpoint key_binding", presentation.ErrMalformed)
+		}
+	}
+	if record.ApprovedVersion != 0 && record.Request.DCAPI != nil && record.Request.DCAPI.Protocol == dcapiMultisigned &&
+		(len(record.ApprovedSigners) == 0 || slices.Contains(record.ApprovedSigners, "")) {
+		return nil, fmt.Errorf("%w: oid4vp: missing checkpoint approved signers", presentation.ErrMalformed)
+	}
 	return &Exchange{client: c, restored: &record}, nil
 }
 
@@ -167,18 +176,9 @@ func (e *Exchange) Authenticate(ctx context.Context) (presentation.Verifier, err
 	record := e.restored
 	r, receiveErr := e.client.receiveRequest(ctx, record.Request)
 	saved := wallet.SessionInput{ID: record.SessionID, Choices: record.Choices, SnapshotVersion: record.SnapshotVersion, ApprovedVersion: record.ApprovedVersion, ConsentDigest: record.ConsentDigest, DeclineReason: record.DeclineReason}
-	missingBindings := 0
 	for _, sel := range record.Selections {
-		selection := presentation.Selection{QueryID: sel.QueryID, CredentialID: sel.CredentialID, Disclose: sel.Disclose, TransactionData: sel.TransactionIndexes}
-		if sel.KeyBinding == nil {
-			missingBindings++
-		} else {
-			selection.KeyBinding = *sel.KeyBinding
-		}
+		selection := presentation.Selection{QueryID: sel.QueryID, CredentialID: sel.CredentialID, Disclose: sel.Disclose, TransactionData: sel.TransactionIndexes, KeyBinding: *sel.KeyBinding}
 		saved.Selections = append(saved.Selections, selection)
-	}
-	if record.ApprovedVersion != 0 && missingBindings > 0 && missingBindings != len(record.Selections) {
-		return presentation.Verifier{}, fmt.Errorf("%w: oid4vp: inconsistent checkpoint approval", presentation.ErrStale)
 	}
 	rebuilt, err := e.client.exchange(ctx, r, receiveErr, &saved)
 	if rebuilt == nil {
@@ -187,7 +187,7 @@ func (e *Exchange) Authenticate(ctx context.Context) (presentation.Verifier, err
 		}
 		return presentation.Verifier{}, err
 	}
-	if err == nil && record.ApprovedVersion != 0 && missingBindings == 0 {
+	if err == nil && record.ApprovedVersion != 0 {
 		if !slices.EqualFunc(record.Selections, rebuilt.session.Snapshot().Selections, func(saved selectionInput, sel presentation.Selection) bool {
 			return *saved.KeyBinding == sel.KeyBinding
 		}) {
@@ -202,7 +202,7 @@ func (record checkpoint) classifyApprovalRefusal(err, receiveErr error) error {
 	var multi multisignedPolicyRefusal
 	if errors.As(receiveErr, &multi) {
 		for _, filtered := range multi.filtered {
-			if slices.Contains(record.ApprovedSigners, filtered.clientID) || len(record.ApprovedSigners) == 0 && multi.allFiltered {
+			if slices.Contains(record.ApprovedSigners, filtered.clientID) {
 				return fmt.Errorf("%w: approved request: %w: %w", presentation.ErrStale, err, filtered)
 			}
 		}

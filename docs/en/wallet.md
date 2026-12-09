@@ -105,7 +105,7 @@ The domain Session owns selection and consent. Protocol adapters own endpoints a
 
 The [example guide](https://github.com/trustknots/vcknots/blob/main/wallet/examples/README.md) covers [custom Go composition](https://github.com/trustknots/vcknots/tree/main/wallet/examples/custom_composition), [Wasm/Node](https://github.com/trustknots/vcknots/blob/main/wallet/examples/host-node/README.md), and [C/Python](https://github.com/trustknots/vcknots/blob/main/wallet/examples/host-python/README.md). These examples use process-local storage and keys. The [Go conformance CLI](https://github.com/trustknots/vcknots/blob/main/wallet/examples/conformance_sdjwt/README.md) uses persistent bbolt and software-key databases. The CLI uses explicit independent TLS, issuer, and verifier bundles. Local tests do not establish an OIDF certification result.
 
-For offline maintenance, see [bbolt conversion](https://github.com/trustknots/vcknots/blob/main/wallet/storage/bolt/README.md) and [historical snapshot recovery](https://github.com/trustknots/vcknots/blob/main/wallet/storage/recovery/README.md). Data Integrity refuses documents containing `@direction` with `ErrBaseDirectionUnsupported`.
+To inspect, repair, or verify a stopped store, see [bbolt maintenance](https://github.com/trustknots/vcknots/blob/main/wallet/storage/bolt/README.md). Data Integrity refuses documents containing `@direction` with `ErrBaseDirectionUnsupported`.
 
 ## Connect a C or Wasm host
 

@@ -65,24 +65,11 @@ func TestFlowCheckpointResume(t *testing.T) {
 				if restored.stage != s || (restored.issuance != nil && restored.issuance.State() != is) {
 					t.Fatal("state lost")
 				}
-				var legacy checkpoint
-				if err := jsonv1.Unmarshal(raw, &legacy); err != nil {
-					t.Fatal(err)
-				}
-				legacy.Version = 1
-				v1, err := jsonv1.Marshal(legacy)
-				if err != nil {
-					t.Fatal(err)
-				}
-				old, err := x.client.Restore(v1)
-				if err != nil || old.stage != s || old.issuance != nil && old.issuance.State() != is {
-					t.Fatalf("v1 state lost: %v", err)
-				}
 				var rec map[string]any
 				if err := json.Unmarshal(raw, &rec); err != nil {
 					t.Fatal(err)
 				}
-				rec["Version"] = float64(admittedCheckpointVersion + 1)
+				rec["Version"] = float64(checkpointVersion + 1)
 				rec["NewVersionField"] = "new"
 				unknown, err := json.Marshal(rec)
 				if err != nil {
@@ -93,6 +80,47 @@ func TestFlowCheckpointResume(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestDevelopmentFlowCheckpointsAreRefused(t *testing.T) {
+	x := newIssuanceFixture(t)
+	f := x.authorized()
+	raw, err := f.Checkpoint()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var members map[string]jsonv1.RawMessage
+	if err := jsonv1.Unmarshal(raw, &members); err != nil {
+		t.Fatal(err)
+	}
+	if string(members["Version"]) != "1" {
+		t.Fatalf("checkpoint revision = %s, want 1", members["Version"])
+	}
+	for version := range 9 {
+		t.Run(fmt.Sprint(version), func(t *testing.T) {
+			doc := make(map[string]jsonv1.RawMessage, len(members))
+			for name, value := range members {
+				doc[name] = value
+			}
+			doc["Version"] = jsonv1.RawMessage(fmt.Sprint(version))
+			want := credential.ErrSchema
+			if version == 1 {
+				// The earliest development format had the same number but no
+				// identity or evidence of the captured request.
+				for _, name := range []string{"FlowID", "RequestContext", "TokenExpiry", "GrantVersion", "TerminalRecovery"} {
+					delete(doc, name)
+				}
+				want = ErrMalformed
+			}
+			candidate, err := jsonv1.Marshal(doc)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := x.client.Restore(candidate); !errors.Is(err, want) {
+				t.Fatalf("Restore = %v, want %v", err, want)
+			}
+		})
 	}
 }
 
@@ -112,32 +140,31 @@ func TestUnusedDPoPCheckpointValidation(t *testing.T) {
 	}
 	for _, test := range []struct {
 		name   string
-		mutate func(*checkpointV4)
+		mutate func(*checkpoint)
 	}{
-		{"v1 cleanup field", func(r *checkpointV4) { r.Version = 1 }},
-		{"offered", func(r *checkpointV4) { r.Stage = offered }},
-		{"authorized", func(r *checkpointV4) { r.Stage = authorized }},
-		{"ended", func(r *checkpointV4) { r.Stage = ended }},
-		{"started issuance", func(r *checkpointV4) {
+		{"offered", func(r *checkpoint) { r.Stage = offered }},
+		{"authorized", func(r *checkpoint) { r.Stage = authorized }},
+		{"ended", func(r *checkpoint) { r.Stage = ended }},
+		{"started issuance", func(r *checkpoint) {
 			rec := flowIssuance(t, issuance.StateStarted).Record()
 			rec.CredentialIssuer = x.server.URL
 			r.Issuance = &rec
 		}},
-		{"missing key", func(r *checkpointV4) { r.DPoP = nil }},
-		{"different key", func(r *checkpointV4) { r.UnusedDPoP.ID = "another-key" }},
-		{"empty key", func(r *checkpointV4) { r.UnusedDPoP.ID = "" }},
-		{"unknown algorithm", func(r *checkpointV4) { r.DPoP.Algorithm = "unknown" }},
-		{"shared grant", func(r *checkpointV4) { r.TargetIndex = 1; r.Token.RefreshToken = "shared" }},
-		{"refresh kind", func(r *checkpointV4) { r.View.Grant = refreshToken }},
-		{"deferred transaction", func(r *checkpointV4) { r.TransactionID = "transaction" }},
-		{"pending batch", func(r *checkpointV4) { r.PendingBatch = &wallet.Batch{} }},
+		{"missing key", func(r *checkpoint) { r.DPoP = nil }},
+		{"different key", func(r *checkpoint) { r.UnusedDPoP.ID = "another-key" }},
+		{"empty key", func(r *checkpoint) { r.UnusedDPoP.ID = "" }},
+		{"unknown algorithm", func(r *checkpoint) { r.DPoP.Algorithm = "unknown" }},
+		{"shared grant", func(r *checkpoint) { r.TargetIndex = 1; r.Token.RefreshToken = "shared" }},
+		{"refresh kind", func(r *checkpoint) { r.View.Grant = refreshToken }},
+		{"deferred transaction", func(r *checkpoint) { r.TransactionID = "transaction" }},
+		{"pending batch", func(r *checkpoint) { r.PendingBatch = &wallet.Batch{} }},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			var rec checkpointV7
+			var rec checkpoint
 			if err := jsonv1.Unmarshal(raw, &rec); err != nil {
 				t.Fatal(err)
 			}
-			test.mutate(&rec.checkpointV4)
+			test.mutate(&rec)
 			invalid, err := jsonv1.Marshal(rec)
 			if err != nil {
 				t.Fatal(err)
@@ -147,27 +174,25 @@ func TestUnusedDPoPCheckpointValidation(t *testing.T) {
 			}
 		})
 	}
-	for _, version := range []int{1, 2} {
-		var legacy checkpoint
-		if err := jsonv1.Unmarshal(raw, &legacy); err != nil {
-			t.Fatal(err)
-		}
-		legacy.Version = version
-		withoutMarker, err := jsonv1.Marshal(legacy)
-		if err != nil {
-			t.Fatal(err)
-		}
-		restored, err := x.client.Restore(withoutMarker)
-		if err != nil {
-			t.Fatal(err)
-		}
-		x.useGrantKeyStore(x.keys)
-		if err := restored.RequestCredentials(t.Context()); !errors.Is(err, ErrState) {
-			t.Fatalf("v%d terminal state inferred cleanup: %v", version, err)
-		}
-		if _, err := x.keys.Sign(t.Context(), f.dpop.ID, f.dpop.Algorithm, []byte("no marker")); err != nil {
-			t.Fatal("unclassified key deleted", err)
-		}
+	var withoutMarker checkpoint
+	if err := jsonv1.Unmarshal(raw, &withoutMarker); err != nil {
+		t.Fatal(err)
+	}
+	withoutMarker.UnusedDPoP = nil
+	unmarked, err := jsonv1.Marshal(withoutMarker)
+	if err != nil {
+		t.Fatal(err)
+	}
+	restored, err := x.client.Restore(unmarked)
+	if err != nil {
+		t.Fatal(err)
+	}
+	x.useGrantKeyStore(x.keys)
+	if err := restored.RequestCredentials(t.Context()); !errors.Is(err, ErrState) {
+		t.Fatalf("terminal state inferred cleanup: %v", err)
+	}
+	if _, err := x.keys.Sign(t.Context(), f.dpop.ID, f.dpop.Algorithm, []byte("no marker")); err != nil {
+		t.Fatal("unclassified key deleted", err)
 	}
 
 	o := x.walletOptions
@@ -185,7 +210,7 @@ func TestUnusedDPoPCheckpointValidation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	restored, err := x.client.Restore(pure)
+	restored, err = x.client.Restore(pure)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,7 +286,7 @@ func TestOfferedCheckpointContinues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var changed checkpointV5
+	var changed checkpoint
 	if err := jsonv1.Unmarshal(raw, &changed); err != nil {
 		t.Fatal(err)
 	}

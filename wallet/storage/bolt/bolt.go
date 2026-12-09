@@ -44,7 +44,7 @@ type Repository struct {
 	writer writerIdentity
 }
 
-// Open opens a schema-6 repository or initializes an empty file. New files
+// Open opens a schema 1 repository or initializes an empty file. New files
 // are created with mode 0600. Close the returned repository to release its
 // file lock. Open waits up to one second for that lock.
 //

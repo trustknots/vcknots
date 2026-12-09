@@ -304,7 +304,7 @@ class Host:
 
 
 CREATION_PURPOSE = "vcknots/oid4vci/creation/v1"
-CHECKPOINT_PURPOSE = "vcknots/oid4vci/checkpoint/v2"
+CHECKPOINT_PURPOSE = "vcknots/oid4vci/admitted-checkpoint/v1"
 
 
 def protected_bytes(value):

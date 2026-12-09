@@ -45,7 +45,7 @@ func image(t *testing.T, version string, extra func(*bbolt.Tx) error) *bbolt.DB 
 		if err := PutVersionMetadata(tx, version); err != nil {
 			return err
 		}
-		if version == SuccessorSchema {
+		if Admitting(version) {
 			if err := InitializeAdmission(tx); err != nil {
 				return err
 			}
@@ -64,24 +64,21 @@ func validate(db *bbolt.DB, version string) error {
 	return db.View(func(tx *bbolt.Tx) error { return ValidateFormat(tx, version) })
 }
 
-// Schemas 5 and 6 keep their bucket sets, and each image validates only as
-// its own version, so recovery and conversion read exactly what they did.
-func TestHistoricalFormatsStayDistinct(t *testing.T) {
-	historical := []string{MetadataBucket, RecordsBucket, GrantsBucket, GrantKeysBucket, EndsBucket, PayloadABucket, PayloadBBucket, ReceiptsBucket}
-	for _, version := range []string{SchemaV5, SchemaV6} {
-		if got := SchemaBuckets(version); !slices.Equal(got, historical) {
-			t.Fatalf("schema %s buckets = %v", version, got)
-		}
+func TestRepositoryFormatsStayDistinct(t *testing.T) {
+	base := []string{MetadataBucket, RecordsBucket, GrantsBucket, GrantKeysBucket, EndsBucket, PayloadABucket, PayloadBBucket, ReceiptsBucket}
+	if got := SchemaBuckets(SchemaVersion); !slices.Equal(got, base) {
+		t.Fatalf("ordinary buckets = %v", got)
 	}
-	if got := SchemaBuckets(SuccessorSchema); !slices.Equal(got, append(slices.Clone(historical), AdmissionBuckets...)) {
-		t.Fatalf("successor buckets = %v", got)
+	if got := SchemaBuckets(SuccessorSchema); !slices.Equal(got, append(slices.Clone(base), AdmissionBuckets...)) {
+		t.Fatalf("admission candidate buckets = %v", got)
 	}
-	if SchemaVersion != SchemaV6 {
+	if SchemaVersion != "1" {
 		t.Fatalf("ordinary Open selects schema %s", SchemaVersion)
 	}
-	for _, written := range []string{SchemaV5, SchemaV6, SuccessorSchema} {
+	formats := []string{SchemaVersion, SuccessorSchema, IndexedSchema}
+	for _, written := range formats {
 		db := image(t, written, nil)
-		for _, read := range []string{SchemaV5, SchemaV6, SuccessorSchema} {
+		for _, read := range formats {
 			if err := validate(db, read); (err == nil) != (read == written) {
 				t.Fatalf("image %s validated as %s: %v", written, read, err)
 			}
@@ -98,8 +95,8 @@ func TestAdmissionStateOnlyInSuccessor(t *testing.T) {
 			return tx.Bucket([]byte(MetadataBucket)).Put([]byte(AdmissionGenerationKey), make([]byte, 8))
 		},
 	} {
-		if err := validate(image(t, SchemaV6, extra), SchemaV6); !errors.Is(err, credential.ErrSchema) {
-			t.Fatalf("schema 6 with %s = %v", name, err)
+		if err := validate(image(t, SchemaVersion, extra), SchemaVersion); !errors.Is(err, credential.ErrSchema) {
+			t.Fatalf("schema 1 with %s = %v", name, err)
 		}
 	}
 	missing := image(t, SuccessorSchema, func(tx *bbolt.Tx) error {
@@ -216,12 +213,12 @@ func TestOpenDescriptorRefusesASwappedPath(t *testing.T) {
 		"writable successor":    {NoFreelistSync: true, Timeout: time.Second},
 	} {
 		t.Run(name, func(t *testing.T) {
-			checked := image(t, SchemaV6, nil)
+			checked := image(t, SchemaVersion, nil)
 			path := checked.Path()
 			if err := checked.Close(); err != nil {
 				t.Fatal(err)
 			}
-			other := image(t, SchemaV6, nil)
+			other := image(t, SchemaVersion, nil)
 			otherPath := other.Path()
 			if err := other.Close(); err != nil {
 				t.Fatal(err)

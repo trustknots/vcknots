@@ -195,16 +195,17 @@ func TestMaintenanceHostSchemaProcess(t *testing.T) {
 	if queued, err := abi.NewRepository(host).ListPendingKeyDeletions(t.Context()); err != nil || slices.Contains(queued, "previous-revision") {
 		t.Fatalf("ListPendingKeyDeletions after a revision 4 retirement = %v, %v", queued, err)
 	}
-	raw, err := host(t.Context(), "repository.capabilities", []byte(`{"repository_version":6,"input":{}}`))
+	raw, err := host(t.Context(), "repository.capabilities", []byte(`{"repository_version":1,"input":{}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	var result struct {
 		Output struct {
-			Version int `json:"repository_version"`
+			Contract string `json:"contract"`
+			Version  int    `json:"repository_version"`
 		} `json:"output"`
 	}
-	if err := abi.Unmarshal(raw, &result); err != nil || result.Output.Version != abi.RepositoryWireVersion {
+	if err := abi.Unmarshal(raw, &result); err != nil || result.Output.Contract != abi.RepositoryWireContract || result.Output.Version != abi.RepositoryWireVersion {
 		t.Fatal(string(raw), err)
 	}
 }

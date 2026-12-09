@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createAdmissionHost, decide, formatInstant, parseInstant, parseRequest, wireJSON } from './admission.mjs';
-import { createRepository, REPOSITORY_WIRE_VERSION } from './repository.mjs';
+import { createRepository, REPOSITORY_WIRE_CONTRACT, REPOSITORY_WIRE_VERSION } from './repository.mjs';
 
 const fixture = parseRequest(await readFile(new URL('../../abi/testdata/admission-candidate/cases.json', import.meta.url), 'utf8'));
 // Cases name their states; each distinct state is stored once.
@@ -95,7 +95,9 @@ test('a cancelled call refuses before it decides and leaves the state unchanged'
 test('the shipped Repository host advertises its own revision and refuses candidate calls', async () => {
   assert(version > REPOSITORY_WIRE_VERSION, 'the fixture revision follows the ordinary revision');
   const repository = createRepository();
-  assert.deepEqual(await repository('repository.capabilities', { repository_version: REPOSITORY_WIRE_VERSION, input: {} }), { repository_version: REPOSITORY_WIRE_VERSION });
+  assert.deepEqual(await repository('repository.capabilities', { repository_version: REPOSITORY_WIRE_VERSION, input: {} }), {
+    contract: REPOSITORY_WIRE_CONTRACT, repository_version: REPOSITORY_WIRE_VERSION,
+  });
   for (const c of fixture.cases.filter(c => c.request)) {
     const request = parseRequest(requestText(c));
     await assert.rejects(repository(c.method, request), error => ['schema', 'unsupported', 'malformed'].includes(error.abiCode));

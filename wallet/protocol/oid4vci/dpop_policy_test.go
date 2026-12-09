@@ -3,7 +3,6 @@ package oid4vci
 import (
 	"bytes"
 	"context"
-	json "encoding/json/v2"
 	"errors"
 	"fmt"
 	"net/http"
@@ -473,70 +472,49 @@ func TestDPoPPolicyLostPARPreservesNoKey(t *testing.T) {
 	}
 }
 
-func TestDPoPDisabledHistoricalRefreshBeforeEffects(t *testing.T) {
-	for _, version := range []int{0, 1, 2} {
-		t.Run(fmt.Sprint(version), func(t *testing.T) {
-			x := newIssuanceFixture(t)
-			x.authorization["dpop_signing_alg_values_supported"] = []string{"ES256"}
-			x.authorization["token_endpoint_auth_methods_supported"] = []string{"none"}
-			x.token["token_type"] = "DPoP"
-			x.token["refresh_token"] = "original"
-			f, err := x.receive()
-			if err != nil {
-				t.Fatal(err)
-			}
-			if err := f.RequestToken(t.Context(), ""); err != nil {
-				t.Fatal(err)
-			}
-			if err := f.RequestCredentials(t.Context()); err != nil {
-				t.Fatal(err)
-			}
-			dataset := f.issuance.Dataset("dataset")
-			original, _, err := x.repo.LookupGrant(t.Context(), dataset)
-			if err != nil {
-				t.Fatal(err)
-			}
-			grant, err := decodeRefreshGrant(original.Value)
-			if err != nil {
-				t.Fatal(err)
-			}
-			grant.Version = version
-			grant.Client = nil
-			raw, err := json.Marshal(grant)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if _, err := x.repo.PutGrant(t.Context(), wallet.GrantUpdate{ID: original.ID, Expect: original.Version, ExpectDatasets: original.Datasets, Value: raw}); err != nil {
-				t.Fatal(err)
-			}
-			before, _, err := x.repo.LookupGrant(t.Context(), dataset)
-			if err != nil {
-				t.Fatal(err)
-			}
-			root := x.walletOptions
-			root.Repository = refreshReadOnlyRepository{source: x.repo}
-			w, err := wallet.New(root)
-			if err != nil {
-				t.Fatal(err)
-			}
-			hc := *x.client.options.HTTPClient
-			hc.Transport = roundTripFunc(func(*http.Request) (*http.Response, error) { panic("historical bound grant reached HTTP") })
-			o := x.client.options
-			o.DPoP = DPoPPolicyDisabled
-			store := &privateStore{AllocatingStore: x.keys.AllocatingStore, panicCalls: true}
-			o.HTTPClient = &hc
-			c, err := NewWithIssuances(grantKeyStoreOverride{w.Issuances(), store}, o)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if _, err := c.BeginRefresh(t.Context(), dataset); !errors.Is(err, wallet.ErrConfig) {
-				t.Fatal("historical bound grant accepted", err)
-			}
-			after, _, err := x.repo.LookupGrant(t.Context(), dataset)
-			if err != nil || !reflect.DeepEqual(before, after) {
-				t.Fatal("historical grant was mutated", err)
-			}
-		})
+func TestDPoPDisabledRefreshBeforeEffects(t *testing.T) {
+	x := newIssuanceFixture(t)
+	x.authorization["dpop_signing_alg_values_supported"] = []string{"ES256"}
+	x.authorization["token_endpoint_auth_methods_supported"] = []string{"none"}
+	x.token["token_type"] = "DPoP"
+	x.token["refresh_token"] = "original"
+	f, err := x.receive()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.RequestToken(t.Context(), ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.RequestCredentials(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	dataset := f.issuance.Dataset("dataset")
+	before, _, err := x.repo.LookupGrant(t.Context(), dataset)
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := x.walletOptions
+	root.Repository = refreshReadOnlyRepository{source: x.repo}
+	w, err := wallet.New(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hc := *x.client.options.HTTPClient
+	hc.Transport = roundTripFunc(func(*http.Request) (*http.Response, error) { panic("bound grant reached HTTP") })
+	o := x.client.options
+	o.DPoP = DPoPPolicyDisabled
+	store := &privateStore{AllocatingStore: x.keys.AllocatingStore, panicCalls: true}
+	o.HTTPClient = &hc
+	c, err := NewWithIssuances(grantKeyStoreOverride{w.Issuances(), store}, o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.BeginRefresh(t.Context(), dataset); !errors.Is(err, wallet.ErrConfig) {
+		t.Fatal("bound grant accepted", err)
+	}
+	after, _, err := x.repo.LookupGrant(t.Context(), dataset)
+	if err != nil || !reflect.DeepEqual(before, after) {
+		t.Fatal("bound grant was mutated", err)
 	}
 }
 
@@ -589,7 +567,7 @@ func TestDPoPRequiredTerminalCleanupRestore(t *testing.T) {
 	privateRoundtrip(t, p.client, f)
 }
 
-func TestDPoPPolicyHistoricalLostPAR(t *testing.T) {
+func TestDPoPPolicyLostPARCannotAcquireBinding(t *testing.T) {
 	x := newAuthorizationFixture(t)
 	x.authorization["dpop_signing_alg_values_supported"] = []string{"ES256"}
 	x.authorization["pushed_authorization_request_endpoint"] = x.par.URL + "/par"
@@ -609,17 +587,8 @@ func TestDPoPPolicyHistoricalLostPAR(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var legacy checkpoint
-	if err := json.Unmarshal(raw, &legacy); err != nil {
-		t.Fatal(err)
-	}
-	legacy.Version = 1
-	raw, err = json.Marshal(legacy)
-	if err != nil {
-		t.Fatal(err)
-	}
 	if _, err := x.client.Restore(raw); err != nil {
-		t.Fatal("unchanged historical reader", err)
+		t.Fatal("unchanged checkpoint reader", err)
 	}
 	store := &privateStore{AllocatingStore: x.keys.AllocatingStore, panicCalls: true}
 	c, err := NewWithIssuances(grantKeyStoreOverride{x.client.issuances, store}, o)
@@ -627,6 +596,6 @@ func TestDPoPPolicyHistoricalLostPAR(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := c.Restore(raw); !errors.Is(err, wallet.ErrConfig) {
-		t.Fatal("historical lost PAR upgraded binding", err)
+		t.Fatal("lost PAR upgraded binding", err)
 	}
 }

@@ -533,7 +533,7 @@ func TestRefreshCheckpointContext(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			var rec checkpointV7
+			var rec checkpoint
 			if err := jsonv1.Unmarshal(raw, &rec); err != nil {
 				t.Fatal(err)
 			}
@@ -611,7 +611,7 @@ func TestLegacyRefreshUsesRecordedFormatBeforeResuming(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			var rec checkpointV7
+			var rec checkpoint
 			if err := jsonv1.Unmarshal(raw, &rec); err != nil {
 				t.Fatal(err)
 			}

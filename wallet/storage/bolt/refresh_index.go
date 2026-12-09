@@ -216,9 +216,9 @@ func (r indexedRead) absent(ctx context.Context, dataset credential.DatasetID, h
 	return callerStopped(ctx)
 }
 
-// convertIndexed publishes an indexed copy of a schema 7 source at a new
+// convertIndexed publishes an indexed copy of a admission candidate source at a new
 // target, rebuilding the index from the copied canonical rows. The source is
-// opened read-only and stays schema 7. The seal reopens the target, checks
+// opened read-only and stays admission candidate. The seal reopens the target, checks
 // its whole state and index, and requires the store and admission state and
 // every bucket sequence to equal the source's.
 func convertIndexed(source, target string) error {

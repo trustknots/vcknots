@@ -217,7 +217,7 @@ test('fetch failure returns an ABI error and a following wallet call succeeds', 
 test('repository version and required presence precede effects', async () => {
   const host = createHost('http://127.0.0.1', {});
   const input = { records: [], issuance_id: '', grant: { id: '', key_id: '', expect: 0, value: null, reference_only: false, join_version: 0 } };
-  for (const version of [undefined, null, 0, 1, 2, true, 1.5, '1']) {
+  for (const version of [undefined, null, 0, 2, 6, true, 1.5, '1']) {
     const result = await host.invoke('repository/repository.add', { repository_version: version, input });
     assert(result.error, `accepted version ${version}`);
   }

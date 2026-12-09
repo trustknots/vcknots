@@ -24,9 +24,7 @@ func Decode[T any](data []byte) (T, error) {
 func RepositoryOutput(ctx context.Context, repo wallet.Repository, method string, data []byte) (any, error) {
 	switch method {
 	case "repository.capabilities":
-		return struct {
-			RepositoryVersion int `json:"repository_version"`
-		}{abi.RepositoryWireVersion}, nil
+		return map[string]any{"contract": abi.RepositoryWireContract, "repository_version": abi.RepositoryWireVersion}, nil
 	case "repository.list":
 		return repo.List(ctx)
 	case "repository.get":

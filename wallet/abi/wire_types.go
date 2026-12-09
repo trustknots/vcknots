@@ -435,7 +435,8 @@ type keyRetirement struct {
 	KeyID string           `json:"key_id"`
 }
 type repositoryCapabilities struct {
-	RepositoryVersion int `json:"repository_version"`
+	Contract          string `json:"contract"`
+	RepositoryVersion int    `json:"repository_version"`
 }
 type issuanceEndResult struct {
 	End        wallet.IssuanceEnd `json:"end"`
@@ -593,7 +594,7 @@ var unmarshalers = json.JoinUnmarshalers(
 	unmarshalRequired(func(v requiredIssuanceID) issuanceID { return issuanceID(v) }, "id"),
 	unmarshalRequired(func(v requiredIssuanceEndLookup) issuanceEndLookup { return issuanceEndLookup(v) }, "end?", "ok"),
 	unmarshalRequired(func(v requiredIssuanceEndResult) issuanceEndResult { return issuanceEndResult(v) }, "end", "transition"),
-	unmarshalRequired(func(v requiredRepositoryCapabilities) repositoryCapabilities { return repositoryCapabilities(v) }, "repository_version"),
+	unmarshalRequired(func(v requiredRepositoryCapabilities) repositoryCapabilities { return repositoryCapabilities(v) }, "contract", "repository_version"),
 	unmarshalRequired(func(v requiredRecordBatch) recordBatch { return recordBatch(v) }, "records", "grant", "issuance_id"),
 	unmarshalRequired(func(v wireBatchResult) wallet.BatchResult { return wallet.BatchResult(v) }, "events", "failed?", "grant_version", "terminal?"),
 	unmarshalRequired(func(v wireIssuanceKeyDeletions) wallet.IssuanceKeyDeletions { return wallet.IssuanceKeyDeletions(v) }, "id", "holder_keys", "grant_keys"),

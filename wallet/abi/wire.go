@@ -379,7 +379,10 @@ func unmarshalIssuanceRecord(in *jsontext.Decoder, v *issuance.Record) error {
 // atomic holder-key retirement, issuance reconciliation with candidate grant keys,
 // key allocation intents adopted by the writes that attach their keys, and the
 // atomic retirement of a key no allocation records.
-const RepositoryWireVersion = 6
+const RepositoryWireVersion = 1
+
+// RepositoryWireContract names the contract a host returns in repository.capabilities.
+const RepositoryWireContract = "vcknots.wallet.repository"
 
 // RepositoryRequest carries the mandatory wire revision for Repository callbacks.
 type RepositoryRequest struct {
@@ -415,6 +418,9 @@ func unmarshalRecord(in *jsontext.Decoder, record *credential.Record) error {
 	var wire wireRecord
 	if err := json.Unmarshal(raw, &wire, in.Options()); err != nil {
 		return err
+	}
+	if wire.Schema != credential.RecordSchema {
+		return fmt.Errorf("%w: record schema %d, want %d", credential.ErrSchema, wire.Schema, credential.RecordSchema)
 	}
 	normalized, err := normalizeWireRecord(credential.Record(wire))
 	if err != nil {

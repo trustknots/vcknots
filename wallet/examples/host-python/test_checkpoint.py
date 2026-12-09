@@ -103,9 +103,13 @@ class CheckpointTest(unittest.TestCase):
         old_checkpoint, old_creation = bytes(bytearray(checkpoint)), bytes(bytearray(creation))
         envelope = parse_json(checkpoint)
         key_id, key = context["protection"]
-        aad = "\0".join(("vcknots/oid4vci/checkpoint/v2", context["wallet_id"], namespace, admission["ref"]["id"], key_id)).encode()
+        checkpoint_context = (context["wallet_id"], namespace, admission["ref"]["id"], key_id)
+        aad = "\0".join(("vcknots/oid4vci/admitted-checkpoint/v1", *checkpoint_context)).encode()
         plaintext = key.decrypt(protected_bytes(envelope["nonce"]), protected_bytes(envelope["ciphertext"]), aad)
         self.assertEqual(parse_json(plaintext), {"wallet_id": context["wallet_id"], "namespace": namespace, "admission_id": admission["ref"]["id"], "payload": raw})
+        draft_nonce = os.urandom(12)
+        draft_aad = "\0".join(("vcknots/oid4vci/checkpoint/v2", *checkpoint_context)).encode()
+        draft_checkpoint = encode({**envelope, "nonce": b64(draft_nonce), "ciphertext": b64(key.encrypt(draft_nonce, plaintext, draft_aad))})
         changed_key = encode({**envelope, "key_id": "other-key"})
         changed_admission = {**admission, "ref": {"namespace": namespace, "id": "a/99"}}
         creation_envelope = parse_json(creation)
@@ -116,6 +120,7 @@ class CheckpointTest(unittest.TestCase):
         for operation, saved, expected in (
             (driver.restore, protected_bytes(raw), "malformed"),
             (driver.restore, creation, "malformed"),
+            (driver.restore, draft_checkpoint, "malformed"),
             (driver.allocate, checkpoint, "malformed"),
             (driver.restore, corrupt(checkpoint, 0), "malformed"),
             (driver.restore, changed_key, "unavailable"),

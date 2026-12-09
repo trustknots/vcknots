@@ -20,7 +20,7 @@ func candidateConstructionCases() []constructionCase {
 		{kind: "service", newValue: func(t *testing.T) any {
 			t.Helper()
 			table := reference.NewTable(nil)
-			raw, err := table.Call(t.Context(), 0, "reference.open", []byte(`{"input":{"repository_version":6,"store":{"kind":"memory"},"writer_generation":0,"clock":{"kind":"host"}}}`))
+			raw, err := table.Call(t.Context(), 0, "reference.open", []byte(`{"input":{"repository_version":1,"store":{"kind":"memory"},"writer_generation":0,"clock":{"kind":"host"}}}`))
 			var reply abi.Response
 			if err != nil {
 				t.Fatal(err)

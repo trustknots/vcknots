@@ -21,7 +21,7 @@ import (
 	"go.etcd.io/bbolt"
 )
 
-// SuccessorSchema stores admission state beside the schema-6 buckets. The
+// SuccessorSchema stores admission state beside the schema 1 buckets. The
 // admissions bucket's sequence is the admission allocator, separate from the
 // metadata sequence that holds the data version. Every row repeats the store
 // namespace so a row copied from another store cannot pass as this one's.
@@ -35,7 +35,7 @@ const (
 	AdmissionHighTimeKey = "admission_high_time"
 )
 
-// AdmissionBuckets are the buckets SuccessorSchema adds to schema 6.
+// AdmissionBuckets are the buckets SuccessorSchema adds to schema 1.
 var AdmissionBuckets = []string{AdmissionsBucket, CreationsBucket, ReservationsBucket}
 
 type admissionRow struct {

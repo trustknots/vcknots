@@ -219,7 +219,7 @@ func TestPortCallbackDoesNotDeadlock(t *testing.T) {
 			return nil, err
 		}
 		if method == "repository.capabilities" {
-			return Marshal(Response{Output: []byte(`{"repository_version":6}`)})
+			return Marshal(Response{Output: []byte(`{"contract":"vcknots.wallet.repository","repository_version":1}`)})
 		}
 		if method == "repository.add" {
 			if err := proxy.DeleteGrant(context.Background(), "callback", 0); err != nil {
@@ -401,10 +401,16 @@ func TestRepositoryCredentialRemovalRequest(t *testing.T) {
 }
 
 func TestRepositoryProbePrecedesEffects(t *testing.T) {
-	for _, reply := range []string{`{}`, `{"repository_version":2}`, `{"repository_version":2,"retire_holder_key":true}`, `{"repository_version":3}`, `{"repository_version":4}`, `{"repository_version":5}`, `{"repository_version":6,"retire_holder_key":true}`, `{"repository_version":0}`, `{"repository_version":1}`, `{"repository_version":null}`, `{"repository_version":true}`, `{"repository_version":2.5}`, `{"repository_version":"1"}`} {
+	for _, reply := range []string{
+		`{}`, `{"repository_version":1}`, `{"contract":"another.repository","repository_version":1}`,
+		`{"contract":"vcknots.wallet.repository","repository_version":0}`, `{"contract":"vcknots.wallet.repository","repository_version":2}`,
+		`{"contract":"vcknots.wallet.repository","repository_version":6}`, `{"contract":"vcknots.wallet.repository","repository_version":1,"retire_holder_key":true}`,
+		`{"contract":"vcknots.wallet.repository","repository_version":null}`, `{"contract":"vcknots.wallet.repository","repository_version":true}`,
+		`{"contract":"vcknots.wallet.repository","repository_version":2.5}`, `{"contract":"vcknots.wallet.repository","repository_version":"1"}`,
+	} {
 		t.Run(reply, func(t *testing.T) {
 			probes, writes := 0, 0
-			capabilities := `{"repository_version":6}`
+			capabilities := `{"contract":"vcknots.wallet.repository","repository_version":1}`
 			host := HostFunc(func(ctx context.Context, method string, data []byte) ([]byte, error) {
 				var request RepositoryRequest
 				if err := Unmarshal(data, &request); err != nil {
@@ -426,13 +432,13 @@ func TestRepositoryProbePrecedesEffects(t *testing.T) {
 			}
 			capabilities = reply
 			if _, err := repository.Add(t.Context(), nil, wallet.GrantWrite{}, ""); err == nil || probes != 2 || writes != 1 {
-				t.Fatal("legacy host reached Add", probes, writes, err)
+				t.Fatal("incompatible host reached Add", probes, writes, err)
 			}
 		})
 	}
 }
 
-func TestRecordHolderPublicPresence(t *testing.T) {
+func TestRecordWireSchemaAndHolderPublic(t *testing.T) {
 	raw, err := os.ReadFile("testdata/credential-record.json")
 	if err != nil {
 		t.Fatal(err)
@@ -440,6 +446,13 @@ func TestRecordHolderPublicPresence(t *testing.T) {
 	var value credential.Record
 	if err := Unmarshal(raw, &value); err != nil || value.HolderPublic != nil {
 		t.Fatal("explicit null refused", err)
+	}
+	draft := bytes.Replace(raw, []byte(`"schema":1`), []byte(`"schema":3`), 1)
+	if bytes.Equal(draft, raw) {
+		t.Fatal("missing record schema in fixture")
+	}
+	if err := Unmarshal(draft, &value); !errors.Is(err, credential.ErrSchema) {
+		t.Fatal("development record schema was not refused", err)
 	}
 	var fields map[string]jsontext.Value
 	if err := Unmarshal(raw, &fields); err != nil {

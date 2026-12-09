@@ -252,7 +252,7 @@ func savedFacts(t *testing.T, f *Flow) map[string]any {
 	return out
 }
 
-// An admitted Flow saves version 8 in each state a host can save and the
+// An admitted Flow preserves the admission in each state a host can save and the
 // receiving Client rebuilds exactly that state with no clock, request,
 // signature, key or Repository call; saving the rebuilt Flow gives the same
 // bytes, and it continues on the receiver's own Repository.
@@ -266,7 +266,7 @@ func TestAdmittedCheckpointRestoresExactState(t *testing.T) {
 				t.Fatal(err)
 			}
 			var header struct{ Version int }
-			if err := json.Unmarshal(raw, &header); err != nil || header.Version != admittedCheckpointVersion {
+			if err := json.Unmarshal(raw, &header); err != nil || header.Version != checkpointVersion {
 				t.Fatalf("version = %d, %v", header.Version, err)
 			}
 			// A Wallet over a Repository that panics on any call still
@@ -569,7 +569,7 @@ func TestAdmittedCheckpointRefusesConflictingFacts(t *testing.T) {
 		{"missing admission", mutate(t, raw, nil, "Admission"), ErrMalformed},
 		{"missing attempt", mutate(t, raw, nil, "TargetAttempt"), ErrMalformed},
 		{"unknown member", mutate(t, raw, "x", "Unknown"), ErrMalformed},
-		{"admitted state at version 7", mutate(t, raw, 7, "Version"), ErrMalformed},
+		{"development checkpoint", mutate(t, raw, 8, "Version"), credential.ErrSchema},
 		{"version 9", mutate(t, raw, 9, "Version"), credential.ErrSchema},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -597,8 +597,7 @@ func TestAdmittedCheckpointRefusesConflictingFacts(t *testing.T) {
 	}
 }
 
-// An ordinary Flow keeps writing version 7, and no version 1 to 7 Flow may
-// carry an admitted child, batch or terminal record.
+// An ordinary Flow cannot carry an admitted child, batch, or terminal record.
 func TestOrdinaryCheckpointCarriesNoAdmission(t *testing.T) {
 	x := newIssuanceFixture(t)
 	f := x.authorized()
@@ -623,12 +622,41 @@ func TestOrdinaryCheckpointCarriesNoAdmission(t *testing.T) {
 		raw  []byte
 	}{
 		{"admitted child", mutate(t, ended, admitted, "Issuance", "Admission")},
-		{"admission at version 7", mutate(t, raw, admitted, "Admission")},
-		{"ordinary state at version 8", mutate(t, raw, 8, "Version")},
+		{"admission on an ordinary checkpoint", mutate(t, raw, admitted, "Admission")},
+		{"attempt without admission", mutate(t, raw, 0, "TargetAttempt")},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			if _, err := x.client.Restore(c.raw); !errors.Is(err, ErrMalformed) {
 				t.Fatalf("restore = %v", err)
+			}
+		})
+	}
+}
+
+func TestAdmittedCheckpointRequiresItsModeAndAdmissionFields(t *testing.T) {
+	x := newAdmittedFixture(t)
+	f := x.receiveAdmitted()
+	raw, err := f.Checkpoint()
+	if err != nil {
+		t.Fatal(err)
+	}
+	stripped := raw
+	for _, name := range []string{"Admission", "ReservedGrant", "TargetAttempt", "TargetDispatch"} {
+		stripped = mutate(t, stripped, nil, name)
+	}
+	r := x.receiver(noRepository{})
+	for _, row := range []struct {
+		name string
+		bad  []byte
+	}{
+		{"missing admission fields", stripped},
+		{"missing mode", mutate(t, raw, nil, "Mode")},
+		{"ordinary mode with admission", mutate(t, raw, checkpointOrdinary, "Mode")},
+		{"unknown mode", mutate(t, stripped, "other", "Mode")},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			if _, err := x.restore(r, row.bad); !errors.Is(err, ErrMalformed) {
+				t.Fatalf("Restore = %v, want malformed checkpoint", err)
 			}
 		})
 	}
