@@ -12,6 +12,9 @@ on:
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
       - .github/workflows/ci-wallet.yml
+      - .github/workflows/ci-wallet-capi.yml
+      - .github/workflows/ci-wallet-wasm.yml
+      - .github/workflows/ci-wallet-plugin.yml
       - .github/actions/setup-wallet/**
   workflow_dispatch:
 
@@ -131,3 +134,12 @@ jobs:
         with:
           tools: go
       - run: mise run --skip-tools test:ios-xcframework
+
+  capi:
+    uses: ./.github/workflows/ci-wallet-capi.yml
+
+  wasm:
+    uses: ./.github/workflows/ci-wallet-wasm.yml
+
+  format-plugin:
+    uses: ./.github/workflows/ci-wallet-plugin.yml

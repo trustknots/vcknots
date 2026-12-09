@@ -1,12 +1,7 @@
 name: CI wallet C binding
 
 on:
-  pull_request:
-    paths:
-      - wallet/**
-      - .github/workflows/ci-wallet-capi.yml
-      - .github/actions/setup-wallet/**
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

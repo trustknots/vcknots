@@ -1,13 +1,7 @@
 name: CI wallet Format plugin
 
 on:
-  pull_request:
-    branches: [main, feat/oid4vci-1.0, feat/oid4vp-1.0]
-    paths:
-      - wallet/**
-      - .github/workflows/ci-wallet-plugin.yml
-      - .github/actions/setup-wallet/**
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
