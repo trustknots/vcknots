@@ -18,7 +18,7 @@ import (
 
 const (
 	refreshToken        = "refresh_token"
-	refreshGrantVersion = 1
+	refreshGrantVersion = "1.0.0"
 )
 
 type refreshClient struct {
@@ -45,7 +45,7 @@ type refreshGrant struct {
 	Registration        *registrationBinding `json:",omitempty"`
 	Client              *refreshClient       `json:",omitempty"`
 	ClientInstance      *refreshInstance     `json:",omitempty"`
-	Version             int
+	Version             string               `json:"version"`
 	RequestContext      *tokenRequestContext
 	Targets             []credentialTarget
 	Token               string
@@ -226,12 +226,14 @@ func (c *Client) refresh(ctx context.Context, begin func(context.Context) (*issu
 
 func decodeRefreshGrant(raw []byte) (refreshGrant, error) {
 	var grant refreshGrant
-	var header struct{ Version int }
+	var header struct {
+		Version string `json:"version"`
+	}
 	if err := json.Unmarshal(raw, &header); err != nil {
 		return grant, err
 	}
 	if header.Version != refreshGrantVersion {
-		return grant, fmt.Errorf("%w: refresh payload version %d", credential.ErrSchema, header.Version)
+		return grant, fmt.Errorf("%w: refresh payload version %q", credential.ErrSchema, header.Version)
 	}
 	type wire refreshGrant
 	if err := json.Unmarshal(raw, (*wire)(&grant), json.RejectUnknownMembers(true)); err != nil {
@@ -463,7 +465,7 @@ func (f *Flow) validateRefresh() error {
 		return err
 	}
 	if r.Version != refreshGrantVersion {
-		return fmt.Errorf("%w: refresh payload version %d", credential.ErrSchema, r.Version)
+		return fmt.Errorf("%w: refresh payload version %q", credential.ErrSchema, r.Version)
 	}
 	if err := r.validateClient(); err != nil {
 		return err

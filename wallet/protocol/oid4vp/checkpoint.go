@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	checkpointVersion = 1
+	checkpointVersion = "1.0.0"
 	checkpointLimit   = 4 * requestObjectLimit
 )
 
@@ -48,7 +48,7 @@ type selectionInput struct {
 }
 
 type checkpoint struct {
-	Version         int                        `json:"version"`
+	Version         string                     `json:"version"`
 	Request         requestInput               `json:"request"`
 	SessionID       string                     `json:"session_id"`
 	Selections      []selectionInput           `json:"selections"`
@@ -118,7 +118,7 @@ func (c *Client) Restore(raw []byte) (*Exchange, error) {
 		return nil, fmt.Errorf("%w: oid4vp: checkpoint: %w", presentation.ErrMalformed, err)
 	}
 	if record.Version != checkpointVersion {
-		return nil, fmt.Errorf("%w: oid4vp: checkpoint version %d", credential.ErrSchema, record.Version)
+		return nil, fmt.Errorf("%w: oid4vp: checkpoint version %q", credential.ErrSchema, record.Version)
 	}
 	if record.SessionID == "" || (record.Request.Invocation == "" && record.Request.DCAPI == nil) {
 		return nil, fmt.Errorf("%w: oid4vp: incomplete checkpoint", presentation.ErrMalformed)

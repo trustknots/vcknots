@@ -43,7 +43,7 @@ func TestIssuanceRecordWireCarriesNoAdmission(t *testing.T) {
 	if _, err := abi.Marshal(wallet.IssuanceEndRequest{Record: admitted.Record(), Mode: issuance.EndModeFail, HasCause: true}); !errors.Is(err, wallet.ErrConfig) {
 		t.Fatalf("admitted record on the ordinary wire = %v", err)
 	}
-	named := bytes.Replace(data, []byte(`"Schema"`), []byte(`"Admission":{"Ref":{"Namespace":"0123456789abcdef0123456789abcdef","ID":"a/1"},"Deadline":"2030-01-01T00:00:00Z"},"Schema"`), 1)
+	named := bytes.Replace(data, []byte(`"version"`), []byte(`"Admission":{"Ref":{"Namespace":"0123456789abcdef0123456789abcdef","ID":"a/1"},"Deadline":"2030-01-01T00:00:00Z"},"version"`), 1)
 	if err := abi.Unmarshal(named, &decoded); err == nil {
 		t.Fatalf("an ordinary record naming an admission decoded as %+v", decoded.Record)
 	}

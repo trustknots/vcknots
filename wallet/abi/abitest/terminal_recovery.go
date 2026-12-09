@@ -46,7 +46,7 @@ func TestOpTerminalRecovery(t *testing.T, bind OpBindingFunc) {
 		at map[string]func()
 	}
 	images, tokens := 0, 0
-	start := func(t *testing.T, dir string, repo *mem.Repository, version int) image {
+	start := func(t *testing.T, dir string, repo *mem.Repository, version string) image {
 		t.Helper()
 		candidate, err := abi.CandidateRepositoryHost(repo, func(r storage.Repository) func(context.Context, string, []byte) (any, error) {
 			return func(ctx context.Context, method string, input []byte) (any, error) {
@@ -86,7 +86,7 @@ func TestOpTerminalRecovery(t *testing.T, bind OpBindingFunc) {
 	}
 	// failed leaves a failed issuance whose holder release the host refused,
 	// then releases the guest Wallet with the issuance handle.
-	failed := func(t *testing.T, dir string, repo *mem.Repository, version int) (issuance.ID, string) {
+	failed := func(t *testing.T, dir string, repo *mem.Repository, version string) (issuance.ID, string) {
 		t.Helper()
 		n := start(t, dir, repo, version)
 		is := n.handle(n.must(n.wallet, "issuances.begin", map[string]any{"credential_issuer": "https://issuer.example", "types": []string{"degree"}}))

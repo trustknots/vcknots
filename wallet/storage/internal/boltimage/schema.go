@@ -20,7 +20,7 @@ const (
 	RecordsBucket         = "records"
 	GrantsBucket          = "grants"
 	GrantKeysBucket       = "grant_keys"
-	SchemaKey             = "schema"
+	SchemaKey             = "version"
 	NamespaceKey          = "namespace"
 	WriterPhaseKey        = "writer_phase"
 	PayloadABucket        = "payload_a"
@@ -44,11 +44,11 @@ var memberBuckets = []string{KeyMemberRetirementsBucket, KeyMemberHistoriesBucke
 
 const (
 	// SchemaVersion is the only format ordinary Open accepts and initializes.
-	SchemaVersion = "1"
+	SchemaVersion = "1.0.0"
 	// SuccessorSchema is the private admission format.
-	SuccessorSchema = "candidate-admission"
+	SuccessorSchema = "2.0.0-admission.1"
 	// IndexedSchema adds DatasetIndexBucket to the private admission format.
-	IndexedSchema = "candidate-dataset-index"
+	IndexedSchema = "2.0.0-indexed.1"
 )
 
 // Admitting reports whether a format holds admission state.

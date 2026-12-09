@@ -13,20 +13,20 @@ import (
 // An ordinary build opens no candidate revision, even for a host that
 // serves one.
 func TestOrdinaryBuildHasNoCandidate(t *testing.T) {
-	if table := NewOpTable(nil); table.candidate != 0 {
-		t.Fatalf("an ordinary table may open revision %d", table.candidate)
+	if table := NewOpTable(nil); table.candidate != "" {
+		t.Fatalf("an ordinary table may open revision %s", table.candidate)
 	}
-	if _, _, _, err := candidateTable(t, fixtureCandidate, candidateRevision900, candidateRevision900); !errors.Is(err, credential.ErrSchema) {
+	if _, _, _, err := candidateTable(t, fixtureCandidate, admissionFixtureVersion, admissionFixtureVersion); !errors.Is(err, credential.ErrSchema) {
 		t.Fatalf("open = %v", err)
 	}
 	// Even a table told to open the candidate has no proxy for it.
-	if _, _, _, err := candidateTable(t, candidateRevision900, candidateRevision900, candidateRevision900); !errors.Is(err, credential.ErrSchema) {
+	if _, _, _, err := candidateTable(t, admissionFixtureVersion, admissionFixtureVersion, admissionFixtureVersion); !errors.Is(err, credential.ErrSchema) {
 		t.Fatalf("forced candidate open = %v", err)
 	}
 	if len(candidateOpEntries) != 0 {
 		t.Fatalf("an ordinary build compiles %d candidate operations", len(candidateOpEntries))
 	}
-	table, ref, namespace, err := candidateTable(t, 0, RepositoryWireVersion, RepositoryWireVersion)
+	table, ref, namespace, err := candidateTable(t, "", RepositoryWireVersion, RepositoryWireVersion)
 	if err != nil {
 		t.Fatal(err)
 	}

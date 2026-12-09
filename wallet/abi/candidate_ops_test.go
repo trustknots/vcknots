@@ -21,27 +21,27 @@ func TestCandidateRevisionOpensOnlyWhereBuilt(t *testing.T) {
 		return map[string]any{"request": creationToWire(storage.CreationRequest{Namespace: namespace, RetryID: repotest.RetryID(1), NotAfter: repotest.AdmissionEpoch.Add(time.Minute), Kind: storage.AdmissionInitial})}
 	}
 	t.Run("an ordinary table refuses the candidate revision", func(t *testing.T) {
-		if _, _, _, err := candidateTable(t, 0, candidateRevision900, candidateRevision900); !errors.Is(err, credential.ErrSchema) {
+		if _, _, _, err := candidateTable(t, "", admissionFixtureVersion, admissionFixtureVersion); !errors.Is(err, credential.ErrSchema) {
 			t.Fatalf("open = %v", err)
 		}
 	})
 	t.Run("a candidate table refuses another revision", func(t *testing.T) {
-		if _, _, _, err := candidateTable(t, candidateRevision900, candidateRevision900+1, candidateRevision900); !errors.Is(err, credential.ErrSchema) {
+		if _, _, _, err := candidateTable(t, admissionFixtureVersion, "2.0.0-indexed.1", admissionFixtureVersion); !errors.Is(err, credential.ErrSchema) {
 			t.Fatalf("open = %v", err)
 		}
 	})
 	t.Run("a candidate table opens no other candidate revision", func(t *testing.T) {
-		if _, _, _, err := candidateTable(t, candidateRevision900, candidateRevision900+1, candidateRevision900+1); !errors.Is(err, credential.ErrSchema) {
+		if _, _, _, err := candidateTable(t, admissionFixtureVersion, "2.0.0-indexed.1", "2.0.0-indexed.1"); !errors.Is(err, credential.ErrSchema) {
 			t.Fatalf("open = %v", err)
 		}
 	})
 	t.Run("a candidate open refuses a host without the capability", func(t *testing.T) {
-		if _, _, _, err := candidateTable(t, candidateRevision900, candidateRevision900, RepositoryWireVersion); err == nil {
+		if _, _, _, err := candidateTable(t, admissionFixtureVersion, admissionFixtureVersion, RepositoryWireVersion); err == nil {
 			t.Fatal("an ordinary host opened at the candidate revision")
 		}
 	})
 	t.Run("an ordinary Wallet has no candidate operation", func(t *testing.T) {
-		table, ref, namespace, err := candidateTable(t, candidateRevision900, RepositoryWireVersion, RepositoryWireVersion)
+		table, ref, namespace, err := candidateTable(t, admissionFixtureVersion, RepositoryWireVersion, RepositoryWireVersion)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -50,7 +50,7 @@ func TestCandidateRevisionOpensOnlyWhereBuilt(t *testing.T) {
 		}
 	})
 	t.Run("a candidate Wallet decides admissions through its host", func(t *testing.T) {
-		table, ref, namespace, err := candidateTable(t, candidateRevision900, candidateRevision900, candidateRevision900)
+		table, ref, namespace, err := candidateTable(t, admissionFixtureVersion, admissionFixtureVersion, admissionFixtureVersion)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -12,7 +12,7 @@ import (
 )
 
 // RecordSchema is the Record.Schema this package writes and restores.
-const RecordSchema = 1
+const RecordSchema = "1.0.0"
 
 // Record is the stored form of an Issuance; Restore is the only way back.
 type Record struct {
@@ -21,7 +21,7 @@ type Record struct {
 	Admission *Admitted `json:",omitempty"`
 	// Refresh is a persistence representation that hosts must not interpret.
 	Refresh              *RefreshContext `json:",omitempty"`
-	Schema               int
+	Schema               string          `json:"version"`
 	ID                   ID
 	State                State
 	CredentialIssuer     string
@@ -76,7 +76,7 @@ func (i *Issuance) Record() Record {
 // apply, refusing a state no transition leaves (I1 to I5).
 func Restore(rec Record) (*Issuance, error) {
 	if rec.Schema != RecordSchema {
-		return nil, fmt.Errorf("%w: %d", credential.ErrSchema, rec.Schema)
+		return nil, fmt.Errorf("%w: %q", credential.ErrSchema, rec.Schema)
 	}
 	i, err := Begin(rec.ID, rec.CredentialIssuer, rec.Types, rec.Policy)
 	if err != nil {

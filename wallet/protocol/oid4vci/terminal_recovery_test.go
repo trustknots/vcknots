@@ -487,7 +487,7 @@ func assertTerminalCheckpointRelations(t *testing.T, f *Flow) {
 		{"batch bytes", wallet.ErrConflict, func(r *checkpoint) { r.PendingBatch.Credentials[0] = []byte("different") }},
 		{"missing batch", ErrMalformed, func(r *checkpoint) { r.PendingBatch = nil }},
 		{"wrong preterminal state", ErrMalformed, func(r *checkpoint) { r.TerminalRecovery.Record.State = issuance.StateCompleted }},
-		{"unknown version", credential.ErrSchema, func(r *checkpoint) { r.Version = 99 }},
+		{"unknown version", credential.ErrSchema, func(r *checkpoint) { r.Version = "2.0.0" }},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			var saved checkpoint

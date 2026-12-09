@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	checkpointVersion  = 1
+	checkpointVersion  = "1.0.0"
 	checkpointOrdinary = "ordinary"
 	checkpointAdmitted = "admitted"
 )
@@ -35,7 +35,7 @@ type checkpoint struct {
 	Notified             map[string]bool `json:",omitempty"`
 	ClientID             string
 	TokenExpiresAt       time.Time
-	Version              int
+	Version              string `json:"version"`
 	Mode                 string
 	Stage                stage
 	Issuance             *issuance.Record
@@ -138,14 +138,14 @@ func (c *Client) Restore(raw []byte) (*Flow, error) {
 		return nil, err
 	}
 	var header struct {
-		Version int
+		Version string `json:"version"`
 		Mode    string
 	}
 	if err := json.Unmarshal(raw, &header); err != nil {
 		return nil, fmt.Errorf("%w: checkpoint header: %w", ErrMalformed, err)
 	}
 	if header.Version != checkpointVersion {
-		return nil, fmt.Errorf("%w: checkpoint version %d", credential.ErrSchema, header.Version)
+		return nil, fmt.Errorf("%w: checkpoint version %q", credential.ErrSchema, header.Version)
 	}
 	var members map[string]jsontext.Value
 	if err := json.Unmarshal(raw, &members); err != nil {

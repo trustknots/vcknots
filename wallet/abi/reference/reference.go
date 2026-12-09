@@ -60,7 +60,7 @@ const (
 type (
 	// referenceConfig is the input of reference.open.
 	referenceConfig struct {
-		RepositoryVersion int            `json:"repository_version"`
+		RepositoryVersion string         `json:"repository_version"`
 		Store             referenceStore `json:"store"`
 		// WriterGeneration is the generation the host writes as; the
 		// reference offers only the unfenced writer, generation 0.
@@ -355,7 +355,7 @@ func (t *Table) open(ctx context.Context, data []byte, protected bool) (uint64, 
 	}
 	candidate := config.RepositoryVersion == abi.CandidateRevision
 	if config.RepositoryVersion != abi.RepositoryWireVersion && !candidate {
-		return 0, fmt.Errorf("%w: repository_version %d is not served", credential.ErrSchema, config.RepositoryVersion)
+		return 0, fmt.Errorf("%w: repository_version %s is not served", credential.ErrSchema, config.RepositoryVersion)
 	}
 	r := &reference{uses: semaphore.NewWeighted(exclusive)}
 	now := t.now

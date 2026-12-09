@@ -56,12 +56,12 @@ func TestOpCoverage(t *testing.T) {
 			ordinary, candidate, want := count(opEntries), count(candidateOpEntries), 1
 			if candidateOnlyMethods[receiver+"."+method.Name] {
 				ordinary, candidate = candidate, ordinary
-				if fixtureCandidate == 0 {
+				if fixtureCandidate == "" {
 					want = 0
 				}
 			}
 			wantCandidate := 0
-			if receiver == "Issuances" && method.Name == "ReceiveIssuedBatch" && fixtureCandidate != 0 {
+			if receiver == "Issuances" && method.Name == "ReceiveIssuedBatch" && fixtureCandidate != "" {
 				wantCandidate = 1
 			}
 			if ordinary != want || candidate != wantCandidate {
@@ -258,7 +258,7 @@ func TestOpenRequiresRegisteredRepositoryAndKeys(t *testing.T) {
 		return func(context.Context, string, []byte) ([]byte, error) { return nil, fmt.Errorf("unexpected host call") }, nil
 	})
 	for _, ports := range []string{`{}`, `{"repository":"host"}`, `{"keys":"host"}`} {
-		out, err := table.Call(t.Context(), 0, "open", []byte(`{"input":{"repository_version":1,"ports":`+ports+`}}`))
+		out, err := table.Call(t.Context(), 0, "open", []byte(`{"input":{"repository_version":"1.0.0","ports":`+ports+`}}`))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -328,7 +328,7 @@ func TestOpenRefusesFormatOutsidePreset(t *testing.T) {
 			return nil, nil
 		}, nil
 	})
-	raw, err := table.Call(t.Context(), 0, "open", []byte(`{"input":{"repository_version":1,"ports":{"repository":"host","keys":"host"},"formats":[{"id":"unknown","port":"host"}]}}`))
+	raw, err := table.Call(t.Context(), 0, "open", []byte(`{"input":{"repository_version":"1.0.0","ports":{"repository":"host","keys":"host"},"formats":[{"id":"unknown","port":"host"}]}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -449,7 +449,7 @@ func TestOpCallCancellation(t *testing.T) {
 				return nil, fmt.Errorf("host stopped: %w", callback.Err())
 			}, nil
 		})
-		opened, err := table.Call(ctx, 0, "open", []byte(`{"input":{"repository_version":1,"ports":{"repository":"host","keys":"host"}}}`))
+		opened, err := table.Call(ctx, 0, "open", []byte(`{"input":{"repository_version":"1.0.0","ports":{"repository":"host","keys":"host"}}}`))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -513,7 +513,7 @@ func TestOpenCapabilityProbeAllowsReentry(t *testing.T) {
 			return reply, nil
 		}, nil
 	})
-	raw, err := table.Call(t.Context(), 0, "open", []byte(`{"input":{"repository_version":1,"ports":{"repository":"host","keys":"host"}}}`))
+	raw, err := table.Call(t.Context(), 0, "open", []byte(`{"input":{"repository_version":"1.0.0","ports":{"repository":"host","keys":"host"}}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -564,9 +564,9 @@ func capabilityReply(method string) ([]byte, bool) {
 	var output string
 	switch method {
 	case "repository.capabilities":
-		output = fmt.Sprintf(`{"contract":%q,"repository_version":%d}`, RepositoryWireContract, RepositoryWireVersion)
+		output = fmt.Sprintf(`{"contract":%q,"repository_version":%q}`, RepositoryWireContract, RepositoryWireVersion)
 	case "key_store.capabilities":
-		output = fmt.Sprintf(`{"key_store_version":%d}`, KeyStoreWireVersion)
+		output = fmt.Sprintf(`{"key_store_version":%q}`, KeyStoreWireVersion)
 	default:
 		return nil, false
 	}

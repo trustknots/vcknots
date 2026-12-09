@@ -42,7 +42,7 @@ func TestCandidateRefreshRequestDataset(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, input := range []string{`{}`, `null`, `{"dataset":null}`, `{"dataset":"selected","extra":1}`} {
-		body := []byte(`{"repository_version":900,"input":` + input + `}`)
+		body := []byte(`{"repository_version":"2.0.0-admission.1","input":` + input + `}`)
 		output, err := host(t.Context(), refreshMembersMethod, body)
 		if err != nil {
 			t.Fatal(err)

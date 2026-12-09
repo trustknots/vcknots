@@ -13,7 +13,7 @@ import (
 // candidateTable opens a table that may open revision against a mem
 // Repository served at serving, and returns the table, the open error and
 // the namespace.
-func candidateTable(t *testing.T, candidate, open, serving int) (*OpTable, uint64, string, error) {
+func candidateTable(t *testing.T, candidate, open, serving string) (*OpTable, uint64, string, error) {
 	t.Helper()
 	repo := mem.New(mem.WithClock(func() time.Time { return repotest.AdmissionEpoch }))
 	namespace, err := repo.AdmissionNamespace(t.Context())
@@ -23,7 +23,7 @@ func candidateTable(t *testing.T, candidate, open, serving int) (*OpTable, uint6
 	var repository HostFunc
 	if serving == RepositoryWireVersion {
 		repository = func(ctx context.Context, method string, data []byte) ([]byte, error) {
-			return Marshal(Response{Output: []byte(`{"contract":"vcknots.wallet.repository","repository_version":1}`)})
+			return Marshal(Response{Output: []byte(`{"contract":"vcknots.wallet.repository","repository_version":"1.0.0"}`)})
 		}
 	} else {
 		if repository, err = candidateHost(serving, repo, nil); err != nil {
@@ -31,7 +31,7 @@ func candidateTable(t *testing.T, candidate, open, serving int) (*OpTable, uint6
 		}
 	}
 	keys := func(ctx context.Context, method string, data []byte) ([]byte, error) {
-		return Marshal(Response{Output: []byte(`{"key_store_version":1}`)})
+		return Marshal(Response{Output: []byte(`{"key_store_version":"1.0.0"}`)})
 	}
 	table := NewOpTable(func(name string) (HostFunc, error) {
 		return map[string]HostFunc{"repository": repository, "keys": keys}[name], nil

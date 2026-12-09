@@ -225,7 +225,7 @@ func testOpRefreshSnapshot(t *testing.T, bind func(*testing.T, map[string]abi.Ho
 		{name: "reversed IDs", edit: editRefreshRows(t, func(rows []credential.Record) []credential.Record { slices.Reverse(rows); return rows })},
 		{name: "duplicate ID", edit: editRefreshRows(t, func(rows []credential.Record) []credential.Record { return append(rows[:1], rows...) })},
 		{name: "wrong record schema", code: "schema", edit: editRefreshRows(t, func(rows []credential.Record) []credential.Record {
-			rows[0].Schema = 0
+			rows[0].Schema = ""
 			return rows
 		})},
 		{name: "wrong digest", edit: editRefreshRows(t, func(rows []credential.Record) []credential.Record {

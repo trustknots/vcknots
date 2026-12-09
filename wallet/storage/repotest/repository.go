@@ -126,7 +126,7 @@ func TestAddValidation(t *testing.T, repo storage.Repository) {
 	emptyDataset, otherDataset, oldSchema := a, a, a
 	emptyDataset.Dataset = ""
 	otherDataset.Dataset = "other"
-	oldSchema.Schema = 3
+	oldSchema.Schema = "3.0.0"
 	for _, row := range []struct {
 		name    string
 		records []credential.Record

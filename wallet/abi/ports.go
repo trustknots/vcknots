@@ -36,11 +36,11 @@ type repositoryProxy struct {
 	holderKeys *keyreservation.Set
 	// version is the Repository revision every call names; zero is
 	// RepositoryWireVersion.
-	version int
+	version string
 }
 
-func (p repositoryProxy) revision() int {
-	if p.version == 0 {
+func (p repositoryProxy) revision() string {
+	if p.version == "" {
 		return RepositoryWireVersion
 	}
 	return p.version
@@ -138,7 +138,7 @@ func (p repositoryProxy) invoke(ctx context.Context, method string, input, outpu
 }
 
 func (p repositoryProxy) refusal(refusal *Error) error {
-	if fixtureCandidate != 0 && p.revision() == fixtureCandidate {
+	if fixtureCandidate != "" && p.revision() == fixtureCandidate {
 		for _, code := range refusal.Codes {
 			if errorSentinel(admissionErrorCodes, code) != nil {
 				return admissionError{refusal: refusal}
@@ -163,15 +163,15 @@ var _ key.Allocator = keyStoreProxy{}
 // allocation-scoped key creation, release and retirement. The host answers
 // key_store.capabilities with it before the Wallet opens and before every
 // allocation call.
-const KeyStoreWireVersion = 1
+const KeyStoreWireVersion = "1.0.0"
 
 func (p keyStoreProxy) capabilities(ctx context.Context) error {
 	var out keyStoreCapabilities
 	if err := p.host.invoke(ctx, "key_store.capabilities", struct{}{}, &out); err != nil {
-		return fmt.Errorf("%w: key_store_version %d required: %w", wallet.ErrConfig, KeyStoreWireVersion, err)
+		return fmt.Errorf("%w: key_store_version %s required: %w", wallet.ErrConfig, KeyStoreWireVersion, err)
 	}
 	if out.KeyStoreVersion != KeyStoreWireVersion {
-		return fmt.Errorf("%w: key_store_version %d required", wallet.ErrConfig, KeyStoreWireVersion)
+		return fmt.Errorf("%w: key_store_version %s required", wallet.ErrConfig, KeyStoreWireVersion)
 	}
 	return nil
 }
@@ -383,7 +383,7 @@ func (p repositoryProxy) capabilities(ctx context.Context) error {
 		return fmt.Errorf("%w: repository contract %q required", credential.ErrSchema, RepositoryWireContract)
 	}
 	if out.RepositoryVersion != p.revision() {
-		return fmt.Errorf("%w: repository_version %d required", credential.ErrSchema, p.revision())
+		return fmt.Errorf("%w: repository_version %s required", credential.ErrSchema, p.revision())
 	}
 	return nil
 }

@@ -164,20 +164,20 @@ func TestMaintenanceHostSchemaProcess(t *testing.T) {
 	if !ok {
 		t.Fatal("issuance-end fixture has no record object")
 	}
-	record["Schema"] = 99
+	record["version"] = "99.0.0"
 	for _, request := range []struct {
 		method  string
-		version int
+		version string
 		input   any
 	}{
-		{"repository.capabilities", 2, map[string]any{}},
-		{"repository.capabilities", 4, map[string]any{}},
-		{"repository.retire_unallocated_key", 4, map[string]any{"key_id": "previous-revision"}},
+		{"repository.capabilities", "2.0.0", map[string]any{}},
+		{"repository.capabilities", "0.4.0", map[string]any{}},
+		{"repository.retire_unallocated_key", "0.4.0", map[string]any{"key_id": "previous-revision"}},
 		{"repository.put_issuance_end", abi.RepositoryWireVersion, terminal},
 	} {
 		raw, err := abi.Marshal(struct {
-			Version int `json:"repository_version"`
-			Input   any `json:"input"`
+			Version string `json:"repository_version"`
+			Input   any    `json:"input"`
 		}{request.version, request.input})
 		if err != nil {
 			t.Fatal(err)
@@ -191,18 +191,18 @@ func TestMaintenanceHostSchemaProcess(t *testing.T) {
 			t.Fatal(string(response), err)
 		}
 	}
-	// The refused revision 4 retirement queued nothing.
+	// The refused revision 0.4.0 retirement queued nothing.
 	if queued, err := abi.NewRepository(host).ListPendingKeyDeletions(t.Context()); err != nil || slices.Contains(queued, "previous-revision") {
-		t.Fatalf("ListPendingKeyDeletions after a revision 4 retirement = %v, %v", queued, err)
+		t.Fatalf("ListPendingKeyDeletions after a revision 0.4.0 retirement = %v, %v", queued, err)
 	}
-	raw, err := host(t.Context(), "repository.capabilities", []byte(`{"repository_version":1,"input":{}}`))
+	raw, err := host(t.Context(), "repository.capabilities", []byte(`{"repository_version":"1.0.0","input":{}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	var result struct {
 		Output struct {
 			Contract string `json:"contract"`
-			Version  int    `json:"repository_version"`
+			Version  string `json:"repository_version"`
 		} `json:"output"`
 	}
 	if err := abi.Unmarshal(raw, &result); err != nil || result.Output.Contract != abi.RepositoryWireContract || result.Output.Version != abi.RepositoryWireVersion {

@@ -221,7 +221,7 @@ func portSchema(typ reflect.Type) map[string]any {
 		case reflect.TypeFor[recordBatch]():
 			schemaObject(properties["records"])["type"] = "array"
 		case reflect.TypeFor[wireRecord]():
-			schemaObject(properties["schema"])["const"] = credential.RecordSchema
+			schemaObject(properties["schema_version"])["const"] = credential.RecordSchema
 		case reflect.TypeFor[wireIssuanceEndRequest]():
 			candidates := schemaObject(properties["candidate_grant_keys"])
 			candidates["type"] = "array"
@@ -239,7 +239,8 @@ func portSchema(typ reflect.Type) map[string]any {
 		case reflect.TypeFor[wireBatchResult]():
 			schemaObject(properties["events"])["type"] = "array"
 		case reflect.TypeFor[requiredIssuanceRecord]():
-			schema["required"] = []string{"Schema", "ID", "State", "CredentialIssuer", "Policy", "Types", "BoundKeys", "NotBefore", "CredentialIdentifier", "Issued"}
+			schemaObject(properties["version"])["const"] = issuance.RecordSchema
+			schema["required"] = []string{"version", "ID", "State", "CredentialIssuer", "Policy", "Types", "BoundKeys", "NotBefore", "CredentialIdentifier", "Issued"}
 			schemaObject(schemaObject(properties["BoundKeys"])["items"])["required"] = []string{"id", "public", "algorithm"}
 		case reflect.TypeFor[RepositoryRequest]():
 			schema["required"] = []string{"input", "repository_version"}

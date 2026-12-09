@@ -412,7 +412,7 @@ func TestSuccessorSerializesPausedWriters(t *testing.T) {
 	})
 }
 
-// The successor image keeps schema 1's other facts: its namespace survives
+// The successor image keeps schema 1.0.0's other facts: its namespace survives
 // reopening, distinct images get distinct namespaces, and a valid repair
 // receipt stays readable beside admission rows.
 func TestSuccessorKeepsNamespaceAndReceipts(t *testing.T) {
@@ -458,9 +458,9 @@ func TestSuccessorKeepsNamespaceAndReceipts(t *testing.T) {
 
 func strings32(c byte) string { return string(bytes.Repeat([]byte{c}, 32)) }
 
-// Neither route crosses into the other's format: ordinary Open, schema 1
+// Neither route crosses into the other's format: ordinary Open, schema 1.0.0
 // methods and incident diagnosis refuse a successor image, and the successor
-// route refuses schema 1, legacy, empty and missing files, all unchanged.
+// route refuses schema 1.0.0, legacy, empty and missing files, all unchanged.
 func TestFormatsRefuseEachOtherUnchanged(t *testing.T) {
 	ctx := t.Context()
 	r, path := createImage(t)
@@ -468,10 +468,10 @@ func TestFormatsRefuseEachOtherUnchanged(t *testing.T) {
 	// An ordinary handle refuses the candidate image even when it already holds the file.
 	ordinary := &Repository{db: r.db}
 	if _, err := ordinary.List(ctx); !errors.Is(err, credential.ErrSchema) {
-		t.Fatalf("a schema 1 read on a successor image = %v", err)
+		t.Fatalf("a schema 1.0.0 read on a successor image = %v", err)
 	}
 	if _, err := ordinary.Add(ctx, []credential.Record{rec("one", "d1", "")}, storage.GrantWrite{}, ""); !errors.Is(err, credential.ErrSchema) {
-		t.Fatalf("a schema 1 write on a successor image = %v", err)
+		t.Fatalf("a schema 1.0.0 write on a successor image = %v", err)
 	}
 	if err := r.db.View(func(tx *bbolt.Tx) error { _, err := boltimage.Diagnose(tx); return err }); !errors.Is(err, credential.ErrSchema) {
 		t.Fatalf("diagnosis of a successor image = %v", err)
@@ -875,7 +875,7 @@ func (sc targetScript) end() storage.IssuanceEndRequest {
 }
 
 // endDecision writes an End through the admission Update, as the existing
-// End path decides it; the schema 1 method refuses a successor image.
+// End path decides it; the schema 1.0.0 method refuses a successor image.
 func endDecision(request storage.IssuanceEndRequest) func(repository.AdmissionState, repository.State, repository.Txn) (repository.AdmittedChange, error) {
 	return func(_ repository.AdmissionState, s repository.State, _ repository.Txn) (repository.AdmittedChange, error) {
 		change, _, err := repository.PutIssuanceEnd(s, request)
@@ -995,7 +995,7 @@ func TestSuccessorTargetsSurviveReopen(t *testing.T) {
 	}
 	r = reopen(t, mustOpenSuccessor(t, path), path)
 	if _, err := (&Repository{db: r.db}).List(ctx); !errors.Is(err, credential.ErrSchema) {
-		t.Fatalf("a schema 1 read of an image with targets = %v", err)
+		t.Fatalf("a schema 1.0.0 read of an image with targets = %v", err)
 	}
 }
 

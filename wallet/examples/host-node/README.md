@@ -20,7 +20,7 @@ mise run examples
 
 - **Port calls** — The host counts Repository, HTTP, and key calls. The test server counts metadata requests and verified responses independently.
   - The Go module runs `repotest` and `keytest`, including `keytest.TestAllocator`, through the actual JavaScript ports over LF-delimited UTF-8 JSON on stdio.
-  - The Repository implements wire revision 1, including key allocations. The key store answers key store revision 1 and records an allocation only once its keys are published.
+  - The Repository implements wire revision 1.0.0, including key allocations. The key store answers key store revision 1.0.0 and records an allocation only once its keys are published.
   - Use `BigInt` for 64-bit version comparisons and `JSON.rawJSON` for large integer tokens. Pass returned handles through unchanged.
 - **Call ordering** — The Wallet adapter queues application calls FIFO, including calls made with `Promise.all`.
   - Use `abi/wasmapi/jspi/transport.mjs` for allocation and callback-scoped reentry. Direct overlap is refused before guest entry.
@@ -62,7 +62,7 @@ runner and hosted CI remain unverified until actual runs are recorded.
 ## Reference Repository fixture
 
 From `wallet/`, build the tagged reactor and the native reference process.
-The tests select Repository revision `900` when exercising admissions.
+The tests select Repository revision `2.0.0-admission.1` when exercising admissions.
 [`candidate.mjs`](candidate.mjs) forwards every Repository call unchanged to
 the open reference in that process. A refusal does not fall back to the sample
 Repository.
@@ -90,5 +90,5 @@ For writer authority and offline cutover, see the
 
 ## Host contract
 
-- Follow the [ABI integration guide](../../../docs/en/wallet-abi.md) for Repository wire revision 1, key store revision 1, terminal decisions, and checkpoint recovery.
+- Follow the [ABI integration guide](../../../docs/en/wallet-abi.md) for Repository wire revision 1.0.0, key store revision 1.0.0, terminal decisions, and checkpoint recovery.
 - The example keeps records and keys in memory. Use the [bbolt operator guide](../../storage/bolt/README.md) for maintenance of a separate durable deployment.

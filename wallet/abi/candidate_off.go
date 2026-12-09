@@ -9,16 +9,16 @@ import (
 	"github.com/trustknots/vcknots/wallet/credential"
 )
 
-// fixtureCandidate is zero: an ordinary build opens only RepositoryWireVersion
+// fixtureCandidate is empty: an ordinary build opens only RepositoryWireVersion
 // and has no candidate operation.
-const fixtureCandidate = 0
+const fixtureCandidate = ""
 
 // candidateOpEntries is empty: an ordinary build compiles no candidate
 // operation.
 var candidateOpEntries = map[string]opEntry{}
 
-func candidateRepository(HostFunc, int) (wallet.Repository, error) {
-	return nil, fmt.Errorf("%w: repository_version %d required", credential.ErrSchema, RepositoryWireVersion)
+func candidateRepository(HostFunc, string) (wallet.Repository, error) {
+	return nil, fmt.Errorf("%w: repository_version %s required", credential.ErrSchema, RepositoryWireVersion)
 }
 
 func (*OpTable) candidateEntry(string) (opEntry, bool) { return opEntry{}, false }

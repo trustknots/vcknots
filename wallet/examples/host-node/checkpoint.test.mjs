@@ -22,7 +22,7 @@ test('protected issuance uses exact creation and checkpoint bytes through WASM',
 }, async t => {
   const referenceProcess = startReference(binary);
   t.after(() => referenceProcess.close());
-  const start = Math.floor(Date.now() / 1000) * 1000, lifetime = 3600_000, version = 900;
+  const start = Math.floor(Date.now() / 1000) * 1000, lifetime = 3600_000, version = "2.0.0-admission.1";
   const config = { repository_version: version, writer_generation: 0, clock: { kind: 'fixture', now: iso(start) }, store: { kind: 'memory' } };
   const reference = await openReference(referenceProcess, config);
   const namespaceOf = async ref => (await repository(referenceProcess, ref, version, 'repository.admission_namespace')).namespace;
@@ -86,12 +86,13 @@ test('protected issuance uses exact creation and checkpoint bytes through WASM',
   const old = checkpoint.slice(), oldCreation = creation.slice();
   const baseline = { ...calls }, abiBaseline = abi.length;
   const envelope = json(checkpoint);
+  assert.equal(envelope.version, '1.0.0');
   const checkpointContext = [context.walletID, namespace, admission.ref.id, protection.id];
-  const aad = utf8(['vcknots/oid4vci/admitted-checkpoint/v1', ...checkpointContext].join('\0'));
+  const aad = utf8(['vcknots/oid4vci/admitted-checkpoint/v1.0.0', ...checkpointContext].join('\0'));
   const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: decode(envelope.nonce), additionalData: aad }, protection.key, decode(envelope.ciphertext));
   assert.deepEqual(json(plain), { wallet_id: context.walletID, namespace, admission_id: admission.ref.id, payload: raw });
   const draftNonce = crypto.getRandomValues(new Uint8Array(12));
-  const draftData = utf8(['vcknots/oid4vci/checkpoint/v2', ...checkpointContext].join('\0'));
+  const draftData = utf8(['vcknots/oid4vci/admitted-checkpoint/v1', ...checkpointContext].join('\0'));
   const draftCiphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: draftNonce, additionalData: draftData }, protection.key, plain);
   const draftCheckpoint = tamper(checkpoint, e => {
     e.nonce = encode(draftNonce);
@@ -111,7 +112,7 @@ test('protected issuance uses exact creation and checkpoint bytes through WASM',
   await assert.rejects(makeDriver({ admission: { ...admission, ref: { namespace, id: 'a/99' } } }).restore(checkpoint), code('malformed'));
   await assert.rejects(makeDriver({ protection: null }).restore(checkpoint), code('unavailable'));
   const creationEnvelope = json(creation);
-  const creationAAD = utf8(['vcknots/oid4vci/creation/v1', context.walletID, namespace, trace[0][0].retry_id, protection.id].join('\0'));
+  const creationAAD = utf8(['vcknots/oid4vci/creation/v1.0.0', context.walletID, namespace, trace[0][0].retry_id, protection.id].join('\0'));
   const creationBytes = await crypto.subtle.decrypt({
     name: 'AES-GCM', iv: decode(creationEnvelope.nonce), additionalData: creationAAD,
   }, protection.key, decode(creationEnvelope.ciphertext));

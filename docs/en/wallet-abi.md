@@ -14,7 +14,7 @@ A C or Wasm host supplies storage, keys and transport, then calls Wallet operati
 1. Register the `repository` and `keys` ports.
    - For WASI, also register `http`. The C binding uses its default HTTP transport when `http` is omitted.
 2. Set each entry in `open.input.ports` to its registration name. Omitted optional ports use the preset adapters.
-3. Call `open` on handle zero with `repository_version: 1`. Each binding opens one Wallet at a time.
+3. Call `open` on handle zero with `repository_version: "1.0.0"`. Each binding opens one Wallet at a time.
 
 The ABI applies the HAIP preset's proof and response rules.
 
@@ -54,9 +54,9 @@ Use [repotest](https://github.com/trustknots/vcknots/tree/main/wallet/storage/re
 
 ## 5. Check the callback contracts
 
-### Repository wire revision 1
+### Repository wire revision 1.0.0 {#repository-wire-revision-1}
 
-Each Repository request includes `repository_version: 1`. Open probes `repository.capabilities` with the caller's context before creating a handle or invoking effectful ports. The reply must be `{"contract":"vcknots.wallet.repository","repository_version":1}`. This revision is independent of record schemas, storage formats and transport layouts. Go hosts can use `abi.RepositoryWireContract`, `abi.RepositoryWireVersion`, `RepositoryRequest` and `ValidateRepositoryRequest`.
+Each Repository request includes `repository_version: "1.0.0"`. Open probes `repository.capabilities` with the caller's context before creating a handle or invoking effectful ports. The reply must be `{"contract":"vcknots.wallet.repository","repository_version":"1.0.0"}`. This revision is independent of record schemas, storage formats and transport layouts. Go hosts can use `abi.RepositoryWireContract`, `abi.RepositoryWireVersion`, `RepositoryRequest` and `ValidateRepositoryRequest`.
 
 - **Begin and record**
   - `begin_key_allocation` stores `{id, owner, spec}` once. An identical retry returns the stored allocation. A different owner or spec returns `conflict`.
@@ -83,13 +83,13 @@ Each Repository request includes `repository_version: 1`. Open probes `repositor
 
 Add requires explicit `records`, `grant` and `issuance_id`. An empty issuance ID identifies an independent import. Grant writes require all members, including zero or null values. A batch carries its flow in `grant_key_flow`. A terminal write can carry the candidate flow in `candidate_key_flow`. Grant updates compare the captured version and full `expect_datasets` membership atomically and preserve key identity. A number next to a storage error does not acknowledge a grant write. `PutIssuanceEnd` returns `{end, transition}` for a trusted decision or transition refusal. Other errors carry no decision.
 
-Record schema 1 requires explicit nullable `holder_public`. DID-bound records retain the admitted public JWK, including normalized unknown members and exact JSON numbers. Put cannot replace it. Align DID `candidate_ids` with resolver keys. Verification callbacks receive `now` and `clock_skew_ns`; presentation callbacks receive `now`. Return proof candidate indexes so the Wallet can derive issuer evidence from the resolver results. Formats verify the holder's actual signature before returning a bound presentation.
+A Credential record carries `schema_version: "1.0.0"` and an explicit nullable `holder_public`. Its numeric `version` tracks updates. DID-bound records retain the admitted public JWK, including normalized unknown members and exact JSON numbers. Put cannot replace it. Align DID `candidate_ids` with resolver keys. Verification callbacks receive `now` and `clock_skew_ns`; presentation callbacks receive `now`. Return proof candidate indexes so the Wallet can derive issuer evidence from the resolver results. Formats verify the holder's actual signature before returning a bound presentation.
 
 For writes that return an empty object, return [`{}`](https://github.com/trustknots/vcknots/blob/main/wallet/abi/schema/empty.json). A `null` result returns `schema` and does not confirm the write.
 
-### Key store revision 1
+### Key store revision 1.0.0 {#key-store-revision-1}
 
-Answer `key_store.capabilities` with `{"key_store_version":1}` at open and before allocation. A different reply returns `config` without allocating.
+Answer `key_store.capabilities` with `{"key_store_version":"1.0.0"}` at open and before allocation. A different reply returns `config` without allocating.
 
 - **Allocate.** Create the full batch once per ID. Return the original batch when the spec matches. Refuse a different spec and leave the original batch intact. A refused initial allocation creates no keys. A partial batch or repeated key returns `schema`. After a lost reply the Wallet retries the same ID and spec before using or deleting its keys.
 - **Release.** `key_store.release` deletes only the keys created for the aborted allocation. Reject later allocation attempts for that ID. The Wallet retries releases with the same ID after losing a reply or acknowledgement.

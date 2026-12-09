@@ -30,7 +30,7 @@ type hostRepository interface {
 // transaction with the state it reads. The ordinary calls go to the answerer
 // ordinary builds for the same repository, so one store owns every
 // repository.* transaction. Every Repository request must name version.
-func candidateHost(version int, repo hostRepository, ordinary func(storage.Repository) ordinaryOutput) (HostFunc, error) {
+func candidateHost(version string, repo hostRepository, ordinary func(storage.Repository) ordinaryOutput) (HostFunc, error) {
 	w, err := newAdmissionWire(version)
 	if err != nil {
 		return nil, err
@@ -67,12 +67,12 @@ func candidateHost(version int, repo hostRepository, ordinary func(storage.Repos
 
 // validateCandidateRequest applies the ordinary input rules at the candidate
 // revision, and the candidate rules to the candidate calls.
-func validateCandidateRequest(version int, method string, data []byte, request RepositoryRequest) error {
+func validateCandidateRequest(version string, method string, data []byte, request RepositoryRequest) error {
 	if candidateMethods[method] {
 		return validateAdmissionRequest(version, method, data)
 	}
 	if request.RepositoryVersion != version {
-		return fmt.Errorf("%w: repository_version %d required", credential.ErrSchema, version)
+		return fmt.Errorf("%w: repository_version %s required", credential.ErrSchema, version)
 	}
 	if method == refreshMembersMethod {
 		return nil // The candidate handler validates its Dataset input.

@@ -124,7 +124,7 @@ class DecisionTest(unittest.TestCase):
 
 class OrdinaryHostTest(unittest.TestCase):
     def test_shipped_repository_advertises_its_own_revision_and_refuses_candidate_calls(self):
-        self.assertGreater(VERSION, REPOSITORY_WIRE_VERSION, "the fixture revision follows the ordinary revision")
+        self.assertNotEqual(VERSION, REPOSITORY_WIRE_VERSION, "the candidate format is distinct from the ordinary format")
         repository = Repository()
         self.assertEqual(repository.output("capabilities", {"repository_version": REPOSITORY_WIRE_VERSION, "input": {}}), {
             "contract": REPOSITORY_WIRE_CONTRACT, "repository_version": REPOSITORY_WIRE_VERSION,

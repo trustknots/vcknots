@@ -136,10 +136,10 @@ function lifetimeValue(policy) {
   if (typeof lifetime !== 'bigint' || lifetime < 0n || lifetime > MAX_LIFETIME) refuse('malformed', 'Admission lifetime outside [0, 365 days]');
   return lifetime || DEFAULT_LIFETIME;
 }
-const recordFields = ['schema', 'version', 'added_version', 'raw', 'format', 'verification', 'status', 'dataset', 'bound_key', 'holder_public', 'issuance', 'last_presentation_prepared_at', 'policy_digest'];
+const recordFields = ['schema_version', 'version', 'added_version', 'raw', 'format', 'verification', 'status', 'dataset', 'bound_key', 'holder_public', 'issuance', 'last_presentation_prepared_at', 'policy_digest'];
 function recordValue(record) {
   required(record, recordFields, ['status', 'holder_public']);
-  if (record.schema !== 1n) refuse('internal', 'Invalid record schema');
+  if (record.schema_version !== '1.0.0') refuse('internal', 'Invalid record schema');
   uint(record.version); uint(record.added_version); bytesValue(record.raw);
   for (const field of ['format', 'dataset', 'bound_key', 'policy_digest', 'last_presentation_prepared_at']) if (typeof record[field] !== 'string') refuse('malformed', 'Invalid record field');
   if (record.holder_public !== null && (!record.bound_key || typeof record.holder_public !== 'object' || typeof record.holder_public.kty !== 'string')) refuse('malformed', 'Holder public requires BoundKey and a JWK');
@@ -209,7 +209,7 @@ export function createAdmissionHost(initial, version, clock) {
   let state = structuredClone(initial);
   async function output(method, text, signal) {
     const request = parseRequest(text);
-    if (!request || typeof request !== 'object' || request.repository_version !== BigInt(version)) refuse('schema', `repository_version ${version} required`);
+    if (!request || typeof request !== 'object' || request.repository_version !== version) refuse('schema', `repository_version ${version} required`);
     required(request, ['repository_version', 'input', ...(Object.hasOwn(request, 'deadline_ms') ? ['deadline_ms'] : [])]);
     if (!Object.hasOwn(METHODS, method)) refuse('unsupported');
     const prepared = await validateInput(method, request.input);

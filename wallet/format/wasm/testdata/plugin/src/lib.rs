@@ -16,8 +16,9 @@ struct Credential {
 }
 
 #[no_mangle]
-pub extern "C" fn abi_version() -> u32 {
-    1
+pub extern "C" fn abi_version() -> u64 {
+    let version = b"1.0.0";
+    ((version.as_ptr() as u64) << 32) | (version.len() as u64)
 }
 
 #[no_mangle]

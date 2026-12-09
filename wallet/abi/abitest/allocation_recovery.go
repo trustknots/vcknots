@@ -112,7 +112,7 @@ func (h *recoveryHost) journalOutput(ctx context.Context, method string, data []
 	switch method {
 	case "key_store.capabilities":
 		return struct {
-			KeyStoreVersion int `json:"key_store_version"`
+			KeyStoreVersion string `json:"key_store_version"`
 		}{abi.KeyStoreWireVersion}, nil
 	case "key_store.algorithms":
 		return h.keys.Algorithms(ctx)

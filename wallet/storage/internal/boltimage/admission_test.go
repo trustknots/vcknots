@@ -72,7 +72,7 @@ func TestRepositoryFormatsStayDistinct(t *testing.T) {
 	if got := SchemaBuckets(SuccessorSchema); !slices.Equal(got, append(slices.Clone(base), AdmissionBuckets...)) {
 		t.Fatalf("admission candidate buckets = %v", got)
 	}
-	if SchemaVersion != "1" {
+	if SchemaVersion != "1.0.0" {
 		t.Fatalf("ordinary Open selects schema %s", SchemaVersion)
 	}
 	formats := []string{SchemaVersion, SuccessorSchema, IndexedSchema}
@@ -96,7 +96,7 @@ func TestAdmissionStateOnlyInSuccessor(t *testing.T) {
 		},
 	} {
 		if err := validate(image(t, SchemaVersion, extra), SchemaVersion); !errors.Is(err, credential.ErrSchema) {
-			t.Fatalf("schema 1 with %s = %v", name, err)
+			t.Fatalf("schema 1.0.0 with %s = %v", name, err)
 		}
 	}
 	missing := image(t, SuccessorSchema, func(tx *bbolt.Tx) error {

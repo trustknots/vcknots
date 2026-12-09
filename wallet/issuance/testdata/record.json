@@ -1,5 +1,5 @@
 {
-  "Schema": 1,
+  "version": "1.0.0",
   "ID": "issuance-1",
   "State": "deferred",
   "CredentialIssuer": "https://issuer.example",

@@ -1058,8 +1058,8 @@ func FuzzPrivateKeyJWTCheckpoint(f *testing.F) {
 	c.options.Now = func() time.Time { panic("Restore called Now") }
 	c.options.HTTPClient.Transport = roundTripFunc(func(*http.Request) (*http.Response, error) { panic("Restore called HTTP") })
 	f.Add(raw)
-	f.Add([]byte(`{"Version":5,"Registration":null}`))
-	f.Add([]byte(`{"Version":99}`))
+	f.Add([]byte(`{"version":5,"Registration":null}`))
+	f.Add([]byte(`{"version":99}`))
 	f.Fuzz(func(t *testing.T, raw []byte) {
 		flow, err := c.Restore(raw)
 		if err != nil {
@@ -1106,7 +1106,7 @@ func TestPrivateKeyJWTRefreshSchema(t *testing.T) {
 		t.Fatal(err)
 	}
 	dataset := f.issuance.Dataset("dataset")
-	for _, name := range []string{"Version", "RequestContext", "Targets", "Token", "AuthorizationServer", "Registration", "Client", "missing client ID", "wrong client method", "unknown", "future", "duplicate", "server mismatch"} {
+	for _, name := range []string{"version", "RequestContext", "Targets", "Token", "AuthorizationServer", "Registration", "Client", "missing client ID", "wrong client method", "unknown", "future", "duplicate", "server mismatch"} {
 		t.Run(name, func(t *testing.T) {
 			stored, ok, err := p.repo.LookupGrant(t.Context(), dataset)
 			if err != nil || !ok {
@@ -1120,7 +1120,7 @@ func TestPrivateKeyJWTRefreshSchema(t *testing.T) {
 			case "unknown":
 				doc["unknown"] = true
 			case "future":
-				doc["Version"] = 99
+				doc["version"] = "2.0.0"
 			case "server mismatch":
 				doc["AuthorizationServer"] = "https://other.example"
 			case "missing client ID":
@@ -1136,7 +1136,7 @@ func TestPrivateKeyJWTRefreshSchema(t *testing.T) {
 				t.Fatal(err)
 			}
 			if name == "duplicate" {
-				changed = append([]byte(`{"Version":2,`), changed[1:]...)
+				changed = append([]byte(`{"version":2,`), changed[1:]...)
 			}
 			if _, err := p.repo.PutGrant(t.Context(), wallet.GrantUpdate{ID: stored.ID, Expect: stored.Version, ExpectDatasets: stored.Datasets, Value: changed}); err != nil {
 				t.Fatal(err)

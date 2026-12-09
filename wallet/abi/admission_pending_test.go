@@ -18,7 +18,7 @@ import (
 func pendingOverWire(t *testing.T, answer func() ([]byte, error)) (*admissionRepository, *int) {
 	t.Helper()
 	repo := mem.New()
-	host, err := candidateHost(candidateRevision900, repo, func(r storage.Repository) ordinaryOutput { return ordinaryFor(t, r) })
+	host, err := candidateHost(admissionFixtureVersion, repo, func(r storage.Repository) ordinaryOutput { return ordinaryFor(t, r) })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +31,7 @@ func pendingOverWire(t *testing.T, answer func() ([]byte, error)) (*admissionRep
 			}
 		}
 		return host(ctx, method, data)
-	}, candidateRevision900)
+	}, admissionFixtureVersion)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,24 +93,24 @@ func TestOrdinaryRepositoryHasNoPendingEnds(t *testing.T) {
 // A candidate request carries exactly the empty input.
 func TestPendingEndsRequestIsStrict(t *testing.T) {
 	for input, ok := range map[string]bool{`{}`: true, `{"extra":1}`: false, `[]`: false, `""`: false, `null`: false} {
-		data, err := Marshal(RepositoryRequest{RepositoryVersion: candidateRevision900, Request: Request{Input: []byte(input)}})
+		data, err := Marshal(RepositoryRequest{RepositoryVersion: admissionFixtureVersion, Request: Request{Input: []byte(input)}})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := validateAdmissionRequest(candidateRevision900, pendingEndsMethod, data); (err == nil) != ok {
+		if err := validateAdmissionRequest(admissionFixtureVersion, pendingEndsMethod, data); (err == nil) != ok {
 			t.Fatalf("input %s: %v; want accepted %t", input, err, ok)
 		}
 	}
-	absent := []byte(`{"repository_version":900}`)
-	if err := validateAdmissionRequest(candidateRevision900, pendingEndsMethod, absent); !errors.Is(err, credential.ErrMalformed) {
+	absent := []byte(`{"repository_version":"2.0.0-admission.1"}`)
+	if err := validateAdmissionRequest(admissionFixtureVersion, pendingEndsMethod, absent); !errors.Is(err, credential.ErrMalformed) {
 		t.Fatalf("request without input: %v; want ErrMalformed", err)
 	}
 	// The candidate host refuses a null input before its Repository answers.
-	host, err := candidateHost(candidateRevision900, mem.New(), func(r storage.Repository) ordinaryOutput { return ordinaryFor(t, r) })
+	host, err := candidateHost(admissionFixtureVersion, mem.New(), func(r storage.Repository) ordinaryOutput { return ordinaryFor(t, r) })
 	if err != nil {
 		t.Fatal(err)
 	}
-	reply, err := host(t.Context(), pendingEndsMethod, []byte(`{"repository_version":900,"input":null}`))
+	reply, err := host(t.Context(), pendingEndsMethod, []byte(`{"repository_version":"2.0.0-admission.1","input":null}`))
 	var response Response
 	if err != nil || Unmarshal(reply, &response) != nil || response.Error == nil || len(response.Output) != 0 {
 		t.Fatalf("host reply to a null input = %s, %v; want a refusal with no output", reply, err)

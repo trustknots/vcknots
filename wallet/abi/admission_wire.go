@@ -27,19 +27,24 @@ const (
 )
 
 // admissionWire encodes Repository calls for admission fixtures at their wire revision.
-type admissionWire struct{ version int }
+type admissionWire struct{ version string }
 
-func newAdmissionWire(version int) (admissionWire, error) {
+func newAdmissionWire(version string) (admissionWire, error) {
 	if err := candidateRevision(version); err != nil {
 		return admissionWire{}, err
 	}
 	return admissionWire{version: version}, nil
 }
 
-// candidateRevision refuses the ordinary revision and every earlier one.
-func candidateRevision(version int) error {
-	if version <= RepositoryWireVersion {
-		return fmt.Errorf("abi: candidate admission revision %d must follow revision %d", version, RepositoryWireVersion)
+const (
+	admissionCandidateWireVersion = "2.0.0-admission.1"
+	indexedCandidateWireVersion   = "2.0.0-indexed.1"
+)
+
+// candidateRevision permits only explicitly defined candidate wire formats.
+func candidateRevision(version string) error {
+	if version != admissionCandidateWireVersion && version != indexedCandidateWireVersion {
+		return fmt.Errorf("abi: unsupported candidate admission revision %q", version)
 	}
 	return nil
 }
@@ -180,7 +185,7 @@ func (w admissionWire) call(ctx context.Context, host HostFunc, method string, i
 
 // validateAdmissionRequest is the host-side check of one candidate request, as
 // ValidateRepositoryRequest is for the ordinary revision.
-func validateAdmissionRequest(version int, method string, data []byte) error {
+func validateAdmissionRequest(version string, method string, data []byte) error {
 	if err := candidateRevision(version); err != nil {
 		return err
 	}
@@ -189,7 +194,7 @@ func validateAdmissionRequest(version int, method string, data []byte) error {
 		return fmt.Errorf("%w: repository request: %w", credential.ErrMalformed, err)
 	}
 	if request.RepositoryVersion != version {
-		return fmt.Errorf("%w: repository_version %d required", credential.ErrSchema, version)
+		return fmt.Errorf("%w: repository_version %s required", credential.ErrSchema, version)
 	}
 	var target any
 	switch method {

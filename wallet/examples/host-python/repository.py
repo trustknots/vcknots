@@ -10,7 +10,7 @@ from threading import Lock
 from datetime import datetime, timezone
 from cryptography.hazmat.primitives.asymmetric import ec, ed25519, rsa
 
-REPOSITORY_WIRE_VERSION = 1
+REPOSITORY_WIRE_VERSION = "1.0.0"
 REPOSITORY_WIRE_CONTRACT = "vcknots.wallet.repository"
 GRANT_KEY_FIELDS = ("key_id", "client_instance_key_id")
 OBSERVATIONS = {
@@ -130,7 +130,7 @@ class Repository:
         return lambda method, request, cancelled=lambda: False: self._writer_output(captured, method, request, cancelled)
 
     def _writer_output(self, captured, method, request, cancelled):
-        if type(request.get("repository_version")) is not int or request["repository_version"] != REPOSITORY_WIRE_VERSION:
+        if type(request.get("repository_version")) is not str or request["repository_version"] != REPOSITORY_WIRE_VERSION:
             raise PortError("schema", f"repository_version {REPOSITORY_WIRE_VERSION} required")
         required(request, ["repository_version", "input"] + (["deadline_ms"] if "deadline_ms" in request else []))
         input = request["input"]
@@ -628,12 +628,12 @@ def bytes_value(value):
 
 
 def validate_record(record):
-    required(record, ["schema", "version", "added_version", "raw", "format", "verification", "status", "dataset", "bound_key", "holder_public", "issuance", "last_presentation_prepared_at", "policy_digest"], ["raw", "status", "holder_public"])
+    required(record, ["schema_version", "version", "added_version", "raw", "format", "verification", "status", "dataset", "bound_key", "holder_public", "issuance", "last_presentation_prepared_at", "policy_digest"], ["raw", "status", "holder_public"])
     if record["holder_public"] is not None:
         if not record["bound_key"]:
             raise PortError("malformed", "holder public requires BoundKey")
         public_key(record["holder_public"])
-    if type(record["schema"]) is not int or record["schema"] != 1:
+    if record["schema_version"] != "1.0.0":
         raise PortError("internal", "invalid record schema")
     uint(record["version"])
     uint(record["added_version"])
@@ -717,9 +717,9 @@ def validate_end_request(input):
         canonical(keys)
         if keys and (input["mode"] != "reconcile" or record.get("Refresh") or len(keys) > 2):
             raise PortError("issuance_malformed", "unexpected candidate grant keys")
-    fields = ["Schema", "ID", "State", "CredentialIssuer", "Policy", "Types", "BoundKeys", "NotBefore", "CredentialIdentifier", "Issued"]
+    fields = ["version", "ID", "State", "CredentialIssuer", "Policy", "Types", "BoundKeys", "NotBefore", "CredentialIdentifier", "Issued"]
     required(record, fields + (["Refresh"] if "Refresh" in record else []), ["Types", "BoundKeys", "Issued", "Refresh"])
-    if record["Schema"] != 1:
+    if record["version"] != "1.0.0":
         raise PortError("schema", "invalid issuance schema")
     id_value(record["ID"])
     if "\0" in record["ID"] or not isinstance(record["CredentialIssuer"], str) or not record["CredentialIssuer"] or "\0" in record["CredentialIssuer"] or not isinstance(record["CredentialIdentifier"], str) or record["State"] not in ["started", "deferred", "completed", "failed"]:

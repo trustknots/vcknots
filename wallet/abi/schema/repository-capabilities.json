@@ -3,7 +3,7 @@
 	"additionalProperties": false,
 	"properties": {
 		"contract": { "const": "vcknots.wallet.repository", "type": "string" },
-		"repository_version": { "const": 1, "type": "integer" }
+		"repository_version": { "const": "1.0.0", "type": "string" }
 	},
 	"required": ["contract", "repository_version"],
 	"title": "repository-capabilities",

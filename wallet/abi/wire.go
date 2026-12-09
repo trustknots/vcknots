@@ -63,7 +63,7 @@ func unmarshalAs[T, W any](convert func(W) T) *json.Unmarshalers {
 }
 
 func (h HostFunc) invoke(ctx context.Context, method string, input, output any) error {
-	version := 0
+	version := ""
 	if strings.HasPrefix(method, "repository.") {
 		version = RepositoryWireVersion
 	}
@@ -83,10 +83,10 @@ func stopped(ctx context.Context, method string) error {
 	return nil
 }
 
-// call sends one port request and checks its response. A nonzero
+// call sends one port request and checks its response. A nonempty
 // repositoryVersion wraps the request as a [RepositoryRequest] at that
 // revision. decode reads a successful output; refusal maps a port error.
-func (h HostFunc) call(ctx context.Context, method string, repositoryVersion int, input any, decode func([]byte) error, refusal func(*Error) error) error {
+func (h HostFunc) call(ctx context.Context, method string, repositoryVersion string, input any, decode func([]byte) error, refusal func(*Error) error) error {
 	if err := stopped(ctx, method); err != nil {
 		return err
 	}
@@ -101,7 +101,7 @@ func (h HostFunc) call(ctx context.Context, method string, repositoryVersion int
 	if deadline, ok := ctx.Deadline(); ok {
 		request.DeadlineMS = deadline.UnixMilli()
 	}
-	if repositoryVersion != 0 {
+	if repositoryVersion != "" {
 		data, err = Marshal(RepositoryRequest{Request: request, RepositoryVersion: repositoryVersion})
 	} else {
 		data, err = Marshal(request)
@@ -211,7 +211,7 @@ type (
 // ValidateRepositoryRequest validates the semantic version and required method input before host dispatch.
 func ValidateRepositoryRequest(method string, request RepositoryRequest) error {
 	if request.RepositoryVersion != RepositoryWireVersion {
-		return fmt.Errorf("%w: repository_version %d required", credential.ErrSchema, RepositoryWireVersion)
+		return fmt.Errorf("%w: repository_version %s required", credential.ErrSchema, RepositoryWireVersion)
 	}
 	var target any
 	var fields []string
@@ -333,7 +333,7 @@ func unmarshalIssuanceRecord(in *jsontext.Decoder, v *issuance.Record) error {
 	if err := json.UnmarshalDecode(in, &raw); err != nil {
 		return err
 	}
-	members, err := requiredMembers(raw, "Schema", "ID", "State", "CredentialIssuer", "Policy", "Types?", "BoundKeys?", "NotBefore", "CredentialIdentifier", "Issued?")
+	members, err := requiredMembers(raw, "version", "ID", "State", "CredentialIssuer", "Policy", "Types?", "BoundKeys?", "NotBefore", "CredentialIdentifier", "Issued?")
 	if err != nil {
 		return err
 	}
@@ -371,6 +371,9 @@ func unmarshalIssuanceRecord(in *jsontext.Decoder, v *issuance.Record) error {
 	if err := json.Unmarshal(raw, &record, in.Options()); err != nil {
 		return err
 	}
+	if record.Schema != issuance.RecordSchema {
+		return fmt.Errorf("%w: issuance record version %q, want %q", credential.ErrSchema, record.Schema, issuance.RecordSchema)
+	}
 	*v = recordFromWire(record)
 	return nil
 }
@@ -379,7 +382,7 @@ func unmarshalIssuanceRecord(in *jsontext.Decoder, v *issuance.Record) error {
 // atomic holder-key retirement, issuance reconciliation with candidate grant keys,
 // key allocation intents adopted by the writes that attach their keys, and the
 // atomic retirement of a key no allocation records.
-const RepositoryWireVersion = 1
+const RepositoryWireVersion = "1.0.0"
 
 // RepositoryWireContract names the contract a host returns in repository.capabilities.
 const RepositoryWireContract = "vcknots.wallet.repository"
@@ -387,7 +390,7 @@ const RepositoryWireContract = "vcknots.wallet.repository"
 // RepositoryRequest carries the mandatory wire revision for Repository callbacks.
 type RepositoryRequest struct {
 	Request
-	RepositoryVersion int `json:"repository_version"`
+	RepositoryVersion string `json:"repository_version"`
 }
 
 func normalizeWireRecord(record credential.Record) (credential.Record, error) {
@@ -412,7 +415,7 @@ func unmarshalRecord(in *jsontext.Decoder, record *credential.Record) error {
 	if err := json.UnmarshalDecode(in, &raw); err != nil {
 		return err
 	}
-	if _, err := requiredMembers(raw, "schema", "version", "added_version", "raw?", "format", "verification", "status?", "dataset", "bound_key", "holder_public?", "issuance", "last_presentation_prepared_at", "policy_digest"); err != nil {
+	if _, err := requiredMembers(raw, "schema_version", "version", "added_version", "raw?", "format", "verification", "status?", "dataset", "bound_key", "holder_public?", "issuance", "last_presentation_prepared_at", "policy_digest"); err != nil {
 		return err
 	}
 	var wire wireRecord
@@ -420,7 +423,7 @@ func unmarshalRecord(in *jsontext.Decoder, record *credential.Record) error {
 		return err
 	}
 	if wire.Schema != credential.RecordSchema {
-		return fmt.Errorf("%w: record schema %d, want %d", credential.ErrSchema, wire.Schema, credential.RecordSchema)
+		return fmt.Errorf("%w: record schema %q, want %q", credential.ErrSchema, wire.Schema, credential.RecordSchema)
 	}
 	normalized, err := normalizeWireRecord(credential.Record(wire))
 	if err != nil {

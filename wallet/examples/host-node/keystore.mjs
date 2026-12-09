@@ -10,7 +10,7 @@ import { cloneJSON } from './json.mjs';
 import { encode, decode } from './bytes.mjs';
 import { refuse } from './errors.mjs';
 
-export const KEY_STORE_WIRE_VERSION = 1;
+export const KEY_STORE_WIRE_VERSION = "1.0.0";
 const ALGORITHM = { name: 'ECDSA', namedCurve: 'P-256' };
 
 export function openKeyStore(path, { create = false } = {}) {

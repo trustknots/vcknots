@@ -41,7 +41,7 @@ revision 1. `repository.retire_credential` atomically queues
 a holder key after its last record and grant references disappear. Pending keys
 cannot be rebound until the host acknowledges deletion. Key allocations are
 adopted in the `add` that attaches their keys and aborted in `put_issuance_end`.
-The key store answers key store revision 1: it allocates each batch once per ID,
+The key store answers key store revision 1.0.0: it allocates each batch once per ID,
 releases a whole batch, retires one adopted key, and refuses to delete an
 allocated key directly.
 It keeps data only in memory. Verify it with the wallet's public contract kit:
@@ -70,8 +70,8 @@ After the Python setup above, run these commands from `wallet/` with Go 1.27.4
 as pinned in `wallet/mise.toml`. The tagged
 library exports `wallet_reference_call`. [`reference.py`](reference.py) opens
 the native bbolt reference before opening the Wallet and forwards all Repository
-callbacks to it. The host continues to validate revision `1` requests against
-the schemas. Use fixture revision `900` for admissions. The host returns
+callbacks to it. The host continues to validate revision `1.0.0` requests against
+the schemas. Use fixture revision `2.0.0-admission.1` for admissions. The host returns
 reference failures to the caller without switching stores. Release the
 Wallet, then the port, then the reference.
 
@@ -96,5 +96,5 @@ resuming an in-progress admitted Flow.
 
 ## Host contract
 
-- Follow the [ABI integration guide](../../../docs/en/wallet-abi.md) for Repository wire revision 1, key store revision 1, terminal decisions, and checkpoint recovery.
+- Follow the [ABI integration guide](../../../docs/en/wallet-abi.md) for Repository wire revision 1.0.0, key store revision 1.0.0, terminal decisions, and checkpoint recovery.
 - The example keeps records and keys in memory. Use the [bbolt operator guide](../../storage/bolt/README.md) for maintenance of a separate durable deployment.

@@ -351,7 +351,7 @@ func TestDevelopmentSchemaOneRefused(t *testing.T) {
 }
 
 func TestUnknownFormatRefused(t *testing.T) {
-	for _, name := range []string{"non-bbolt file", "short non-bbolt file", "future", "2", "3", "4", "5", "6", "7"} {
+	for _, name := range []string{"non-bbolt file", "short non-bbolt file", "future", "1.0.1", "1.1.0", "2.0.0", "2", "3", "4", "5", "6", "7"} {
 		t.Run(name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "wallet.db")
 			if name == "non-bbolt file" || name == "short non-bbolt file" {
@@ -368,7 +368,7 @@ func TestUnknownFormatRefused(t *testing.T) {
 					t.Fatal(err)
 				}
 				writeDatabase(t, path, func(tx *bbolt.Tx) error {
-					return tx.Bucket([]byte("metadata")).Put([]byte("schema"), []byte(name))
+					return tx.Bucket([]byte("metadata")).Put([]byte("version"), []byte(name))
 				})
 			}
 			assertRefusedUnchanged(t, path, credential.ErrSchema)
@@ -386,15 +386,15 @@ func TestRequiredBucketsRefused(t *testing.T) {
 			}
 			reopened, err := bolt.Open(path)
 			if err != nil {
-				t.Fatal("uncorrupted schema 1 fixture refused", err)
+				t.Fatal("uncorrupted schema 1.0.0 fixture refused", err)
 			}
 			if err := reopened.Close(); err != nil {
 				t.Fatal(err)
 			}
 			writeDatabase(t, path, func(tx *bbolt.Tx) error {
 				metadata := tx.Bucket([]byte("metadata"))
-				if string(metadata.Get([]byte("schema"))) != "1" || len(metadata.Get([]byte("namespace"))) != 32 {
-					return errors.New("expected a valid schema 1 fixture before removing one bucket")
+				if string(metadata.Get([]byte("version"))) != "1.0.0" || len(metadata.Get([]byte("namespace"))) != 32 {
+					return errors.New("expected a valid schema 1.0.0 fixture before removing one bucket")
 				}
 				return tx.DeleteBucket([]byte(name))
 			})

@@ -74,7 +74,7 @@ func TestAcceptAdd(t *testing.T) {
 	unreadable.Verification.ClaimDisplay = []credential.ClaimDisplay{{Path: credential.ClaimPath{json.Number("1e1000")}}}
 	emptyDataset.Dataset = ""
 	otherDataset.Dataset = "other"
-	developmentSchema.Schema = 3
+	developmentSchema.Schema = "3.0.0"
 	for _, row := range []struct {
 		name     string
 		records  []credential.Record
@@ -257,7 +257,7 @@ func TestStoredVersionsAndSchema(t *testing.T) {
 	if err := recordcodec.ValidateMetadata(valid); err != nil {
 		t.Fatal(err)
 	}
-	for _, alter := range []func(*credential.Record){func(r *credential.Record) { r.Schema = 3 }, func(r *credential.Record) { r.Version = 0 }, func(r *credential.Record) { r.AddedVersion = 0 }} {
+	for _, alter := range []func(*credential.Record){func(r *credential.Record) { r.Schema = "3.0.0" }, func(r *credential.Record) { r.Version = 0 }, func(r *credential.Record) { r.AddedVersion = 0 }} {
 		record := valid
 		alter(&record)
 		if err := recordcodec.ValidateMetadata(record); !errors.Is(err, credential.ErrSchema) {

@@ -2,7 +2,7 @@ import { cloneJSON, holderJSON, uint64 } from './json.mjs';
 import { decode, digest, utf8 } from './bytes.mjs';
 import { refuse } from './errors.mjs';
 
-export const REPOSITORY_WIRE_VERSION = 1;
+export const REPOSITORY_WIRE_VERSION = "1.0.0";
 export const REPOSITORY_WIRE_CONTRACT = 'vcknots.wallet.repository';
 
 const observations = new Set([
@@ -518,9 +518,9 @@ async function validateEndRequest(input) {
     canonical(input.candidate_grant_keys);
     if (input.candidate_grant_keys.length && (input.mode !== 'reconcile' || r?.Refresh || input.candidate_grant_keys.length > 2)) refuse('issuance_malformed', 'Unexpected candidate grant keys');
   }
-  const fields=['Schema','ID','State','CredentialIssuer','Policy','Types','BoundKeys','NotBefore','CredentialIdentifier','Issued'];
+  const fields=['version','ID','State','CredentialIssuer','Policy','Types','BoundKeys','NotBefore','CredentialIdentifier','Issued'];
   required(r, [...fields, ...(Object.hasOwn(r ?? {},'Refresh') ? ['Refresh'] : [])], ['Types','BoundKeys','Issued','Refresh']);
-  if (r.Schema!==1) refuse('schema');
+  if (r.version!=='1.0.0') refuse('schema');
   idValue(r.ID); if (r.ID.includes('\0') || typeof r.CredentialIssuer!=='string' || !r.CredentialIssuer || r.CredentialIssuer.includes('\0') || typeof r.CredentialIdentifier!=='string' || !['started','deferred','completed','failed'].includes(r.State)) refuse('issuance_malformed');
   for (const name of ['Types','BoundKeys','Issued']) if (r[name]!==null && !Array.isArray(r[name])) refuse('issuance_malformed');
   const issued=r.Issued ?? [], bound=r.BoundKeys ?? [];
@@ -560,12 +560,12 @@ function bytesValue(value) {
   decode(value);
 }
 async function validateRecord(record) {
-  required(record,['schema','version','added_version','raw','format','verification','status','dataset','bound_key','holder_public','issuance','last_presentation_prepared_at','policy_digest'],['raw','status','holder_public']);
+  required(record,['schema_version','version','added_version','raw','format','verification','status','dataset','bound_key','holder_public','issuance','last_presentation_prepared_at','policy_digest'],['raw','status','holder_public']);
   if (record.holder_public !== null) {
     if (!record.bound_key) refuse('malformed', 'Holder public requires BoundKey');
     await publicKey(record.holder_public);
   }
-  if (record.schema!==1) refuse('internal','Invalid record schema');
+  if (record.schema_version!=='1.0.0') refuse('internal','Invalid record schema');
   uint64(record.version); uint64(record.added_version);
   if (record.raw!==null) bytesValue(record.raw);
   for (const field of ['format','dataset','bound_key','policy_digest','last_presentation_prepared_at']) if (typeof record[field]!=='string') refuse('malformed','Invalid record field');

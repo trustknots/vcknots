@@ -437,7 +437,7 @@ func FuzzVCICheckpoint(f *testing.F) {
 			return
 		}
 		var header struct {
-			Version  int
+			Version  string `json:"version"`
 			ClientID string
 		}
 		if err := nativejson.Unmarshal(raw, &header); err != nil {

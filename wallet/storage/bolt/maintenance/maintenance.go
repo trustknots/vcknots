@@ -136,7 +136,7 @@ func Inspect(path, evidenceDir string) (inspection Inspection, resultErr error) 
 	if err := boltimage.SamePath(path, lockedInfo); err != nil {
 		return inspection, err
 	}
-	manifest := boltimage.Manifest{ManifestVersion: 1, Schema: diagnosis.Schema, Namespace: diagnosis.Namespace, ImageSHA256: digest, ImageBytes: n}
+	manifest := boltimage.Manifest{ManifestVersion: boltimage.ManifestVersion, Schema: diagnosis.Schema, Namespace: diagnosis.Namespace, ImageSHA256: digest, ImageBytes: n}
 	raw, err := json.Marshal(manifest)
 	if err != nil {
 		return inspection, unavailable(err)

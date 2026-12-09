@@ -72,7 +72,7 @@
 				},
 				"policy_digest": { "type": "string" },
 				"raw": { "contentEncoding": "base64", "type": ["string", "null"] },
-				"schema": { "const": 1, "type": "integer" },
+				"schema_version": { "const": "1.0.0", "type": "string" },
 				"status": {
 					"items": {
 						"additionalProperties": false,
@@ -206,7 +206,7 @@
 				"last_presentation_prepared_at",
 				"policy_digest",
 				"raw",
-				"schema",
+				"schema_version",
 				"status",
 				"verification",
 				"version"

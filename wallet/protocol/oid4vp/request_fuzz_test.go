@@ -241,9 +241,9 @@ func FuzzDCAPIObject(f *testing.F) {
 }
 
 func FuzzVPCheckpoint(f *testing.F) {
-	f.Add([]byte(`{"version":1,"session_id":"session","request":{"invocation":"openid4vp://present"}}`))
+	f.Add([]byte(`{"version":"1.0.0","session_id":"session","request":{"invocation":"openid4vp://present"}}`))
 	f.Add([]byte(`{"version":0}`))
-	f.Add([]byte(`{"version":1,"session_id":"s","request":{"dcapi":{"Origin":"https://verifier.example"}},"selections":[{"disclose":[["name",0,null]]}]}`))
+	f.Add([]byte(`{"version":"1.0.0","session_id":"s","request":{"dcapi":{"Origin":"https://verifier.example"}},"selections":[{"disclose":[["name",0,null]]}]}`))
 	c := fuzzClient(f)
 	f.Fuzz(func(t *testing.T, raw []byte) {
 		e, err := c.Restore(raw)

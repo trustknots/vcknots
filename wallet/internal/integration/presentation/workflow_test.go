@@ -1033,7 +1033,7 @@ func TestPresentationErrorsKeepCause(t *testing.T) {
 					t.Fatal(err)
 				}
 				if operation == "restore" {
-					record.Schema++
+					record.Schema = "2.0.0"
 				} else {
 					cause = credential.ErrRawDigest
 					record.Verification.RawDigest = "corrupted digest"

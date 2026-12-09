@@ -18,19 +18,19 @@ import (
 	"github.com/trustknots/vcknots/wallet/storage/repotest"
 )
 
-// candidateRevision900 is the fixture revision; no product revision is assigned.
-const candidateRevision900 = 900
+// admissionFixtureVersion is the fixture revision; no product revision is assigned.
+const admissionFixtureVersion = admissionCandidateWireVersion
 
 // candidateOverWire serves a mem Repository through the candidate host and
 // returns the proxy the Wallet would hold, so every call crosses the wire
 // and reaches the same Go decision.
 func candidateOverWire(t *testing.T, clock func() time.Time) storage.AdmissionRepository {
 	t.Helper()
-	host, err := candidateHost(candidateRevision900, mem.New(mem.WithClock(clock)), func(repo storage.Repository) ordinaryOutput { return ordinaryFor(t, repo) })
+	host, err := candidateHost(admissionFixtureVersion, mem.New(mem.WithClock(clock)), func(repo storage.Repository) ordinaryOutput { return ordinaryFor(t, repo) })
 	if err != nil {
 		t.Fatal(err)
 	}
-	proxy, err := newAdmissionRepository(host, candidateRevision900)
+	proxy, err := newAdmissionRepository(host, admissionFixtureVersion)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +98,7 @@ func TestAdmissionProxyRefusalOrder(t *testing.T) {
 		{"transport priority", errors.Join(closed, &transportError{method: "store", cause: stale}), nil, []string{"internal"}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			host, err := candidateHost(candidateRevision900, refusingAdmissionRepository{mem.New(), tc.cause}, nil)
+			host, err := candidateHost(admissionFixtureVersion, refusingAdmissionRepository{mem.New(), tc.cause}, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -121,7 +121,7 @@ func TestAdmissionProxyRefusalOrder(t *testing.T) {
 					t.Fatalf("host response = %s, want codes %v", data, tc.want)
 				}
 				return data, nil
-			}, candidateRevision900)
+			}, admissionFixtureVersion)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -153,7 +153,7 @@ func TestAdmissionProxyRefusalOrder(t *testing.T) {
 func TestAdmissionProxyRefusesAnotherAdmissionsAnswer(t *testing.T) {
 	clock := func() time.Time { return repotest.AdmissionEpoch }
 	repo := mem.New(mem.WithClock(clock))
-	host, err := candidateHost(candidateRevision900, repo, nil)
+	host, err := candidateHost(admissionFixtureVersion, repo, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,7 +169,7 @@ func TestAdmissionProxyRefusesAnotherAdmissionsAnswer(t *testing.T) {
 		}
 		return out, err
 	}
-	proxy, err := newAdmissionRepository(foreign, candidateRevision900)
+	proxy, err := newAdmissionRepository(foreign, admissionFixtureVersion)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +208,7 @@ func TestAdmissionProxyKeepsARecordUnderItsAdmission(t *testing.T) {
 	proxy, err := newAdmissionRepository(func(context.Context, string, []byte) ([]byte, error) {
 		calls++
 		return nil, errors.New("unreachable host")
-	}, candidateRevision900)
+	}, admissionFixtureVersion)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -271,7 +271,7 @@ func ordinaryFor(t *testing.T, repo storage.Repository) ordinaryOutput {
 
 func TestCandidateTargetOwnerCannotBeOmitted(t *testing.T) {
 	base := mem.New(mem.WithClock(func() time.Time { return repotest.AdmissionEpoch }))
-	host, err := candidateHost(candidateRevision900, base, nil)
+	host, err := candidateHost(admissionFixtureVersion, base, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -281,7 +281,7 @@ func TestCandidateTargetOwnerCannotBeOmitted(t *testing.T) {
 			input = mutate(input)
 		}
 		return host(ctx, method, input)
-	}, candidateRevision900)
+	}, admissionFixtureVersion)
 	if err != nil {
 		t.Fatal(err)
 	}

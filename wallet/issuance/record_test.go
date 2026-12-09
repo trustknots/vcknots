@@ -55,8 +55,8 @@ func TestRecordRestore(t *testing.T) {
 		change func(*issuance.Record)
 		want   error
 	}{
-		{"unknown schema", "Started", func(r *issuance.Record) { r.Schema = issuance.RecordSchema + 1 }, credential.ErrSchema},
-		{"no schema", "Started", func(r *issuance.Record) { r.Schema = 0 }, credential.ErrSchema},
+		{"unknown schema", "Started", func(r *issuance.Record) { r.Schema = "2.0.0" }, credential.ErrSchema},
+		{"no schema", "Started", func(r *issuance.Record) { r.Schema = "" }, credential.ErrSchema},
 		{"I1: empty ID", "Started", func(r *issuance.Record) { r.ID = "" }, issuance.ErrMalformed},
 		{"I1: NUL in the Credential Issuer", "Started", func(r *issuance.Record) { r.CredentialIssuer += "\x00" }, issuance.ErrMalformed},
 		{"I1: invalid Policy", "Started", func(r *issuance.Record) { r.Policy = twoRules }, issuance.ErrMalformed},

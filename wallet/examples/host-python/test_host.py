@@ -241,7 +241,7 @@ class HostTest(unittest.TestCase):
         refused("sign", {"id": other["id"], "algorithm": "ES256", "message": b64(b"allocation")}, "invalidated")
         store.output("release", {"id": "never-allocated"})
         refused("allocate", {"id": "never-allocated", "spec": spec}, "invalidated")
-        self.assertEqual(store.output("capabilities", {}), {"key_store_version": 1})
+        self.assertEqual(store.output("capabilities", {}), {"key_store_version": "1.0.0"})
 
     def test_stdio_returns_internal_and_stays_alive_after_unexpected_error(self):
         requests = [{"method": "repository.get", "request": {"repository_version": REPOSITORY_WIRE_VERSION, "input": {"id": "credential"}}}, {"cancelled": False},
@@ -429,7 +429,7 @@ class RepositoryVersionTest(unittest.TestCase):
         record = json.loads((ABI / "testdata/credential-record.json").read_text())
         record.update(version=0, added_version=0)
         for schema in [True, 1.0, 3]:
-            malformed = {**good, "records": [{**record, "schema": schema}]}
+            malformed = {**good, "records": [{**record, "schema_version": schema}]}
             with self.subTest(schema=schema), self.assertRaises(PortError) as refused:
                 repo.output("add", {"repository_version": REPOSITORY_WIRE_VERSION, "input": malformed})
             self.assertEqual(refused.exception.code, "internal")

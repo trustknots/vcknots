@@ -326,10 +326,10 @@ func LoadIncident(path string) (incident *Incident, resultErr error) {
 		return nil, unavailable(err)
 	}
 	var manifest Manifest
-	if err := StrictMaintenanceJSON(raw, &manifest, "manifest_version", "schema", "namespace", "image_sha256", "image_bytes"); err != nil {
+	if err := StrictMaintenanceJSON(raw, &manifest, "version", "schema", "namespace", "image_sha256", "image_bytes"); err != nil {
 		return nil, schema(err)
 	}
-	if manifest.ManifestVersion != 1 || manifest.Schema != SchemaVersion || !IsCanonicalHex(manifest.Namespace, 16) || !IsCanonicalHex(manifest.ImageSHA256, 32) || manifest.ImageBytes <= 0 {
+	if manifest.ManifestVersion != ManifestVersion || manifest.Schema != SchemaVersion || !IsCanonicalHex(manifest.Namespace, 16) || !IsCanonicalHex(manifest.ImageSHA256, 32) || manifest.ImageBytes <= 0 {
 		return nil, credential.ErrSchema
 	}
 	original, originalIdentity, err := ExistingFile(filepath.Join(dir, "original.db"), true)
@@ -385,8 +385,10 @@ func (p *Incident) ValidatePaths() error {
 	return nil
 }
 
+const ManifestVersion = "1.0.0"
+
 type Manifest struct {
-	ManifestVersion int    `json:"manifest_version"`
+	ManifestVersion string `json:"version"`
 	Schema          string `json:"schema"`
 	Namespace       string `json:"namespace"`
 	ImageSHA256     string `json:"image_sha256"`

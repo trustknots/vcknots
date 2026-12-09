@@ -21,7 +21,7 @@ import (
 // candidate wire's spellings.
 
 // candidateRepository is the Repository proxy at the candidate revision.
-func candidateRepository(host HostFunc, version int) (wallet.Repository, error) {
+func candidateRepository(host HostFunc, version string) (wallet.Repository, error) {
 	return newAdmissionRepository(host, version)
 }
 

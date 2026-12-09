@@ -17,7 +17,7 @@ import { createIssuanceDriver, typeURI } from './host.mjs';
 import { decode, encode, utf8 } from './bytes.mjs';
 import { stringifyJSON } from './json.mjs';
 
-const CANDIDATE = 900;
+const CANDIDATE = "2.0.0-admission.1";
 const retryID = n => Buffer.alloc(32, n).toString('base64url');
 
 const [phase, dir, wasmPath, binary, mode] = process.argv.slice(2);

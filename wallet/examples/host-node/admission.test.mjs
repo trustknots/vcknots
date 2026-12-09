@@ -11,7 +11,7 @@ const stateNamed = name => {
   return fixture.states[name];
 };
 fixture.cases = fixture.cases.map(c => ({ ...c, before: stateNamed(c.before), after: stateNamed(c.after) }));
-const version = Number(fixture.candidate_version);
+const version = fixture.candidate_version;
 const clockOf = c => () => (c.clock === null ? null : parseInstant(c.clock));
 const requestText = c => c.request_text ?? wireJSON(c.request);
 // Only decisions that use time read the clock; reads and the refresh CAS never do.
@@ -93,7 +93,7 @@ test('a cancelled call refuses before it decides and leaves the state unchanged'
 });
 
 test('the shipped Repository host advertises its own revision and refuses candidate calls', async () => {
-  assert(version > REPOSITORY_WIRE_VERSION, 'the fixture revision follows the ordinary revision');
+  assert.notEqual(version, REPOSITORY_WIRE_VERSION, 'the candidate format is distinct from the ordinary format');
   const repository = createRepository();
   assert.deepEqual(await repository('repository.capabilities', { repository_version: REPOSITORY_WIRE_VERSION, input: {} }), {
     contract: REPOSITORY_WIRE_CONTRACT, repository_version: REPOSITORY_WIRE_VERSION,
@@ -108,7 +108,7 @@ test('the shipped Repository host advertises its own revision and refuses candid
 test('a candidate host refuses the ordinary revision', async () => {
   const c = fixture.cases.find(c => c.name === 'admit reports an active admission');
   const host = createAdmissionHost(c.before, version, clockOf(c));
-  const request = { ...parseRequest(requestText(c)), repository_version: BigInt(REPOSITORY_WIRE_VERSION) };
+  const request = { ...parseRequest(requestText(c)), repository_version: REPOSITORY_WIRE_VERSION };
   assert.deepEqual(parseRequest(await host.handle(c.method, wireJSON(request))).error.codes, ['schema']);
   assert.deepEqual(host.state(), c.before);
 });

@@ -21,7 +21,7 @@ import { WASI } from 'node:wasi';
 
 const wasmPath = process.env.WALLET_CANDIDATE_WASM, binary = process.env.REFERENCE_BIN;
 const skip = !wasmPath || !binary ? 'set WALLET_CANDIDATE_WASM and REFERENCE_BIN' : false;
-const CANDIDATE = 900;
+const CANDIDATE = "2.0.0-admission.1";
 const retryID = n => Buffer.alloc(32, n).toString('base64url');
 const notAfter = () => new Date(Math.floor(Date.now() / 1000) * 1000 + 3600e3).toISOString().replace('.000Z', 'Z');
 const bytes = skip ? null : await readFile(wasmPath);

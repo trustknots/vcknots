@@ -239,9 +239,9 @@ func TestProtectedReferenceEntry[R writerStore](t *testing.T, bind func(*testing
 		t.Fatal("protected reference accepted the admission candidate")
 	}
 	store["path"] = target
-	for _, version := range []int{abi.RepositoryWireVersion, abi.CandidateRevision} {
+	for _, version := range []string{abi.RepositoryWireVersion, abi.CandidateRevision} {
 		if _, err := r.call(0, "reference.open", referenceConfig(version, store, clock)); err == nil {
-			t.Fatalf("existing version %d opener accepted the protected layout", version)
+			t.Fatalf("existing version %s opener accepted the protected layout", version)
 		}
 	}
 	ref := r.openWith(openProtected, cfg)

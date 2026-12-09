@@ -21,7 +21,7 @@ import (
 	"go.etcd.io/bbolt"
 )
 
-// SuccessorSchema stores admission state beside the schema 1 buckets. The
+// SuccessorSchema stores admission state beside the schema 1.0.0 buckets. The
 // admissions bucket's sequence is the admission allocator, separate from the
 // metadata sequence that holds the data version. Every row repeats the store
 // namespace so a row copied from another store cannot pass as this one's.

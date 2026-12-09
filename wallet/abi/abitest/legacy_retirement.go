@@ -32,7 +32,7 @@ func TestLegacyKeyRetirement(t *testing.T, bind func(*testing.T, abi.HostFunc) a
 		switch method {
 		case "key_store.capabilities":
 			out = struct {
-				KeyStoreVersion int `json:"key_store_version"`
+				KeyStoreVersion string `json:"key_store_version"`
 			}{abi.KeyStoreWireVersion}
 		case "key_store.delete":
 			effects = append(effects, method)

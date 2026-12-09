@@ -18,16 +18,20 @@ import (
 	"github.com/trustknots/vcknots/wallet/storage"
 )
 
-const payloadCodec = "record-payload-json-1"
+const (
+	payloadCodec   = "record-payload-json"
+	payloadVersion = "1.0.0"
+)
 
 // Envelope holds the sole metadata authority for a stored record.
 type Envelope struct {
 	ID            credential.ID        `json:"id"`
-	RecordSchema  int                  `json:"record_schema"`
+	RecordSchema  string               `json:"record_version"`
+	FormatVersion string               `json:"version"`
 	Dataset       credential.DatasetID `json:"dataset"`
 	BoundKey      string               `json:"bound_key"`
 	AddedVersion  uint64               `json:"added_version"`
-	Version       uint64               `json:"version"`
+	Version       uint64               `json:"revision"`
 	PayloadCodec  string               `json:"payload_codec"`
 	PayloadSHA256 string               `json:"payload_sha256"`
 }
@@ -69,7 +73,7 @@ func requiredMembers(raw []byte, nullable map[string]bool, names ...string) erro
 // ValidateMetadata refuses a stored record from another schema or without its store-assigned versions.
 func ValidateMetadata(record credential.Record) error {
 	if record.Schema != credential.RecordSchema || record.Version == 0 || record.AddedVersion == 0 || record.AddedVersion > record.Version {
-		return fmt.Errorf("%w: record schema %d, version %d, added version %d", credential.ErrSchema, record.Schema, record.Version, record.AddedVersion)
+		return fmt.Errorf("%w: record schema %q, version %d, added version %d", credential.ErrSchema, record.Schema, record.Version, record.AddedVersion)
 	}
 	if err := storage.ValidateID(string(record.Dataset)); err != nil {
 		return fmt.Errorf("%w: record dataset: %w", credential.ErrSchema, err)
@@ -82,9 +86,9 @@ func DecodeEnvelope(id credential.ID, raw []byte) (Envelope, error) {
 	return decodeEnvelope(id, raw, credential.RecordSchema, payloadCodec)
 }
 
-func decodeEnvelope(id credential.ID, raw []byte, schema int, codec string) (Envelope, error) {
+func decodeEnvelope(id credential.ID, raw []byte, schema string, codec string) (Envelope, error) {
 	var e Envelope
-	err := requiredMembers(raw, nil, "id", "record_schema", "dataset", "bound_key", "added_version", "version", "payload_codec", "payload_sha256")
+	err := requiredMembers(raw, nil, "id", "record_version", "version", "dataset", "bound_key", "added_version", "revision", "payload_codec", "payload_sha256")
 	if err == nil {
 		err = jsonv2.Unmarshal(raw, &e, jsonv2.RejectUnknownMembers(true))
 	}
@@ -92,7 +96,7 @@ func decodeEnvelope(id credential.ID, raw []byte, schema int, codec string) (Env
 		err = storage.ValidateID(string(e.Dataset))
 	}
 	digest, hexErr := hex.DecodeString(e.PayloadSHA256)
-	if err == nil && (e.ID != id || e.RecordSchema != schema || e.AddedVersion == 0 || e.AddedVersion > e.Version || e.PayloadCodec != codec || hexErr != nil || len(digest) != sha256.Size || strings.ToLower(e.PayloadSHA256) != e.PayloadSHA256) {
+	if err == nil && (e.ID != id || e.RecordSchema != schema || e.FormatVersion != payloadVersion || e.AddedVersion == 0 || e.AddedVersion > e.Version || e.PayloadCodec != codec || hexErr != nil || len(digest) != sha256.Size || strings.ToLower(e.PayloadSHA256) != e.PayloadSHA256) {
 		err = errors.Join(fmt.Errorf("invalid envelope identity, schema, versions or codec/digest"), hexErr)
 	}
 	if err != nil {
@@ -121,7 +125,7 @@ func EncodeRecord(id credential.ID, record credential.Record) (EncodedRecord, er
 		return EncodedRecord{}, err
 	}
 	digest := fmt.Sprintf("%x", sha256.Sum256(payload))
-	envelope, err := json.Marshal(Envelope{id, record.Schema, record.Dataset, record.BoundKey, record.AddedVersion, record.Version, payloadCodec, digest})
+	envelope, err := json.Marshal(Envelope{id, record.Schema, payloadVersion, record.Dataset, record.BoundKey, record.AddedVersion, record.Version, payloadCodec, digest})
 	if err != nil {
 		return EncodedRecord{}, err
 	}

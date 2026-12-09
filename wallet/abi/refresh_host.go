@@ -104,7 +104,7 @@ func (out refreshMembersOutput) validateDataset(dataset credential.DatasetID) er
 	var previous credential.ID
 	for _, record := range out.Records {
 		if record.Schema != credential.RecordSchema {
-			return fmt.Errorf("%w: refresh capture record schema %d", credential.ErrSchema, record.Schema)
+			return fmt.Errorf("%w: refresh capture record schema %s", credential.ErrSchema, record.Schema)
 		}
 		if record.AddedVersion == 0 || record.AddedVersion > record.Version {
 			return fmt.Errorf("%w: refresh capture record versions", credential.ErrMalformed)

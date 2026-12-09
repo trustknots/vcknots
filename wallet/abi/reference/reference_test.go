@@ -91,7 +91,7 @@ func store(kind, path string, create bool) map[string]any {
 	return s
 }
 
-func config(version int, s map[string]any) map[string]any {
+func config(version string, s map[string]any) map[string]any {
 	return map[string]any{"repository_version": version, "store": s, "writer_generation": 0, "clock": map[string]any{"kind": "host"}}
 }
 
@@ -224,7 +224,7 @@ func TestReferenceRefusesWhatItDoesNotOffer(t *testing.T) {
 	}
 	for name, c := range map[string]map[string]any{
 		"a fenced writer":                 fenced,
-		"an unknown revision":             config(abi.RepositoryWireVersion+1, store("memory", "", false)),
+		"an unknown revision":             config("9.0.0", store("memory", "", false)),
 		"an unknown store":                config(abi.RepositoryWireVersion, store("sql", "", false)),
 		"a memory store with a path":      config(abi.RepositoryWireVersion, store("memory", existing, false)),
 		"a bolt store without a path":     config(abi.RepositoryWireVersion, store("bolt", "", false)),

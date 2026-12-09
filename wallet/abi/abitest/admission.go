@@ -48,7 +48,7 @@ func (c *admissionClock) skip(d time.Duration) {
 // the vcknots_admission_candidate tag.
 func TestOpAdmission(t *testing.T, bind OpBindingFunc) {
 	t.Helper()
-	open := func(t *testing.T, version int, candidateHost bool) (scenario.OpClient, *scenario.RefreshHost, *mem.Repository, *admissionClock, uint64, error) {
+	open := func(t *testing.T, version string, candidateHost bool) (scenario.OpClient, *scenario.RefreshHost, *mem.Repository, *admissionClock, uint64, error) {
 		h := &scenario.RefreshHost{Host: scenario.NewHost(t), Signers: map[string]*ecdsa.PrivateKey{}, RefreshToken: "original", Identifiers: []string{"dataset"}}
 		clock := &admissionClock{}
 		repo := mem.New(mem.WithClock(clock.now))
@@ -73,7 +73,7 @@ func TestOpAdmission(t *testing.T, bind OpBindingFunc) {
 					return nil, err
 				}
 				if request.RepositoryVersion != abi.RepositoryWireVersion {
-					return abi.Marshal(abi.Response{Error: abi.NewError(fmt.Errorf("%w: repository_version %d required", credential.ErrSchema, abi.RepositoryWireVersion))})
+					return abi.Marshal(abi.Response{Error: abi.NewError(fmt.Errorf("%w: repository_version %s required", credential.ErrSchema, abi.RepositoryWireVersion))})
 				}
 			}
 			return h.Call(ctx, method, data)
@@ -184,7 +184,7 @@ func TestOpAdmission(t *testing.T, bind OpBindingFunc) {
 		}
 	})
 	t.Run("an unknown revision refuses", func(t *testing.T) {
-		if _, _, _, _, _, err := open(t, abi.CandidateRevision+1, true); !errors.Is(err, credential.ErrSchema) {
+		if _, _, _, _, _, err := open(t, "2.0.0-indexed.1", true); !errors.Is(err, credential.ErrSchema) {
 			t.Fatalf("an unknown revision = %v", err)
 		}
 	})

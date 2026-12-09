@@ -31,7 +31,7 @@ import (
 
 const admittedBatchOp = "issuances.receive_issued_batch_admitted"
 
-func batchBinding(t *testing.T, bind OpBindingFunc, version int, capacity int, unbound bool) (scenario.OpClient, *batchIssuer, *mem.Repository, map[string]any) {
+func batchBinding(t *testing.T, bind OpBindingFunc, version string, capacity int, unbound bool) (scenario.OpClient, *batchIssuer, *mem.Repository, map[string]any) {
 	t.Helper()
 	h := &batchIssuer{Host: scenario.NewHost(t), capacity: capacity, unbound: unbound}
 	repo := mem.New()
@@ -309,7 +309,7 @@ func TestOpCandidateProofCount(t *testing.T, bind OpBindingFunc) {
 		if _, err := c.Invoke(t.Context(), 1, "open", open); !errors.Is(err, abi.ErrReference) || len(h.Calls) != 0 {
 			t.Fatalf("open with nonzero handle = %v, calls %v", err, h.Calls)
 		}
-		open["repository_version"] = 901
+		open["repository_version"] = "2.0.0-indexed.1"
 		if _, err := c.Invoke(t.Context(), 0, "open", open); err == nil || len(h.Calls) != 0 {
 			t.Fatalf("open with unsupported version = %v, calls %v", err, h.Calls)
 		}

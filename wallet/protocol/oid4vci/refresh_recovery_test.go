@@ -434,18 +434,18 @@ func TestRefreshCheckpointEnvelope(t *testing.T) {
 	}
 	for _, row := range []struct {
 		name    string
-		version int
+		version any
 		remove  string
 		want    error
 	}{
-		{"development unversioned", 0, "Version", credential.ErrSchema},
-		{"development v1", 1, "DPoPAlgorithms", ErrMalformed},
-		{"development v2", 2, "", credential.ErrSchema},
-		{"development v3", 3, "", credential.ErrSchema},
-		{"development v4", 4, "", credential.ErrSchema},
-		{"future", 99, "", credential.ErrSchema},
-		{"missing context", 1, "RequestContext", ErrMalformed},
-		{"missing identity", 1, "Client", ErrMalformed},
+		{"development unversioned", 0, "version", credential.ErrSchema},
+		{"missing DPoP algorithms", refreshGrantVersion, "DPoPAlgorithms", ErrMalformed},
+		{"development v2", 2, "", ErrMalformed},
+		{"development v3", 3, "", ErrMalformed},
+		{"development v4", 4, "", ErrMalformed},
+		{"future", "2.0.0", "", credential.ErrSchema},
+		{"missing context", refreshGrantVersion, "RequestContext", ErrMalformed},
+		{"missing identity", refreshGrantVersion, "Client", ErrMalformed},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			var envelope map[string]any
@@ -453,7 +453,7 @@ func TestRefreshCheckpointEnvelope(t *testing.T) {
 				t.Fatal(err)
 			}
 			refresh := fixture.As[map[string]any](envelope["Refresh"])
-			refresh["Version"] = row.version
+			refresh["version"] = row.version
 			delete(refresh, row.remove)
 			candidate, err := jsonv1.Marshal(envelope)
 			if err != nil {

@@ -236,7 +236,7 @@ class AdmissionHost:
 
     def output(self, method, raw, cancelled=lambda: False):
         request = parse_request(raw)
-        if not isinstance(request, dict) or type(request.get("repository_version")) is not int or request["repository_version"] != self.version:
+        if not isinstance(request, dict) or type(request.get("repository_version")) is not str or request["repository_version"] != self.version:
             raise PortError("schema", f"repository_version {self.version} required")
         required(request, ["repository_version", "input"] + (["deadline_ms"] if "deadline_ms" in request else []))
         if method not in METHODS:

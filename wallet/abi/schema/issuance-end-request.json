@@ -125,7 +125,7 @@
 						{ "type": "null" }
 					]
 				},
-				"Schema": { "type": "integer" },
+				"version": { "const": "1.0.0", "type": "string" },
 				"State": {
 					"enum": ["started", "deferred", "completed", "failed"],
 					"type": "string"
@@ -133,7 +133,7 @@
 				"Types": { "items": { "type": "string" }, "type": ["array", "null"] }
 			},
 			"required": [
-				"Schema",
+				"version",
 				"ID",
 				"State",
 				"CredentialIssuer",

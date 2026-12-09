@@ -96,7 +96,7 @@ func send(ctx context.Context, table *Table, ref uint64, method string, input an
 	return sendAt(ctx, table, ref, abi.RepositoryWireVersion, method, input)
 }
 
-func sendAt(ctx context.Context, table *Table, ref uint64, version int, method string, input any) error {
+func sendAt(ctx context.Context, table *Table, ref uint64, version string, method string, input any) error {
 	data, err := json.Marshal(input)
 	if err != nil {
 		return err
@@ -130,7 +130,7 @@ func start(ctx context.Context, table *Table, ref uint64, method string, input a
 	return startAt(ctx, table, ref, abi.RepositoryWireVersion, method, input)
 }
 
-func startAt(ctx context.Context, table *Table, ref uint64, version int, method string, input any) <-chan error {
+func startAt(ctx context.Context, table *Table, ref uint64, version string, method string, input any) <-chan error {
 	done := make(chan error, 1)
 	go func() { done <- sendAt(ctx, table, ref, version, method, input) }()
 	return done
@@ -138,7 +138,7 @@ func startAt(ctx context.Context, table *Table, ref uint64, version int, method 
 
 // hold starts a Repository call on ref, a reference of revision version,
 // that stays inside the store until the returned stall proceeds.
-func hold(t *testing.T, ctx context.Context, table *Table, ref uint64, version int) (*stall, <-chan error) {
+func hold(t *testing.T, ctx context.Context, table *Table, ref uint64, version string) (*stall, <-chan error) {
 	t.Helper()
 	s := newStall()
 	t.Cleanup(s.let)
@@ -419,7 +419,7 @@ func TestReferenceSetClockNeverReachesTheNextReference(t *testing.T) {
 func TestReferenceLifecycleSchedules(t *testing.T) {
 	for _, revision := range []struct {
 		name    string
-		version int
+		version string
 	}{
 		{"ordinary", abi.RepositoryWireVersion},
 		{"candidate", abi.CandidateRevision},
@@ -430,7 +430,7 @@ func TestReferenceLifecycleSchedules(t *testing.T) {
 	}
 }
 
-func checkLifecycleSchedules(t *testing.T, version int) {
+func checkLifecycleSchedules(t *testing.T, version string) {
 	t.Helper()
 	methods := []string{"repository.list", "reference.set_clock", "reference.release"}
 	rapid.Check(t, func(rt *rapid.T) {

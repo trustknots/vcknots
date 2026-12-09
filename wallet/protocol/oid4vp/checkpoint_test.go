@@ -601,9 +601,9 @@ func TestCheckpointRefusesTampering(t *testing.T) {
 			}
 		})
 	}
-	for _, raw := range [][]byte{[]byte(`null`), []byte(`{"version":1,"version":1}`), editCheckpoint(t, raw, func(v map[string]any) {
+	for _, raw := range [][]byte{[]byte(`null`), []byte(`{"version":1}`), []byte(`{"version":"1.0.0","version":"1.0.0"}`), editCheckpoint(t, raw, func(v map[string]any) {
 		fixture.As[map[string]any](v["request"])["response_uri"] = "https://attacker.example"
-	}), editCheckpoint(t, raw, func(v map[string]any) { v["version"] = 999 })} {
+	}), editCheckpoint(t, raw, func(v map[string]any) { v["version"] = "2.0.0" })} {
 		if e, err := client.Restore(raw); err == nil || e != nil || !(errors.Is(err, credential.ErrSchema) || errors.Is(err, presentation.ErrMalformed)) {
 			t.Fatalf("bad checkpoint accepted: %v %v", e, err)
 		}

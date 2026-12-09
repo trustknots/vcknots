@@ -294,7 +294,7 @@ func (h *hostStores) output(ctx context.Context, method string, data []byte) (an
 		return allocationOutput(h.store().AcknowledgeKeyRelease(ctx, r.ID))
 	case "key_store.capabilities":
 		return struct {
-			KeyStoreVersion int `json:"key_store_version"`
+			KeyStoreVersion string `json:"key_store_version"`
 		}{abi.KeyStoreWireVersion}, nil
 	case "key_store.allocate":
 		r, err := decode[struct {

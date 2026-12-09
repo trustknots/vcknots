@@ -14,7 +14,7 @@ def public_jwk(key):
     return {"kty": "EC", "crv": "P-256", "x": coordinate(numbers.x), "y": coordinate(numbers.y)}
 
 
-KEY_STORE_WIRE_VERSION = 1
+KEY_STORE_WIRE_VERSION = "1.0.0"
 
 
 def spec_key(spec):

@@ -117,7 +117,7 @@ func (r referenceClient) port(ref uint64, calls map[string]int) abi.HostFunc {
 	}
 }
 
-func referenceConfig(version int, store map[string]any, clock map[string]any) map[string]any {
+func referenceConfig(version string, store map[string]any, clock map[string]any) map[string]any {
 	return map[string]any{"repository_version": version, "store": store, "writer_generation": 0, "clock": clock}
 }
 
@@ -135,7 +135,7 @@ func TestOpReference(t *testing.T, bind func(*testing.T, map[string]abi.HostFunc
 	empty := struct{}{}
 
 	// open opens a Wallet at version over the reference ref.
-	open := func(t *testing.T, r referenceClient, ref uint64, version int) (scenario.OpClient, *scenario.RefreshHost, uint64, map[string]int) {
+	open := func(t *testing.T, r referenceClient, ref uint64, version string) (scenario.OpClient, *scenario.RefreshHost, uint64, map[string]int) {
 		t.Helper()
 		h := &scenario.RefreshHost{Host: scenario.NewHost(t), Signers: map[string]*ecdsa.PrivateKey{}, RefreshToken: "original", Identifiers: []string{"dataset"}}
 		calls := map[string]int{}
@@ -348,12 +348,12 @@ func TestReferenceStops(t *testing.T, entry func(*testing.T) ReferenceCallFunc, 
 		// A file another reference holds keeps its lock: an open that waits
 		// for it ends at its deadline, well before the store's own wait,
 		// and names the deadline as its cause.
-		for _, version := range []int{abi.RepositoryWireVersion, abi.CandidateRevision} {
+		for _, version := range []string{abi.RepositoryWireVersion, abi.CandidateRevision} {
 			store := func(path string, create bool) map[string]any {
 				return map[string]any{"kind": "bolt", "path": path, "create": create}
 			}
 			clock := map[string]any{"kind": "host"}
-			t.Run(fmt.Sprintf("rev %d: an open waiting on a file lock ends at its deadline", version), func(t *testing.T) {
+			t.Run(fmt.Sprintf("rev %s: an open waiting on a file lock ends at its deadline", version), func(t *testing.T) {
 				path := filepath.Join(t.TempDir(), "wallet.db")
 				r.open(referenceConfig(version, store(path, true), clock))
 				begun := time.Now()
@@ -363,7 +363,7 @@ func TestReferenceStops(t *testing.T, entry func(*testing.T) ReferenceCallFunc, 
 					t.Fatalf("the open held off for %v, not until its deadline of %v", waited, lockDeadline)
 				}
 			})
-			t.Run(fmt.Sprintf("rev %d: an open whose file lock is freed before its deadline succeeds", version), func(t *testing.T) {
+			t.Run(fmt.Sprintf("rev %s: an open whose file lock is freed before its deadline succeeds", version), func(t *testing.T) {
 				path := filepath.Join(t.TempDir(), "wallet.db")
 				holder := r.open(referenceConfig(version, store(path, true), clock))
 				freed := make(chan error, 1)

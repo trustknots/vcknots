@@ -216,7 +216,7 @@ func TestIndexedAndOlderFormatsRefuseEachOther(t *testing.T) {
 		unchanged("an older handle's Add", err)
 	}
 	_, err = admissionRoute{Repository: &Repository{db: db}}.AdmissionNamespace(ctx)
-	unchanged("admission on a schema 1 handle", err)
+	unchanged("admission on a schema 1.0.0 handle", err)
 	closeDB(t, db)
 	hash = fileHash(t, f.path)
 
@@ -342,7 +342,7 @@ func TestConvertIndexedFromSuccessor(t *testing.T) {
 	hash = fileHash(t, current)
 	missing := filepath.Join(dir, "from-current.db")
 	if err := convertIndexed(current, missing); !errors.Is(err, credential.ErrSchema) {
-		t.Fatalf("conversion of schema 1 = %v", err)
+		t.Fatalf("conversion of schema 1.0.0 = %v", err)
 	}
 	if _, err := os.Lstat(missing); !errors.Is(err, os.ErrNotExist) || fileHash(t, current) != hash {
 		t.Fatal("a refused conversion left a target or changed its source")

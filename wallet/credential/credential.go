@@ -329,12 +329,12 @@ func (c Credential) PrecedesForPresentation(other Credential) bool {
 }
 
 // RecordSchema is the Record.Schema this package writes and restores.
-const RecordSchema = 1
+const RecordSchema = "1.0.0"
 
 // Record is the stored form of a Credential; Restore is the only way back.
 type Record struct {
-	Schema                     int
-	Version                    uint64 // set by Repository.Add and Put
+	Schema                     string `json:"schema_version"`
+	Version                    uint64 `json:"version"` // set by Repository.Add and Put
 	AddedVersion               uint64 // set by Repository.Add and kept by Put
 	Raw                        []byte
 	Format                     string
@@ -384,7 +384,7 @@ func (c Credential) Record() Record {
 // Restore rebuilds the Credential rec stores from r, which Format.Parse derived from rec.Raw (C3, C7).
 func Restore(rec Record, r ParsedCredential) (Credential, error) {
 	if rec.Schema != RecordSchema {
-		return Credential{}, fmt.Errorf("%w: %d", ErrSchema, rec.Schema)
+		return Credential{}, fmt.Errorf("%w: %q", ErrSchema, rec.Schema)
 	}
 	if err := r.validate(); err != nil {
 		return Credential{}, err

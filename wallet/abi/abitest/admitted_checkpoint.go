@@ -57,7 +57,7 @@ func TestOpAdmittedCheckpoint(t *testing.T, bind OpBindingFunc) {
 	// Each binding registers its own port name: a C binding keeps one
 	// registry per process.
 	bindings := 0
-	open := func(t *testing.T, version int) (scenario.OpClient, uint64) {
+	open := func(t *testing.T, version string) (scenario.OpClient, uint64) {
 		t.Helper()
 		bindings++
 		port := fmt.Sprintf("admitted-checkpoint-%d", bindings)
@@ -115,10 +115,10 @@ func TestOpAdmittedCheckpoint(t *testing.T, bind OpBindingFunc) {
 		t.Fatal(err)
 	}
 	var header struct {
-		Version int
+		Version string `json:"version"`
 		Mode    string
 	}
-	if err := json.Unmarshal(raw, &header); err != nil || header.Version != 1 || header.Mode != "admitted" {
+	if err := json.Unmarshal(raw, &header); err != nil || header.Version != "1.0.0" || header.Mode != "admitted" {
 		t.Fatalf("admitted checkpoint header = %+v, %v", header, err)
 	}
 	// A C binding holds one Wallet at a time; the writer's goes first.

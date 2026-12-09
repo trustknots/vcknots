@@ -12,7 +12,7 @@ import (
 )
 
 // fixtureCandidate is the Repository revision used by tagged admission fixtures.
-const fixtureCandidate = 900
+const fixtureCandidate = admissionCandidateWireVersion
 
 // CandidateRevision is the candidate revision a fixture build opens.
 const CandidateRevision = fixtureCandidate
@@ -39,7 +39,7 @@ func NewCandidateRepository(host HostFunc) (storage.AdmissionRepository, error) 
 // ordinary revision, or the candidate revision when repo decides admissions
 // and reports their replay outcomes. Every repository.* call reaches repo,
 // so one store owns each transaction.
-func ReferenceHost(repo storage.Repository, version int) (HostFunc, error) {
+func ReferenceHost(repo storage.Repository, version string) (HostFunc, error) {
 	switch version {
 	case RepositoryWireVersion:
 		return ordinaryHost(repo), nil
@@ -50,6 +50,6 @@ func ReferenceHost(repo storage.Repository, version int) (HostFunc, error) {
 		}
 		return candidateHost(version, host, ordinaryAnswer)
 	default:
-		return nil, fmt.Errorf("%w: repository_version %d is not served", credential.ErrSchema, version)
+		return nil, fmt.Errorf("%w: repository_version %s is not served", credential.ErrSchema, version)
 	}
 }

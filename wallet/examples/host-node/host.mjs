@@ -4,7 +4,7 @@ import { refuse } from './errors.mjs';
 
 import { base64url, encode, decode, utf8 } from './bytes.mjs';
 export { encode, decode, utf8, base64url, digest } from './bytes.mjs';
-export const KEY_STORE_WIRE_VERSION = 1;
+export const KEY_STORE_WIRE_VERSION = "1.0.0";
 export const typeURI = 'https://wallet-sample.invalid/type';
 
 export function assert(condition, message) {
@@ -142,8 +142,8 @@ function specKey(spec) {
   return [spec?.algorithm, spec?.count, spec?.use, spec?.storage ?? [], spec?.user_authentication ?? []];
 }
 
-const creationPurpose = 'vcknots/oid4vci/creation/v1';
-const checkpointPurpose = 'vcknots/oid4vci/admitted-checkpoint/v1';
+const creationPurpose = 'vcknots/oid4vci/creation/v1.0.0';
+const checkpointPurpose = 'vcknots/oid4vci/admitted-checkpoint/v1.0.0';
 
 function protectedContext(purpose, walletID, namespace, identity, keyID) {
   const fields = [purpose, walletID, namespace, identity, keyID];
@@ -179,7 +179,7 @@ export function createIssuanceDriver(call, wallet, { walletID, namespace, protec
   async function seal(additionalData, value) {
     const nonce = crypto.getRandomValues(new Uint8Array(12));
     const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce, additionalData }, key, utf8(JSON.stringify(value)));
-    return utf8(JSON.stringify({ version: 1, key_id: keyID, nonce: encode(nonce), ciphertext: encode(new Uint8Array(ciphertext)) }));
+    return utf8(JSON.stringify({ version: '1.0.0', key_id: keyID, nonce: encode(nonce), ciphertext: encode(new Uint8Array(ciphertext)) }));
   }
 
   async function open(purpose, identity, saved) {
@@ -187,7 +187,7 @@ export function createIssuanceDriver(call, wallet, { walletID, namespace, protec
     try {
       if (!(saved instanceof Uint8Array)) throw new Error();
       envelope = parseJSON(new TextDecoder('utf-8', { fatal: true }).decode(saved));
-      if (Object.keys(envelope).length !== 4 || envelope.version !== 1 || typeof envelope.key_id !== 'string') throw new Error();
+      if (Object.keys(envelope).length !== 4 || envelope.version !== '1.0.0' || typeof envelope.key_id !== 'string') throw new Error();
       nonce = protectedBytes(envelope.nonce);
       ciphertext = protectedBytes(envelope.ciphertext);
       if (nonce.length !== 12 || ciphertext.length < 16) throw new Error();

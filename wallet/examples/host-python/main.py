@@ -303,8 +303,8 @@ class Host:
 
 
 
-CREATION_PURPOSE = "vcknots/oid4vci/creation/v1"
-CHECKPOINT_PURPOSE = "vcknots/oid4vci/admitted-checkpoint/v1"
+CREATION_PURPOSE = "vcknots/oid4vci/creation/v1.0.0"
+CHECKPOINT_PURPOSE = "vcknots/oid4vci/admitted-checkpoint/v1.0.0"
 
 
 def protected_bytes(value):
@@ -360,7 +360,7 @@ class IssuanceDriver:
             raise PortError("unavailable", "protected state key unavailable")
         nonce = token_bytes(12)
         ciphertext = self._key.encrypt(nonce, encode(value), self._context(purpose, identity))
-        return encode({"version": 1, "key_id": self._key_id, "nonce": b64(nonce), "ciphertext": b64(ciphertext)})
+        return encode({"version": "1.0.0", "key_id": self._key_id, "nonce": b64(nonce), "ciphertext": b64(ciphertext)})
 
     def _open(self, purpose, identity, saved):
         try:
@@ -368,7 +368,7 @@ class IssuanceDriver:
                 raise ValueError("expected protected bytes")
             envelope = parse_json(saved.decode("utf-8"))
             if (not isinstance(envelope, dict) or set(envelope) != {"version", "key_id", "nonce", "ciphertext"}
-                    or type(envelope["version"]) is not int or envelope["version"] != 1 or not isinstance(envelope["key_id"], str)):
+                    or envelope["version"] != "1.0.0" or not isinstance(envelope["key_id"], str)):
                 raise ValueError("invalid protected envelope fields")
             nonce, ciphertext = protected_bytes(envelope["nonce"]), protected_bytes(envelope["ciphertext"])
             if len(nonce) != 12 or len(ciphertext) < 16:

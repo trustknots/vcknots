@@ -18,8 +18,8 @@ type opCandidateOpenInput struct {
 
 func (t *OpTable) decodeOpen(data []byte) (opOpenInput, error) {
 	var fields map[string]jsontext.Value
-	var version int
-	if t.candidate == 0 || Unmarshal(data, &fields) != nil ||
+	var version string
+	if t.candidate == "" || Unmarshal(data, &fields) != nil ||
 		Unmarshal(fields["repository_version"], &version) != nil || version != t.candidate {
 		var in opOpenInput
 		err := Unmarshal(data, &in)

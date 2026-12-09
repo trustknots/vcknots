@@ -8,7 +8,7 @@ A competing opener waits up to one second before returning `wallet.ErrUnavailabl
   - bbolt is unavailable on `wasip1`. Supply a host Repository there.
   - Files are unencrypted. Supply an encrypted Repository if the deployment requires it.
 - **On-disk contract**
-  - Normal `Open` accepts schema 1 with Record schema 1. Legacy CredentialStorage returns `ErrOldFormat`; unsupported schemas return `credential.ErrSchema`. Opening never migrates a file.
+  - Normal `Open` accepts exactly schema `1.0.0`, stored under `version` in the metadata bucket. Records carry their own `schema_version`. Legacy CredentialStorage returns `ErrOldFormat`; unsupported schemas return `credential.ErrSchema`. Opening never migrates a file.
   - Key allocation intents live in the optional `key_allocations` bucket. The first allocation creates it together with a `key_allocations` metadata marker in one transaction. Open and offline verification refuse a file that has one without the other. Older binaries refuse a file with either. This check assumes the file kept its metadata; it cannot detect the loss of both the marker and the bucket together.
   - Batch admission, refresh grants, terminal decisions, and pending key deletions share the transaction. Issuance-bound Add checks the terminal fence, including for empty batches. Key deletion is external and acknowledged after it succeeds.
   - Both digest-keyed payload copies must validate and agree on every read. A damaged copy refuses the read. Put advances Version, preserves AddedVersion, and preserves the admitted HolderPublic including normalized JWK metadata. Two payload copies in one file offer no protection against file or device loss.
@@ -22,7 +22,7 @@ Go callers of `Inspect`, `Repair`, and `Verify` must provide equivalent process 
    - Stop admissions, drain calls, stop checkpoint and cleanup drivers, and close every handle.
    - Hold deployment exclusion through verification and restart. File locks do not exclude an old inode, another copy, or an uncooperative writer.
 2. **Capture an incident under a trusted parent.**
-   - Use a fresh evidence directory. Inspection captures exact `original.db` bytes before opening bbolt and publishes the protected `manifest.json`.
+   - Use a fresh evidence directory. Inspection records its own `"version": "1.0.0"` and captures exact `original.db` bytes before opening bbolt and publishes the protected `manifest.json`.
    - A payload fault returns a nonzero exit even when a repairable target is reported. Retain the image, manifest, and receipts in protected operator storage.
 3. **Repair one reported target.**
    - Repair revalidates the incident and replaces only one bad current copy with the surviving bytes in the same transaction as its receipt. It preserves record identity, versions, sequence, grant and terminal state. It does not restore external keys.
@@ -56,8 +56,8 @@ cannot be reconstructed from today's key.
 ## Protected indexed images in candidate builds
 
 The candidate cutover creates a separate indexed image from a stopped
-`candidate-admission` source. `SealIndexed` verifies the copy before publishing it sealed.
-The source remains on `candidate-admission`. Exclude the old deployment from write access
+`2.0.0-admission.1` source. `SealIndexed` verifies the copy before publishing it sealed.
+The source remains on `2.0.0-admission.1`. Exclude the old deployment from write access
 to the source before serving the successor, including aliases and other
 writable copies that the deployment can reach.
 

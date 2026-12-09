@@ -22,7 +22,7 @@ import (
 
 const (
 	documentLimit = 4 << 20
-	abiVersion    = 1
+	abiVersion    = "1.0.0"
 )
 
 // DefaultTimeout is the recommended execution budget for one plugin operation.
@@ -73,7 +73,7 @@ func New(ctx context.Context, binary []byte, id string, options Options) (_ *For
 		name            string
 		params, results []api.ValueType
 	}{
-		{"abi_version", nil, []api.ValueType{api.ValueTypeI32}},
+		{"abi_version", nil, []api.ValueType{api.ValueTypeI64}},
 		{"alloc", []api.ValueType{api.ValueTypeI32}, []api.ValueType{api.ValueTypeI32}},
 		{"free", []api.ValueType{api.ValueTypeI32, api.ValueTypeI32}, nil},
 		{"parse", []api.ValueType{api.ValueTypeI32, api.ValueTypeI32}, []api.ValueType{api.ValueTypeI64}},
@@ -92,8 +92,13 @@ func New(ctx context.Context, binary []byte, id string, options Options) (_ *For
 		if err != nil {
 			return fmt.Errorf("wasm: plugin ABI version: %w", err)
 		}
-		if version[0] != abiVersion {
-			return fmt.Errorf("wasm: plugin ABI version %d, want %d", version[0], abiVersion)
+		pointer, length := uint32(version[0]>>32), uint32(version[0])
+		if length != uint32(len(abiVersion)) {
+			return fmt.Errorf("wasm: invalid plugin ABI version length %d", length)
+		}
+		actual, ok := module.Memory().Read(pointer, length)
+		if !ok || string(actual) != abiVersion {
+			return fmt.Errorf("wasm: plugin ABI version %q, want %q", actual, abiVersion)
 		}
 		return nil
 	}); err != nil {

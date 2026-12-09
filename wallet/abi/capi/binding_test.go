@@ -60,10 +60,10 @@ func TestPortCallbackDoesNotDeadlock(t *testing.T) {
 	var nested abi.HostFunc
 	outer, _ := bindTestPort(t, func(ctx context.Context, method string, request []byte) ([]byte, error) {
 		if method == "repository.capabilities" {
-			return []byte(`{"output":{"contract":"vcknots.wallet.repository","repository_version":1}}`), nil
+			return []byte(`{"output":{"contract":"vcknots.wallet.repository","repository_version":"1.0.0"}}`), nil
 		}
 		if method == "key_store.capabilities" {
-			return []byte(`{"output":{"key_store_version":1}}`), nil
+			return []byte(`{"output":{"key_store_version":"1.0.0"}}`), nil
 		}
 		return nested(ctx, method, request)
 	}, true)

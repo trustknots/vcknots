@@ -349,8 +349,8 @@ func FuzzRefreshGrantAdvertisement(f *testing.F) {
 		}
 		f.Add(value)
 	}
-	f.Add([]byte(`{"Version":1,"DPoPAlgorithms":"ES256"}`))
-	f.Add([]byte(`{"Version":2,"DPoPAlgorithms":[]}`))
+	f.Add([]byte(`{"version":"1.0.0","DPoPAlgorithms":"ES256"}`))
+	f.Add([]byte(`{"version":2,"DPoPAlgorithms":[]}`))
 	f.Fuzz(func(t *testing.T, raw []byte) {
 		grant, err := decodeRefreshGrant(raw)
 		if err != nil {

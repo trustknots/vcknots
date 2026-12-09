@@ -24,7 +24,7 @@ import (
 // Here each request and response passes through the candidate codec.
 
 type admissionFixture struct {
-	CandidateVersion int                       `json:"candidate_version"`
+	CandidateVersion string                    `json:"candidate_version"`
 	States           map[string]jsontext.Value `json:"states"`
 	Cases            []admissionFixtureCase    `json:"cases"`
 }
@@ -325,8 +325,8 @@ func TestAdmissionFixtureKeepsExactValues(t *testing.T) {
 
 func TestAdmissionCandidateStaysOffTheOrdinaryRevision(t *testing.T) {
 	fixture := loadAdmissionFixture(t)
-	if fixture.CandidateVersion <= RepositoryWireVersion {
-		t.Fatalf("fixture revision %d must follow the ordinary revision %d", fixture.CandidateVersion, RepositoryWireVersion)
+	if fixture.CandidateVersion == RepositoryWireVersion {
+		t.Fatalf("fixture revision %s must follow the ordinary revision %s", fixture.CandidateVersion, RepositoryWireVersion)
 	}
 	ordinary, err := Marshal(RepositoryRequest{Request: Request{Input: jsontext.Value(`{}`)}, RepositoryVersion: RepositoryWireVersion})
 	if err != nil {
@@ -335,23 +335,23 @@ func TestAdmissionCandidateStaysOffTheOrdinaryRevision(t *testing.T) {
 	if err := validateAdmissionRequest(fixture.CandidateVersion, admissionUpdateStatusMethod, ordinary); !errors.Is(err, credential.ErrSchema) {
 		t.Fatalf("candidate validation accepted the ordinary revision: %v", err)
 	}
-	for _, version := range []int{0, RepositoryWireVersion - 1, RepositoryWireVersion} {
+	for _, version := range []string{"", "0.9.0", RepositoryWireVersion} {
 		if _, err := newAdmissionWire(version); err == nil {
-			t.Fatalf("candidate codec accepted revision %d", version)
+			t.Fatalf("candidate codec accepted revision %s", version)
 		}
 		if err := validateAdmissionRequest(version, admissionUpdateStatusMethod, ordinary); err == nil {
-			t.Fatalf("candidate validation accepted revision %d", version)
+			t.Fatalf("candidate validation accepted revision %s", version)
 		}
 		calls := 0
 		host := HostFunc(func(context.Context, string, []byte) ([]byte, error) { calls++; return nil, nil })
 		if err := (admissionWire{version: version}).call(t.Context(), host, admissionUpdateStatusMethod, struct{}{}, &struct{}{}); err == nil || calls != 0 {
-			t.Fatalf("a zero candidate codec reached the host at revision %d: %v", version, err)
+			t.Fatalf("a zero candidate codec reached the host at revision %s: %v", version, err)
 		}
 	}
 	for _, method := range []string{admissionAllocateMethod, admissionUpdateStatusMethod, admissionGetMethod, addReceiptLookupMethod, admittedAddMethod, admittedRefreshGrantPutMethod} {
-		for _, version := range []int{RepositoryWireVersion, fixture.CandidateVersion} {
+		for _, version := range []string{RepositoryWireVersion, fixture.CandidateVersion} {
 			if err := ValidateRepositoryRequest(method, RepositoryRequest{Request: Request{Input: jsontext.Value(`{}`)}, RepositoryVersion: version}); err == nil {
-				t.Fatalf("ordinary validation accepted %s at revision %d", method, version)
+				t.Fatalf("ordinary validation accepted %s at revision %s", method, version)
 			}
 		}
 	}
@@ -363,7 +363,7 @@ func TestAdmissionRequestRefusesAnInvalidRecordAsMalformed(t *testing.T) {
 		if c.Name != "add activates the reserved grant" {
 			continue
 		}
-		request := strings.Replace(string(c.Request), `"schema": 1`, `"schema": 3`, 1)
+		request := strings.Replace(string(c.Request), `"schema_version": "1.0.0"`, `"schema_version": "3.0.0"`, 1)
 		if request == string(c.Request) {
 			t.Fatal("fixture record has no schema member to change")
 		}

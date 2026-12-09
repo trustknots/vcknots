@@ -54,7 +54,7 @@ func TestOps(t *testing.T, bind OpBindingFunc) {
 			previous := func(ctx context.Context, method string, data []byte) ([]byte, error) {
 				previousCalls = append(previousCalls, method)
 				if method == "repository.capabilities" {
-					return []byte(`{"output":{"repository_version":1}}`), nil
+					return []byte(`{"output":{"repository_version":"1.0.0"}}`), nil
 				}
 				return h.Serve(ctx, method, data)
 			}

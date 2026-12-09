@@ -44,9 +44,9 @@ type OpTable struct {
 	guards  map[any]*opGuard
 	handles map[any]uint64
 	// candidate is the candidate Repository revision this table may open,
-	// zero when it opens only RepositoryWireVersion. Only a build for
+	// empty when it opens only RepositoryWireVersion. Only a build for
 	// candidate fixtures sets it; opened reports that the Wallet uses it.
-	candidate       int
+	candidate       string
 	candidateOpened bool
 }
 
@@ -103,7 +103,7 @@ type opResponse struct {
 	Error  *Error `json:"error,omitempty"`
 }
 type opOpenInput struct {
-	RepositoryVersion int               `json:"repository_version"`
+	RepositoryVersion string            `json:"repository_version"`
 	Ports             map[string]string `json:"ports"`
 	EnableMdoc        bool              `json:"enable_mdoc,omitzero"`
 	CheckIssuerCRLs   bool              `json:"check_issuer_crls,omitzero"`
@@ -358,9 +358,9 @@ func (t *OpTable) release(ref uint64) error {
 }
 
 func (t *OpTable) open(ctx context.Context, ref uint64, in opOpenInput) (uint64, error) {
-	candidate := t.candidate != 0 && in.RepositoryVersion == t.candidate
+	candidate := t.candidate != "" && in.RepositoryVersion == t.candidate
 	if in.RepositoryVersion != RepositoryWireVersion && !candidate {
-		return 0, fmt.Errorf("%w: repository_version %d required", credential.ErrSchema, RepositoryWireVersion)
+		return 0, fmt.Errorf("%w: repository_version %s required", credential.ErrSchema, RepositoryWireVersion)
 	}
 	if ref != 0 {
 		return 0, fmt.Errorf("%w: open requires handle zero", ErrReference)

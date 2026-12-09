@@ -28,7 +28,7 @@ var _ storage.AdmissionRepository = (*admissionRepository)(nil)
 // Repository accepts or refuses writes using its own writer identity.
 const unfencedWriter = 0
 
-func newAdmissionRepository(host HostFunc, version int) (*admissionRepository, error) {
+func newAdmissionRepository(host HostFunc, version string) (*admissionRepository, error) {
 	w, err := newAdmissionWire(version)
 	if err != nil {
 		return nil, err

@@ -69,7 +69,7 @@ func TestFlowCheckpointResume(t *testing.T) {
 				if err := json.Unmarshal(raw, &rec); err != nil {
 					t.Fatal(err)
 				}
-				rec["Version"] = float64(checkpointVersion + 1)
+				rec["version"] = "2.0.0"
 				rec["NewVersionField"] = "new"
 				unknown, err := json.Marshal(rec)
 				if err != nil {
@@ -94,8 +94,8 @@ func TestDevelopmentFlowCheckpointsAreRefused(t *testing.T) {
 	if err := jsonv1.Unmarshal(raw, &members); err != nil {
 		t.Fatal(err)
 	}
-	if string(members["Version"]) != "1" {
-		t.Fatalf("checkpoint revision = %s, want 1", members["Version"])
+	if string(members["version"]) != `"1.0.0"` {
+		t.Fatalf("checkpoint revision = %s, want 1.0.0", members["version"])
 	}
 	for version := range 9 {
 		t.Run(fmt.Sprint(version), func(t *testing.T) {
@@ -103,16 +103,8 @@ func TestDevelopmentFlowCheckpointsAreRefused(t *testing.T) {
 			for name, value := range members {
 				doc[name] = value
 			}
-			doc["Version"] = jsonv1.RawMessage(fmt.Sprint(version))
-			want := credential.ErrSchema
-			if version == 1 {
-				// The earliest development format had the same number but no
-				// identity or evidence of the captured request.
-				for _, name := range []string{"FlowID", "RequestContext", "TokenExpiry", "GrantVersion", "TerminalRecovery"} {
-					delete(doc, name)
-				}
-				want = ErrMalformed
-			}
+			doc["version"] = jsonv1.RawMessage(fmt.Sprint(version))
+			want := ErrMalformed
 			candidate, err := jsonv1.Marshal(doc)
 			if err != nil {
 				t.Fatal(err)

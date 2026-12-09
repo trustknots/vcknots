@@ -181,7 +181,7 @@ func (h *Host) output(ctx context.Context, method string, data []byte) (any, err
 		return h.NewKeys("", spec)
 	case "key_store.capabilities":
 		return struct {
-			KeyStoreVersion int `json:"key_store_version"`
+			KeyStoreVersion string `json:"key_store_version"`
 		}{abi.KeyStoreWireVersion}, nil
 	case "key_store.allocate":
 		r, err := Decode[struct {

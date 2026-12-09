@@ -265,9 +265,11 @@ func TestAdmittedCheckpointRestoresExactState(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			var header struct{ Version int }
+			var header struct {
+				Version string `json:"version"`
+			}
 			if err := json.Unmarshal(raw, &header); err != nil || header.Version != checkpointVersion {
-				t.Fatalf("version = %d, %v", header.Version, err)
+				t.Fatalf("version = %q, %v", header.Version, err)
 			}
 			// A Wallet over a Repository that panics on any call still
 			// restores: Restore never asks it.
@@ -569,8 +571,8 @@ func TestAdmittedCheckpointRefusesConflictingFacts(t *testing.T) {
 		{"missing admission", mutate(t, raw, nil, "Admission"), ErrMalformed},
 		{"missing attempt", mutate(t, raw, nil, "TargetAttempt"), ErrMalformed},
 		{"unknown member", mutate(t, raw, "x", "Unknown"), ErrMalformed},
-		{"development checkpoint", mutate(t, raw, 8, "Version"), credential.ErrSchema},
-		{"version 9", mutate(t, raw, 9, "Version"), credential.ErrSchema},
+		{"development checkpoint", mutate(t, raw, 8, "version"), ErrMalformed},
+		{"unknown version", mutate(t, raw, "2.0.0", "version"), credential.ErrSchema},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			if _, err := x.restore(r, c.raw); !errors.Is(err, c.want) {
@@ -605,9 +607,11 @@ func TestOrdinaryCheckpointCarriesNoAdmission(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var header struct{ Version int }
+	var header struct {
+		Version string `json:"version"`
+	}
 	if err := json.Unmarshal(raw, &header); err != nil || header.Version != checkpointVersion {
-		t.Fatalf("ordinary version = %d, %v", header.Version, err)
+		t.Fatalf("ordinary version = %q, %v", header.Version, err)
 	}
 	if err := f.RequestCredentials(t.Context()); err != nil {
 		t.Fatal(err)

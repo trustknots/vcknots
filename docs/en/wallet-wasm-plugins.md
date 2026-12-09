@@ -25,14 +25,14 @@ network, filesystem, clock, random source, or private keys. Use a plugin you tru
 to verify proofs, select disclosures, and choose the bytes to sign. The guest
 receives public keys and completed signatures.
 
-## 2. Export the Format ABI v1 functions
+## 2. Export the Format ABI 1.0.0 functions
 
-Export a linear memory named `memory` and these functions. All pointers, lengths
-and versions are unsigned values. Pack results as `(uint64(pointer) << 32) | length`.
+Export a linear memory named `memory` and these functions. Pointers and lengths
+are unsigned. Pack results as `(uint64(pointer) << 32) | length`.
 
 | Export | Wasm signature | Contract |
 | --- | --- | --- |
-| `abi_version` | `() -> i32` | Returns `1`. |
+| `abi_version` | `() -> i64` | Returns the packed pointer and length of the UTF-8 version string `1.0.0` in guest memory. The guest owns these static bytes. |
 | `alloc` | `(i32 length) -> i32` | Allocates a writable request buffer. |
 | `free` | `(i32 pointer, i32 length) -> ()` | Releases one allocation. |
 | `parse` | `(i32 pointer, i32 length) -> i64` | Parses credential bytes. |
@@ -40,7 +40,7 @@ and versions are unsigned values. Pack results as `(uint64(pointer) << 32) | len
 | `create_presentation_signing_input` | `(i32 pointer, i32 length) -> i64` | Returns signing input and opaque state. |
 | `finish_presentation` | `(i32 pointer, i32 length) -> i64` | Combines that state and the host signature into a presentation. |
 
-The host owns both buffers until it calls `free`. An output must be a separate
+For Format operations, the host owns both request and response buffers until it calls `free`. An output must be a separate
 allocation from its request. The host copies output before freeing either buffer;
 all remaining guest allocations are reclaimed when the instance closes. A zero
 result from `parse` or `verify` refuses the credential with `credential.ErrRefused`.

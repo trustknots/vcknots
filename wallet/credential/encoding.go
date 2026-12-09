@@ -16,7 +16,7 @@ import (
 // Causes use %v instead of %w so invalid inputs remain plain argument faults.
 func (r Record) Validate() error {
 	if r.Schema != RecordSchema {
-		return fmt.Errorf("credential: record schema %d, want %d", r.Schema, RecordSchema)
+		return fmt.Errorf("credential: record schema %q, want %q", r.Schema, RecordSchema)
 	}
 	if r.HolderPublic != nil {
 		if r.BoundKey == "" {

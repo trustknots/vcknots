@@ -219,7 +219,7 @@ func TestPortCallbackDoesNotDeadlock(t *testing.T) {
 			return nil, err
 		}
 		if method == "repository.capabilities" {
-			return Marshal(Response{Output: []byte(`{"contract":"vcknots.wallet.repository","repository_version":1}`)})
+			return Marshal(Response{Output: []byte(`{"contract":"vcknots.wallet.repository","repository_version":"1.0.0"}`)})
 		}
 		if method == "repository.add" {
 			if err := proxy.DeleteGrant(context.Background(), "callback", 0); err != nil {
@@ -402,15 +402,15 @@ func TestRepositoryCredentialRemovalRequest(t *testing.T) {
 
 func TestRepositoryProbePrecedesEffects(t *testing.T) {
 	for _, reply := range []string{
-		`{}`, `{"repository_version":1}`, `{"contract":"another.repository","repository_version":1}`,
+		`{}`, `{"repository_version":"1.0.0"}`, `{"contract":"another.repository","repository_version":"1.0.0"}`,
 		`{"contract":"vcknots.wallet.repository","repository_version":0}`, `{"contract":"vcknots.wallet.repository","repository_version":2}`,
-		`{"contract":"vcknots.wallet.repository","repository_version":6}`, `{"contract":"vcknots.wallet.repository","repository_version":1,"retire_holder_key":true}`,
+		`{"contract":"vcknots.wallet.repository","repository_version":6}`, `{"contract":"vcknots.wallet.repository","repository_version":"1.0.0","retire_holder_key":true}`,
 		`{"contract":"vcknots.wallet.repository","repository_version":null}`, `{"contract":"vcknots.wallet.repository","repository_version":true}`,
 		`{"contract":"vcknots.wallet.repository","repository_version":2.5}`, `{"contract":"vcknots.wallet.repository","repository_version":"1"}`,
 	} {
 		t.Run(reply, func(t *testing.T) {
 			probes, writes := 0, 0
-			capabilities := `{"contract":"vcknots.wallet.repository","repository_version":1}`
+			capabilities := `{"contract":"vcknots.wallet.repository","repository_version":"1.0.0"}`
 			host := HostFunc(func(ctx context.Context, method string, data []byte) ([]byte, error) {
 				var request RepositoryRequest
 				if err := Unmarshal(data, &request); err != nil {
@@ -447,7 +447,7 @@ func TestRecordWireSchemaAndHolderPublic(t *testing.T) {
 	if err := Unmarshal(raw, &value); err != nil || value.HolderPublic != nil {
 		t.Fatal("explicit null refused", err)
 	}
-	draft := bytes.Replace(raw, []byte(`"schema":1`), []byte(`"schema":3`), 1)
+	draft := bytes.Replace(raw, []byte(`"schema_version":"1.0.0"`), []byte(`"schema_version":"3.0.0"`), 1)
 	if bytes.Equal(draft, raw) {
 		t.Fatal("missing record schema in fixture")
 	}

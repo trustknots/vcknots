@@ -50,7 +50,7 @@ type wireGrantWrite struct {
 	JoinVersion         uint64 `json:"join_version"`
 }
 type wireRecord struct {
-	Schema                     int                         `json:"schema"`
+	Schema                     string                      `json:"schema_version"`
 	Version                    uint64                      `json:"version"`
 	AddedVersion               uint64                      `json:"added_version"`
 	Raw                        []uint8                     `json:"raw"`
@@ -424,7 +424,7 @@ type keyReferenceResult struct {
 	Referenced bool `json:"referenced"`
 }
 type keyStoreCapabilities struct {
-	KeyStoreVersion int `json:"key_store_version"`
+	KeyStoreVersion string `json:"key_store_version"`
 }
 type keyAllocationRequest struct {
 	ID   key.AllocationID `json:"id"`
@@ -436,7 +436,7 @@ type keyRetirement struct {
 }
 type repositoryCapabilities struct {
 	Contract          string `json:"contract"`
-	RepositoryVersion int    `json:"repository_version"`
+	RepositoryVersion string `json:"repository_version"`
 }
 type issuanceEndResult struct {
 	End        wallet.IssuanceEnd `json:"end"`
@@ -549,7 +549,7 @@ func (*emptyReceipt) UnmarshalJSONFrom(in *jsontext.Decoder) error {
 // admission: an admitted record does not cross this wire.
 type requiredIssuanceRecord struct {
 	Refresh              *issuance.RefreshContext `json:",omitempty"`
-	Schema               int
+	Schema               string                   `json:"version"`
 	ID                   issuance.ID
 	State                issuance.State
 	CredentialIssuer     string
@@ -563,7 +563,7 @@ type requiredIssuanceRecord struct {
 
 func recordToWire(v issuance.Record) (requiredIssuanceRecord, error) {
 	if v.Admission != nil {
-		return requiredIssuanceRecord{}, fmt.Errorf("%w: an admitted issuance record does not cross wire %d", wallet.ErrConfig, RepositoryWireVersion)
+		return requiredIssuanceRecord{}, fmt.Errorf("%w: an admitted issuance record does not cross wire %s", wallet.ErrConfig, RepositoryWireVersion)
 	}
 	return requiredIssuanceRecord{
 		Refresh: v.Refresh, Schema: v.Schema, ID: v.ID, State: v.State, CredentialIssuer: v.CredentialIssuer, Policy: v.Policy,

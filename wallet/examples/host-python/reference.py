@@ -12,7 +12,7 @@ import ctypes as C
 
 from repository import REPOSITORY_WIRE_VERSION, PortError, json_text, parse_json
 
-CANDIDATE_REVISION = 900
+CANDIDATE_REVISION = "2.0.0-admission.1"
 # Keep these fixture codes in sync with abi.admissionErrorCodes.
 CANDIDATE_ERROR_CODES = frozenset({"admission_closed", "admission_expired", "stale_writer"})
 

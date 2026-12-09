@@ -132,9 +132,11 @@ func TestPluginWithImportsRefused(t *testing.T) {
 }
 
 func TestPluginABIVersionRefused(t *testing.T) {
-	f, err := New(t.Context(), moduleBytes("version2"), "xtest", Options{Timeout: DefaultTimeout})
-	if f != nil || !errors.Is(err, wallet.ErrConfig) || !strings.Contains(err.Error(), "version 2, want 1") {
-		t.Fatalf("New = %v, %v", f, err)
+	for _, mode := range []string{"version2", "version_outside"} {
+		f, err := New(t.Context(), moduleBytes(mode), "xtest", Options{Timeout: DefaultTimeout})
+		if f != nil || !errors.Is(err, wallet.ErrConfig) || !strings.Contains(err.Error(), "plugin ABI version") {
+			t.Fatalf("%s: New = %v, %v", mode, f, err)
+		}
 	}
 }
 
@@ -314,7 +316,7 @@ func moduleBytes(mode string) []byte {
 		code = append(code, uleb(uint64(len(value)))...)
 		code = append(code, value...)
 	}
-	section(1, []byte{4, 0x60, 0, 1, 0x7f, 0x60, 1, 0x7f, 1, 0x7f, 0x60, 2, 0x7f, 0x7f, 0, 0x60, 2, 0x7f, 0x7f, 1, 0x7e})
+	section(1, []byte{4, 0x60, 0, 1, 0x7e, 0x60, 1, 0x7f, 1, 0x7f, 0x60, 2, 0x7f, 0x7f, 0, 0x60, 2, 0x7f, 0x7f, 1, 0x7e})
 	offset := byte(0)
 	if strings.HasPrefix(mode, "import_") {
 		entry := append([]byte{1}, text("host_module")...)
@@ -367,9 +369,9 @@ func moduleBytes(mode string) []byte {
 	exports = append(exports, text("memory")...)
 	exports = append(exports, 2, 0)
 	section(7, exports)
-	version := byte(1)
+	version := "1.0.0"
 	if mode == "version2" {
-		version = 2
+		version = "2.0.0"
 	}
 	alloc := append([]byte{0x41}, sleb(1024)...)
 	if mode == "alloc_trap" {
@@ -402,7 +404,12 @@ func moduleBytes(mode string) []byte {
 		operation = append([]byte{0xd0, 0x70, 0x41}, sleb(tableElementLimit+1)...)
 		operation = append(operation, 0xfc, 0x0f, 0, 0x41, 0x7f, 0x47, 0x04, 0x40, 0, 0x0b, 0x42, 0)
 	}
-	bodies := [][]byte{{0x41, version}, alloc, free, operation, operation, operation, operation}
+	versionPointer := uint64(8192)
+	if mode == "version_outside" {
+		versionPointer = 65535
+	}
+	versionResult := append([]byte{0x42}, sleb(int64(versionPointer<<32|uint64(len(version))))...)
+	bodies := [][]byte{versionResult, alloc, free, operation, operation, operation, operation}
 	payload := []byte{7}
 	for _, body := range bodies {
 		body = append(append([]byte{0}, body...), 0x0b)
@@ -410,13 +417,20 @@ func moduleBytes(mode string) []byte {
 		payload = append(payload, body...)
 	}
 	section(10, payload)
+	data := append([]byte{1, 0, 0x41}, sleb(8192)...)
+	data = append(data, 0x0b, byte(len(version)))
+	data = append(data, version...)
 	if mode == "algorithm" || mode == "wrong_id" {
+		data[0] = 2
 		document := []byte(`{"state":{},"message":"bXNn","algorithm":"ES256"}`)
 		if mode == "wrong_id" {
 			document = []byte(`{"format":"other","key_locators":[{}]}`)
 		}
-		section(11, append(append([]byte{1, 0, 0x41, 0, 0x0b}, uleb(uint64(len(document)))...), document...))
+		data = append(data, 0, 0x41, 0, 0x0b)
+		data = append(data, uleb(uint64(len(document)))...)
+		data = append(data, document...)
 	}
+	section(11, data)
 	return code
 }
 

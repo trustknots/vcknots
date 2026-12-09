@@ -14,7 +14,7 @@ C または Wasm のホストは、ストア、鍵、通信手段を用意し、
 1. `repository` と `keys` を登録します。
    - WASI では `http` も登録します。C バインディングは `http` の省略時に既定の HTTP トランスポートを使います。
 2. `open.input.ports` の各項目に登録名を指定します。任意のポートを省略すると、プリセットのアダプターを使います。
-3. ハンドル 0 に対して `repository_version: 1` を指定し、`open` を呼びます。各バインディングで同時に開ける Wallet は一つです。
+3. ハンドル 0 に対して `repository_version: "1.0.0"` を指定し、`open` を呼びます。各バインディングで同時に開ける Wallet は一つです。
 
 証明と応答には、HAIP プリセットのルールが適用されます。
 
@@ -54,9 +54,9 @@ Wallet の操作には Wallet のハンドルを使います。Flow、Exchange�
 
 ## 5. コールバックの契約を確認する
 
-### Repository ワイヤー契約のリビジョン 1
+### Repository ワイヤー契約のリビジョン 1.0.0 {#repository-wire-revision-1}
 
-Repository の要求には `repository_version: 1` を含めます。Open はハンドルを作成したり、副作用のあるポートを呼び出したりする前に、呼び出し元の context で `repository.capabilities` を確認します。応答は `{"contract":"vcknots.wallet.repository","repository_version":1}` です。このリビジョンは、レコードやストアの形式、トランスポートのレイアウトとは独立しています。Go ホストでは `abi.RepositoryWireContract`、`abi.RepositoryWireVersion`、`RepositoryRequest`、`ValidateRepositoryRequest` を使えます。
+Repository の要求には `repository_version: "1.0.0"` を含めます。Open はハンドルを作成したり、副作用のあるポートを呼び出したりする前に、呼び出し元の context で `repository.capabilities` を確認します。応答は `{"contract":"vcknots.wallet.repository","repository_version":"1.0.0"}` です。このリビジョンは、レコードやストアの形式、トランスポートのレイアウトとは独立しています。Go ホストでは `abi.RepositoryWireContract`、`abi.RepositoryWireVersion`、`RepositoryRequest`、`ValidateRepositoryRequest` を使えます。
 
 - **開始と記録**
   - `begin_key_allocation` は `{id, owner, spec}` を一度だけ保存します。同じ内容の再試行には保存済みの割り当てを返します。owner や spec が異なれば `conflict` を返します。
@@ -84,13 +84,13 @@ Repository の要求には `repository_version: 1` を含めます。Open はハ
 
 Add には `records`、`grant`、`issuance_id` を明示します。単体の import では空の issuance ID を指定します。grant の書き込みにはゼロ値や null を含め、すべてのメンバーが必要です。バッチのフローは `grant_key_flow`、終了判断で候補鍵のフローを指定する場合は `candidate_key_flow` を使います。grant の更新は、読み取ったバージョンと `expect_datasets` の全メンバーを原子的に照合し、鍵の識別情報を保持します。ストレージエラーと一緒に数値が返っても、grant の保存が完了したとは限りません。`PutIssuanceEnd` は確定済みの終了判断または遷移拒否に `{end, transition}` を返します。それ以外のエラーには終了判断を含めません。
 
-レコードスキーマ 1 は、null を許す `holder_public` の明示が必要です。DID に束縛されたレコードは、正規化済みの未知のメンバーや JSON 数値の精度も含め、受け入れ時の公開 JWK を保持します。Put でこの値は変更できません。DID の `candidate_ids` は、リゾルバーの鍵と同じ順序にします。検証のコールバックは `now` と `clock_skew_ns`、提示のコールバックは `now` を受け取ります。検証の結果には候補のインデックスを返します。Wallet はリゾルバーの結果から発行者の証拠を確定します。鍵に束縛した提示を返す前に、フォーマット側で保有者の署名を検証します。
+Credential のレコードには `schema_version: "1.0.0"` と、null を許す `holder_public` を指定します。整数の `version` は更新を管理します。DID に束縛されたレコードは、正規化済みの未知のメンバーや JSON 数値の精度も含め、受け入れ時の公開 JWK を保持します。Put でこの値は変更できません。DID の `candidate_ids` は、リゾルバーの鍵と同じ順序にします。検証のコールバックは `now` と `clock_skew_ns`、提示のコールバックは `now` を受け取ります。検証の結果には候補のインデックスを返します。Wallet はリゾルバーの結果から発行者の証拠を確定します。鍵に束縛した提示を返す前に、フォーマット側で保有者の署名を検証します。
 
 書き込みの結果が空のオブジェクトの場合は [`{}`](https://github.com/trustknots/vcknots/blob/main/wallet/abi/schema/empty.json) を返します。`null` が返ると Wallet は `schema` エラーを返し、書き込みの成否を確定できません。
 
-### 鍵ストアのリビジョン 1
+### 鍵ストアのリビジョン 1.0.0 {#key-store-revision-1}
 
-Open と各割り当ての前に、`key_store.capabilities` に `{"key_store_version":1}` を返します。別の応答の場合は `config` が返り、割り当ては行われません。
+Open と各割り当ての前に、`key_store.capabilities` に `{"key_store_version":"1.0.0"}` を返します。別の応答の場合は `config` が返り、割り当ては行われません。
 
 - **割り当て。** ID ごとに、要求どおりの鍵のバッチを一度だけ作ります。同じ spec には元のバッチを返します。異なる spec は拒否し、元のバッチを保持します。最初の割り当てを拒否した場合、新しい鍵は作りません。不完全なバッチや鍵の重複がある場合は `schema` が返ります。応答が失われた場合、Wallet は鍵を使ったり削除したりする前に、同じ ID と spec で再試行します。
 - **解放。** `key_store.release` は中止した割り当てで作成した鍵だけを削除します。以降、その ID での割り当てを拒否します。解放の応答や完了記録が失われると、Wallet は同じ ID で再試行します。
