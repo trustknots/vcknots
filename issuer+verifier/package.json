@@ -45,7 +45,7 @@
 	],
 	"author": "Trust Knots Project Team",
 	"license": "Apache-2.0",
-	"packageManager": "pnpm@12.23.0",
+	"packageManager": "pnpm@12.27.0",
 	"dependencies": {
 		"@sd-jwt/core": "0.25.0",
 		"@sd-jwt/crypto-nodejs": "0.19.0",
@@ -53,7 +53,7 @@
 		"base64url": "3.0.1",
 		"dcql": "^5.0.0",
 		"did-resolver": "6.0.0",
-		"jose": "6.2.18",
+		"jose": "6.3.0",
 		"jsonwebtoken": "9.0.3",
 		"key-did-resolver": "4.0.0",
 		"zod": "4.6.7"

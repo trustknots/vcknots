@@ -20,15 +20,15 @@
 	"keywords": [],
 	"author": "",
 	"license": "Apache-2.0",
-	"packageManager": "pnpm@12.23.0",
+	"packageManager": "pnpm@12.27.0",
 	"dependencies": {
-		"@google-cloud/kms": "6.3.0",
+		"@google-cloud/kms": "6.4.0",
 		"@node-rs/crc32": "1.10.8",
 		"@google-cloud/secret-manager": "8.0.0",
 		"@trustknots/vcknots": "workspace:*",
 		"ecdsa-sig-formatter": "1.0.11",
 		"firebase-admin": "14.5.1",
-		"jose": "6.2.18",
+		"jose": "6.3.0",
 		"zod": "4.6.7"
 	}
 }
