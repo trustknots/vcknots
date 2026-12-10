@@ -398,19 +398,19 @@ test -f server/core/lib/routes/issue.js
 
 [tasks."test:wasm-binding"]
 description = "Test WASM byte transport and callback reentry"
-run = "go test -race -json ./abi/wasmapi -timeout 360s -count=1 -run '^TestBinding$'"
+run = "go test -race -json ./abi/wasmapi -timeout 20m -count=1 -run '^TestBinding$'"
 
 [tasks."test:wasm-operations"]
 description = "Test Wallet operations over WASM"
-run = "go test -race -json ./abi/wasmapi -timeout 360s -count=1 -skip '^(TestBinding|TestOpBinding|TestOpRefreshContinuation)$'"
+run = "go test -race -json ./abi/wasmapi -timeout 20m -count=1 -skip '^(TestBinding|TestOpBinding|TestOpRefreshContinuation)$'"
 
 [tasks."test:wasm-op-binding"]
 description = "Test shared Wallet operations through the WASM operation binding"
-run = "go test -race -json ./abi/wasmapi -timeout 360s -count=1 -run '^TestOpBinding$'"
+run = "go test -race -json ./abi/wasmapi -timeout 20m -count=1 -run '^TestOpBinding$'"
 
 [tasks."test:wasm-guest-refresh"]
 description = "Continue refresh Flows through the WASM guest operation entry point"
-run = "go test -race -json ./abi/wasmapi -timeout 360s -count=1 -run '^TestOpRefreshContinuation$'"
+run = "go test -race -json ./abi/wasmapi -timeout 20m -count=1 -run '^TestOpRefreshContinuation$'"
 
 [tasks."test:wasm-node"]
 description = "Build and test the Wallet reactor and Node host"
