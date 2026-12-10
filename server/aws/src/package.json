@@ -23,11 +23,11 @@
 		"@trustknots/server-core": "workspace:*",
 		"@trustknots/vcknots": "workspace:*",
 		"dotenv": "18.0.10",
-		"hono": "4.13.21"
+		"hono": "4.13.23"
 	},
 	"devDependencies": {
 		"@types/aws-lambda": "8.10.164",
-		"@types/node": "26.6.6",
+		"@types/node": "26.6.11",
 		"typescript": "7.0.2"
 	}
 }
