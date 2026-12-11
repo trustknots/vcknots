@@ -381,6 +381,9 @@ importers:
 
   server/aws/src:
     dependencies:
+      '@aws-sdk/lib-dynamodb':
+        specifier: 3.1177.0
+        version: 3.1177.0(@aws-sdk/client-dynamodb@3.1177.0)
       '@hono/node-server':
         specifier: 2.1.11
         version: 2.1.11(hono@4.13.21)
