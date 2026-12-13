@@ -1,0 +1,1 @@
+{"output":[0,{"grant":{"id":"grant","key_id":"","datasets":["dataset"],"value":"AP8=","version":7},"datasets":[{"id":"dataset","issuance":{"credential_issuer":"https://issuer.example","configuration_id":"degree","display":null,"claim_display":null}}]}]}

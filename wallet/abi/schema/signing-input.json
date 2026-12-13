@@ -1,0 +1,11 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": {
+		"algorithm": { "type": "string" },
+		"message": { "contentEncoding": "base64", "type": ["string", "null"] },
+		"state": {}
+	},
+	"title": "signing-input",
+	"type": "object"
+}

@@ -1,0 +1,8 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": { "referenced": { "type": "boolean" } },
+	"required": ["referenced"],
+	"title": "key-reference-result",
+	"type": "object"
+}

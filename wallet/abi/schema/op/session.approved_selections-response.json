@@ -1,0 +1,116 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"oneOf": [
+		{
+			"not": {
+				"required": ["error"]
+			},
+			"properties": {
+				"output": {
+					"maxItems": 1,
+					"minItems": 1,
+					"prefixItems": [
+						{
+							"items": {
+								"additionalProperties": false,
+								"properties": {
+									"credential_id": {
+										"type": "string"
+									},
+									"disclose": {
+										"items": {
+											"items": {
+												"anyOf": [
+													{
+														"type": "string"
+													},
+													{
+														"minimum": 0,
+														"type": "integer"
+													},
+													{
+														"type": "null"
+													}
+												]
+											},
+											"type": ["array", "null"]
+										},
+										"type": ["array", "null"]
+									},
+									"disclosed": {
+										"items": {
+											"items": {
+												"anyOf": [
+													{
+														"type": "string"
+													},
+													{
+														"minimum": 0,
+														"type": "integer"
+													},
+													{
+														"type": "null"
+													}
+												]
+											},
+											"type": ["array", "null"]
+										},
+										"type": ["array", "null"]
+									},
+									"key_binding": {
+										"type": "boolean"
+									},
+									"query_id": {
+										"type": "string"
+									},
+									"transaction_data": {
+										"items": {
+											"type": "integer"
+										},
+										"type": ["array", "null"]
+									},
+									"transaction_data_algorithm": {
+										"type": "string"
+									}
+								},
+								"type": "object"
+							},
+							"type": ["array", "null"]
+						}
+					],
+					"type": "array"
+				}
+			}
+		},
+		{
+			"properties": {
+				"output": {
+					"type": ["array", "null"]
+				}
+			},
+			"required": ["error"]
+		}
+	],
+	"properties": {
+		"error": {
+			"additionalProperties": false,
+			"properties": {
+				"codes": {
+					"items": {
+						"type": "string"
+					},
+					"type": ["array", "null"]
+				},
+				"message": {
+					"type": "string"
+				}
+			},
+			"type": "object"
+		},
+		"output": {}
+	},
+	"required": ["output"],
+	"title": "session.approved_selections-response",
+	"type": "object"
+}

@@ -1,0 +1,1 @@
+{"deadline_ms":1234,"input":{"issuance":0,"spec":{"algorithm":"ES256","count":1,"storage":["example-storage"],"user_authentication":["example-authentication"],"use":"credential_binding"}}}

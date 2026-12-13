@@ -1,0 +1,20 @@
+[package]
+name = "format-fixture"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+base64 = "=0.22.1"
+ed25519-dalek = { version = "=2.1.1", default-features = false, features = ["alloc"] }
+serde = { version = "=1.0.219", features = ["derive"] }
+serde_json = "=1.0.140"
+sha2 = "=0.10.8"
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+strip = true

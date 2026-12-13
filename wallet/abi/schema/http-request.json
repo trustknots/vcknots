@@ -1,0 +1,19 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": {
+		"body": { "contentEncoding": "base64", "type": ["string", "null"] },
+		"header": {
+			"additionalProperties": {
+				"items": { "type": "string" },
+				"type": ["array", "null"]
+			},
+			"description": "Header names are case-insensitive.",
+			"type": ["object", "null"]
+		},
+		"method": { "type": "string" },
+		"url": { "type": "string" }
+	},
+	"title": "http-request",
+	"type": "object"
+}

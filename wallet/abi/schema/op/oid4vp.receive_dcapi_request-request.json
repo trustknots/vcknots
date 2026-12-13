@@ -1,0 +1,25 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": {
+		"deadline_ms": { "type": "integer" },
+		"input": {
+			"additionalProperties": false,
+			"properties": {
+				"invocation": {
+					"additionalProperties": false,
+					"properties": {
+						"data": {},
+						"origin": { "type": "string" },
+						"protocol": { "type": "string" }
+					},
+					"type": "object"
+				}
+			},
+			"type": "object"
+		}
+	},
+	"required": ["input"],
+	"title": "oid4vp.receive_dcapi_request-request",
+	"type": "object"
+}

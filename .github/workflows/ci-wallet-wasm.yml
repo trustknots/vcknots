@@ -1,0 +1,105 @@
+name: CI wallet wasm
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  wasm:
+    name: WASM ${{ matrix.check }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: binding
+            task: test:wasm-binding
+          - check: operations
+            task: test:wasm-operations
+          - check: operation binding
+            task: test:wasm-op-binding
+          - check: guest refresh
+            task: test:wasm-guest-refresh
+          - check: Node host
+            task: test:wasm-node
+          - check: Node allocation and retirement properties
+            task: pbt:group
+            property-group: host-node-allocation
+          - check: Node allocation membership property
+            task: pbt:group
+            property-group: host-node-members
+          - check: Node candidate host
+            task: test:wasm-node-candidate
+          - check: Wazero candidate properties
+            task: test:candidate-properties
+            candidate-runtime: wazero
+    defaults:
+      run:
+        working-directory: wallet
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-wallet
+        with:
+          tools: go node
+      - name: Run WASM checks
+        env:
+          CHECK_TASK: ${{ matrix.task }}
+          WALLET_PBT_GROUP: ${{ matrix.property-group }}
+          WALLET_CANDIDATE_RUNTIME: ${{ matrix.candidate-runtime }}
+        run: mise run --skip-tools "$CHECK_TASK"
+
+  jspi:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chrome
+            runner: ubuntu-24.04
+          - browser: firefox
+            runner: ubuntu-24.04
+          - browser: safari
+            runner: xcode-27
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        working-directory: wallet
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-wallet
+        with:
+          tools: go node
+      - name: Build mechanism probe
+        run: mise exec go -- env GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -o "$RUNNER_TEMP/probe.wasm" ./abi/wasmapi/cmd/jspiprobe
+      - name: Install pinned Playwright
+        run: mise exec node -- npm ci --prefix abi/wasmapi/jspi --ignore-scripts --no-audit --no-fund
+      - name: Install Chrome Headless Shell 137.0.7151.119
+        if: matrix.browser == 'chrome'
+        run: |
+          curl --fail --location --retry 3 https://storage.googleapis.com/chrome-for-testing-public/137.0.7151.119/linux64/chrome-headless-shell-linux64.zip --output "$RUNNER_TEMP/chrome.zip"
+          echo "9dc00173ad9d156ada860b51fb4f91abe5563e7ebb84bb09c237e44f5f741c91  $RUNNER_TEMP/chrome.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/chrome.zip" -d "$RUNNER_TEMP/chrome"
+          echo "CHROME_EXECUTABLE=$RUNNER_TEMP/chrome/chrome-headless-shell-linux64/chrome-headless-shell" >> "$GITHUB_ENV"
+      - name: Install Firefox 153.0 (Playwright build 1538)
+        if: matrix.browser == 'firefox'
+        run: |
+          abi/wasmapi/jspi/node_modules/.bin/playwright install-deps firefox
+          curl --fail --location --retry 3 https://cdn.playwright.dev/dbazure/download/playwright/builds/firefox/1538/firefox-ubuntu-24.04.zip --output "$RUNNER_TEMP/firefox.zip"
+          echo "49208d3ed74e525575eca41d053082902b88933e31943a091d25080bdfcfcb25  $RUNNER_TEMP/firefox.zip" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/playwright/firefox-1538"
+          unzip -q "$RUNNER_TEMP/firefox.zip" -d "$RUNNER_TEMP/playwright/firefox-1538"
+          echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/playwright" >> "$GITHUB_ENV"
+      - name: Enable Safari automation
+        if: matrix.browser == 'safari'
+        run: sudo /usr/bin/safaridriver --enable
+      - name: Verify JSPI suspension and callback reentry
+        env:
+          PROBE_BROWSER: ${{ matrix.browser }}
+        run: mise exec node -- node abi/wasmapi/jspi/browser-test.mjs "$PROBE_BROWSER" "$RUNNER_TEMP/probe.wasm"
+      - name: Build wallet sample
+        run: mise exec go -- env GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -o "$RUNNER_TEMP/wallet.wasm" ./abi/wasmapi/cmd/wallet
+      - name: Verify browser import, list and present
+        env:
+          SAMPLE_BROWSER: ${{ matrix.browser }}
+        run: mise exec node -- node examples/host-node/browser-test.mjs "$SAMPLE_BROWSER" "$RUNNER_TEMP/wallet.wasm"

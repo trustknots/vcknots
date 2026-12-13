@@ -1,0 +1,25 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": {
+		"credential_id": { "type": "string" },
+		"disclosed": {
+			"items": {
+				"items": {
+					"anyOf": [
+						{ "type": "string" },
+						{ "minimum": 0, "type": "integer" },
+						{ "type": "null" }
+					]
+				},
+				"type": ["array", "null"]
+			},
+			"type": ["array", "null"]
+		},
+		"key_bound": { "type": "boolean" },
+		"query_id": { "type": "string" },
+		"token": {}
+	},
+	"title": "presentation",
+	"type": "object"
+}

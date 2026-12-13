@@ -1,0 +1,1 @@
+{"id":"issuance/example/holder","owner":"example","spec":{"algorithm":"ES256","count":2,"storage":null,"user_authentication":null,"use":"credential_binding"}}

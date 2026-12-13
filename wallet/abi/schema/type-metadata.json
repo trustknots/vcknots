@@ -1,0 +1,6 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"contentEncoding": "base64",
+	"title": "type-metadata",
+	"type": ["string", "null"]
+}

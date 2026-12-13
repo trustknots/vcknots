@@ -1,0 +1,65 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": {
+		"format": { "type": "string" },
+		"value": {
+			"additionalProperties": false,
+			"properties": {
+				"clock_skew_ns": { "minimum": 0, "type": "integer" },
+				"keys": {
+					"items": {
+						"additionalProperties": false,
+						"properties": {
+							"authorities": {
+								"additionalProperties": {
+									"items": { "type": "string" },
+									"type": ["array", "null"]
+								},
+								"type": ["object", "null"]
+							},
+							"candidate_ids": {
+								"items": { "type": "string" },
+								"type": ["array", "null"]
+							},
+							"candidates": {
+								"items": {
+									"additionalProperties": true,
+									"description": "Public JWK (RFC 7517); extension members are preserved.",
+									"type": "object"
+								},
+								"type": ["array", "null"]
+							},
+							"issuer": {
+								"additionalProperties": false,
+								"properties": {
+									"dns_names": {
+										"items": { "type": "string" },
+										"type": ["array", "null"]
+									},
+									"kind": { "type": "string" },
+									"uris": {
+										"items": { "type": "string" },
+										"type": ["array", "null"]
+									},
+									"value": { "type": "string" }
+								},
+								"type": "object"
+							},
+							"key_resolution": { "type": "string" },
+							"root": { "type": "string" }
+						},
+						"type": "object"
+					},
+					"type": ["array", "null"]
+				},
+				"now": { "format": "date-time", "type": "string" },
+				"raw": { "contentEncoding": "base64", "type": ["string", "null"] }
+			},
+			"required": ["clock_skew_ns", "keys", "now", "raw"],
+			"type": "object"
+		}
+	},
+	"title": "format-verify-request",
+	"type": "object"
+}

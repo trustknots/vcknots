@@ -1,0 +1,33 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"oneOf": [
+		{ "properties": { "error": { "type": "null" } }, "required": ["output"] },
+		{
+			"not": { "required": ["output"] },
+			"properties": { "error": { "type": "object" } },
+			"required": ["error"]
+		}
+	],
+	"properties": {
+		"error": {
+			"anyOf": [
+				{
+					"additionalProperties": false,
+					"properties": {
+						"codes": {
+							"items": { "type": "string" },
+							"type": ["array", "null"]
+						},
+						"message": { "type": "string" }
+					},
+					"type": "object"
+				},
+				{ "type": "null" }
+			]
+		},
+		"output": {}
+	},
+	"title": "response",
+	"type": "object"
+}

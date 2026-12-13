@@ -1,0 +1,1 @@
+{"method":"POST","url":"https://issuer.example/credential","header":{"content-type":["application/json"]},"body":"eyJmb3JtYXQiOiJzZC1qd3QifQ=="}

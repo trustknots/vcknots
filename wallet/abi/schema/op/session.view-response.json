@@ -1,0 +1,155 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"oneOf": [
+		{
+			"not": { "required": ["error"] },
+			"properties": {
+				"output": {
+					"maxItems": 1,
+					"minItems": 1,
+					"prefixItems": [
+						{
+							"additionalProperties": false,
+							"properties": {
+								"items": {
+									"items": {
+										"additionalProperties": false,
+										"properties": {
+											"claim_display": {
+												"items": {
+													"additionalProperties": false,
+													"properties": {
+														"description": { "type": "string" },
+														"label": { "type": "string" },
+														"locale": { "type": "string" },
+														"path": {
+															"items": {
+																"anyOf": [
+																	{ "type": "string" },
+																	{ "minimum": 0, "type": "integer" },
+																	{ "type": "null" }
+																]
+															},
+															"type": ["array", "null"]
+														}
+													},
+													"type": "object"
+												},
+												"type": ["array", "null"]
+											},
+											"credential_id": { "type": "string" },
+											"disclosed": {
+												"items": {
+													"items": {
+														"anyOf": [
+															{ "type": "string" },
+															{ "minimum": 0, "type": "integer" },
+															{ "type": "null" }
+														]
+													},
+													"type": ["array", "null"]
+												},
+												"type": ["array", "null"]
+											},
+											"display": {
+												"items": {
+													"additionalProperties": false,
+													"properties": {
+														"background_color": { "type": "string" },
+														"description": { "type": "string" },
+														"locale": { "type": "string" },
+														"logo_alt_text": { "type": "string" },
+														"logo_uri": { "type": "string" },
+														"name": { "type": "string" },
+														"text_color": { "type": "string" }
+													},
+													"type": "object"
+												},
+												"type": ["array", "null"]
+											},
+											"query_id": { "type": "string" }
+										},
+										"type": "object"
+									},
+									"type": ["array", "null"]
+								},
+								"origin": { "type": "string" },
+								"transaction_data": {
+									"items": {
+										"additionalProperties": false,
+										"properties": {
+											"credential_ids": {
+												"items": { "type": "string" },
+												"type": ["array", "null"]
+											},
+											"encoded": { "type": "string" },
+											"hash_algorithms": {
+												"items": { "type": "string" },
+												"type": ["array", "null"]
+											},
+											"type": { "type": "string" }
+										},
+										"type": "object"
+									},
+									"type": ["array", "null"]
+								},
+								"verifier": {
+									"additionalProperties": false,
+									"properties": {
+										"authentications": {
+											"items": {
+												"additionalProperties": false,
+												"properties": {
+													"client_id": { "type": "string" },
+													"identity": {
+														"items": {
+															"additionalProperties": false,
+															"properties": {
+																"attribute": { "type": "string" },
+																"source": { "type": "string" },
+																"value": { "type": "string" }
+															},
+															"type": "object"
+														},
+														"type": ["array", "null"]
+													},
+													"prefix": { "type": "string" },
+													"root": { "type": "string" }
+												},
+												"type": "object"
+											},
+											"type": ["array", "null"]
+										}
+									},
+									"type": "object"
+								},
+								"version": { "type": "integer" }
+							},
+							"type": "object"
+						}
+					],
+					"type": "array"
+				}
+			}
+		},
+		{
+			"properties": { "output": { "type": ["array", "null"] } },
+			"required": ["error"]
+		}
+	],
+	"properties": {
+		"error": {
+			"additionalProperties": false,
+			"properties": {
+				"codes": { "items": { "type": "string" }, "type": ["array", "null"] },
+				"message": { "type": "string" }
+			},
+			"type": "object"
+		},
+		"output": {}
+	},
+	"required": ["output"],
+	"title": "session.view-response",
+	"type": "object"
+}

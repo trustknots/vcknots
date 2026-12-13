@@ -1,0 +1,79 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": {
+		"algorithm": { "type": "string" },
+		"at": { "format": "date-time", "type": "string" },
+		"authorities": {
+			"additionalProperties": {
+				"items": { "type": "string" },
+				"type": ["array", "null"]
+			},
+			"type": ["object", "null"]
+		},
+		"claim_display": {
+			"items": {
+				"additionalProperties": false,
+				"properties": {
+					"description": { "type": "string" },
+					"label": { "type": "string" },
+					"locale": { "type": "string" },
+					"path": {
+						"items": {
+							"anyOf": [
+								{ "type": "string" },
+								{ "minimum": 0, "type": "integer" },
+								{ "type": "null" }
+							]
+						},
+						"type": ["array", "null"]
+					}
+				},
+				"type": "object"
+			},
+			"type": ["array", "null"]
+		},
+		"display": {
+			"items": {
+				"additionalProperties": false,
+				"properties": {
+					"background_color": { "type": "string" },
+					"description": { "type": "string" },
+					"locale": { "type": "string" },
+					"logo_alt_text": { "type": "string" },
+					"logo_uri": { "type": "string" },
+					"name": { "type": "string" },
+					"text_color": { "type": "string" }
+				},
+				"type": "object"
+			},
+			"type": ["array", "null"]
+		},
+		"issuer": {
+			"additionalProperties": false,
+			"properties": {
+				"dns_names": {
+					"items": { "type": "string" },
+					"type": ["array", "null"]
+				},
+				"kind": { "type": "string" },
+				"uris": { "items": { "type": "string" }, "type": ["array", "null"] },
+				"value": { "type": "string" }
+			},
+			"type": "object"
+		},
+		"key_resolution": { "type": "string" },
+		"key_thumbprint": { "type": "string" },
+		"meta": {
+			"additionalProperties": {
+				"items": { "items": { "type": "string" }, "type": ["array", "null"] },
+				"type": ["array", "null"]
+			},
+			"type": ["object", "null"]
+		},
+		"raw_digest": { "type": "string" },
+		"root": { "type": "string" }
+	},
+	"title": "verification",
+	"type": "object"
+}

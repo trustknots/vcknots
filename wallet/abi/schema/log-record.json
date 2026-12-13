@@ -1,0 +1,29 @@
+{
+	"$defs": {
+		"log-attribute": {
+			"additionalProperties": false,
+			"properties": {
+				"group": {
+					"items": { "$ref": "#/$defs/log-attribute" },
+					"type": "array"
+				},
+				"key": { "type": "string" },
+				"value": { "type": ["string", "number", "boolean"] }
+			},
+			"type": "object"
+		}
+	},
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": {
+		"attributes": {
+			"items": { "$ref": "#/$defs/log-attribute" },
+			"type": ["array", "null"]
+		},
+		"level": { "type": "string" },
+		"message": { "type": "string" },
+		"time": { "format": "date-time", "type": "string" }
+	},
+	"title": "log-record",
+	"type": "object"
+}

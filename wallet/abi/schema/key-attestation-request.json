@@ -1,0 +1,29 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"properties": {
+		"audience": { "type": "string" },
+		"keys": {
+			"items": {
+				"additionalProperties": true,
+				"description": "Public JWK (RFC 7517); extension members are preserved.",
+				"type": "object"
+			},
+			"type": ["array", "null"]
+		},
+		"nonce": { "type": "string" },
+		"required": {
+			"additionalProperties": false,
+			"properties": {
+				"storage": { "items": { "type": "string" }, "type": ["array", "null"] },
+				"user_authentication": {
+					"items": { "type": "string" },
+					"type": ["array", "null"]
+				}
+			},
+			"type": "object"
+		}
+	},
+	"title": "key-attestation-request",
+	"type": "object"
+}

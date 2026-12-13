@@ -1,0 +1,38 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"additionalProperties": false,
+	"oneOf": [
+		{
+			"not": { "required": ["error"] },
+			"properties": {
+				"output": {
+					"maxItems": 2,
+					"minItems": 2,
+					"prefixItems": [
+						{ "format": "date-time", "type": "string" },
+						{ "type": "boolean" }
+					],
+					"type": "array"
+				}
+			}
+		},
+		{
+			"properties": { "output": { "type": ["array", "null"] } },
+			"required": ["error"]
+		}
+	],
+	"properties": {
+		"error": {
+			"additionalProperties": false,
+			"properties": {
+				"codes": { "items": { "type": "string" }, "type": ["array", "null"] },
+				"message": { "type": "string" }
+			},
+			"type": "object"
+		},
+		"output": {}
+	},
+	"required": ["output"],
+	"title": "issuances.next_attempt_at-response",
+	"type": "object"
+}
