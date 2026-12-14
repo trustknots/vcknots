@@ -549,10 +549,15 @@ go run ./examples/conformance_sdjwt "openid4vp://authorize?client_id=...&request
 **Always quote the URI** since it contains `?` and `&`.
 
 The run logs the `vct` and the disclosure names of the stored credential. For a `custom` plan,
-the test plan's dcql has to name that `vct`, and its `claims` are exactly what gets disclosed.
-Each entry is a claims path pointer, so a top-level claim is `["given_name"]` and a nested one
-is `["place_of_birth", "locality"]`. A claim the credential cannot deliver stops the run instead
-of presenting a partial set.
+the test plan's dcql has to name that `vct`. Each entry of `claims` is a claims path pointer, so
+a top-level claim is `["given_name"]` and a nested one is `["place_of_birth", "locality"]`.
+
+Without `claim_sets`, the `claims` are exactly what gets disclosed, and a claim the credential
+cannot deliver makes the wallet answer `access_denied` and stop instead of presenting a partial
+set. With `claim_sets`, every claim needs an `id` (a query without one is rejected with
+`invalid_request`). The wallet checks the options in order and discloses only the first one
+whose claims it can all deliver: it skips an option with a claim it cannot deliver, and stops
+only when no option can be delivered.
 
 ```
 level=INFO msg="Stored credential" id=... vct=urn:eu.europa.ec.eudi:pid:1 disclosures="[family_name given_name birthdate ...]"

@@ -549,9 +549,14 @@ go run ./examples/conformance_sdjwt "openid4vp://authorize?client_id=...&request
 `?` と `&` を含むので、**必ずクォートで囲むこと。**
 
 実行すると、保持している資格情報の `vct` と disclosure 名がログに出る。`custom` の計画では、
-テスト計画の dcql にその `vct` を書き、`claims` に書いたものがそのまま開示される。各要素は claims path pointer なので、
-最上位のクレームは `["given_name"]`、入れ子のものは `["place_of_birth", "locality"]` と書く。
-資格情報が出せないクレームを要求した場合は、一部だけ提示するのではなく実行が止まる。
+テスト計画の dcql にその `vct` を書く。`claims` の各要素は claims path pointer なので、最上位のクレームは
+`["given_name"]`、入れ子のものは `["place_of_birth", "locality"]` と書く。
+
+`claim_sets` を書かなければ、`claims` に書いたものがそのまま開示される。資格情報が出せないクレームが
+1 つでもあれば、一部だけ提示するのではなく、Verifier に `access_denied` を返して実行が止まる。
+`claim_sets` を書く場合は、各クレームに `id` が要る（無いと `invalid_request` で拒否される）。Wallet は
+選択肢を先頭から順に見て、すべてのクレームを出せる最初の選択肢だけを開示する。出せないクレームを含む
+選択肢は飛ばし、実行が止まるのは出せる選択肢が 1 つも無いときだけである。
 
 ```
 level=INFO msg="Stored credential" id=... vct=urn:eu.europa.ec.eudi:pid:1 disclosures="[family_name given_name birthdate ...]"
