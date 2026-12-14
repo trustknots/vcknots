@@ -16,11 +16,11 @@
 	"keywords": [],
 	"author": "",
 	"license": "Apache-2.0",
-	"packageManager": "pnpm@12.23.0",
+	"packageManager": "pnpm@12.28.0",
 	"dependencies": {
 		"@hono/node-server": "2.1.11",
 		"@trustknots/server-core": "workspace:*",
 		"@trustknots/vcknots": "workspace:*",
-		"hono": "4.13.21"
+		"hono": "5.0.0"
 	}
 }
