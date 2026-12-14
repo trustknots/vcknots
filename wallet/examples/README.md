@@ -410,10 +410,18 @@ On the [OIDF Conformance Suite](https://www.certification.openid.net/), create a
 | Field | Value | Reason |
 |---|---|---|
 | Credential Format | `sd_jwt_vc` | |
+| Credential Type | `custom` or `eudi_pid` | Either works. It decides the DCQL query the suite sends and the credential you load in Step 3 (see the table below). A credential that does not fit the plan makes the wallet answer `access_denied`: a positive module stops at `CheckIfAuthorizationEndpointError`, while `negative-test-claim-not-in-credential` and `negative-test-required-non-matching-credential`, which expect `access_denied`, pass by mistake |
 | Client Id Prefix | `x509_san_dns` | The wallet implements `redirect_uri` and `x509_san_dns` only, and `request_uri_signed` needs the certificate that `x509_san_dns` carries. `pre_registered` yields a client_id with no prefix; `decentralized_identifier` and `x509_hash` are rejected with `unsupported client_id prefix` |
 | Request Method | `request_uri_signed` | `x509_san_dns` carries its certificate in the x5c of a signed Request Object, so nothing else works |
 | VP Profile | `plain_vp` | |
 | Response Mode | `direct_post` | `dc_api` / `dc_api.jwt` go through the Digital Credentials API and are unimplemented. `direct_post.jwt` is not supported yet |
+
+The Credential Type decides the following.
+
+| Credential Type | DCQL query the suite sends | Credential to load in Step 3 | Modules it adds to the plan |
+|---|---|---|---|
+| `custom` | The `client.dcql` of Step 2 | `server_integration_sdjwt/example_sd_jwt.txt` (vct `urn:eu.europa.ec.eudi:pid:1`) | None |
+| `eudi_pid` | The suite's built-in PID query (vct `urn:eudi:pid:1`); `client.dcql` is not read | `conformance_sdjwt/example_eudi_pid_sd_jwt.txt` (vct `urn:eudi:pid:1`) | Four: one requesting every mandatory PID claim, and three requesting elements of `nationalities` or members of `place_of_birth` |
 
 ### Step 2: Configure the Test Plan JSON
 
@@ -430,7 +438,7 @@ On the [OIDF Conformance Suite](https://www.certification.openid.net/), create a
                 {
                     "id": "pid_credential",
                     "format": "dc+sd-jwt",
-                    "meta": { "vct_values": ["<vct of the credential you present>"] },
+                    "meta": { "vct_values": ["urn:eu.europa.ec.eudi:pid:1"] },
                     "claims": [
                         { "path": ["given_name"] },
                         { "path": ["family_name"] },
@@ -443,6 +451,10 @@ On the [OIDF Conformance Suite](https://www.certification.openid.net/), create a
     }
 }
 ```
+
+`urn:eu.europa.ec.eudi:pid:1` in `vct_values` is the vct of the `example_sd_jwt.txt` that
+Step 3 loads for a `custom` plan. Replace it with the vct of the credential you present if you
+use another one. An `eudi_pid` plan does not use `client.dcql`, so you can leave it out.
 
 **Leave `client.client_id` unset.** The suite then derives `x509_san_dns:<hostname>` from
 the response_uri hostname. A value that already carries the prefix makes it appear twice,
@@ -497,18 +509,32 @@ into a single JWK.
 
 ```bash
 cd /path/to/vcknots/wallet
+# A plan with Credential Type custom
 go run ./examples/conformance_sdjwt ./examples/server_integration_sdjwt/example_sd_jwt.txt
+# A plan with Credential Type eudi_pid
+go run ./examples/conformance_sdjwt ./examples/conformance_sdjwt/example_eudi_pid_sd_jwt.txt
 ```
 
-`example_sd_jwt.txt` works as is because its `cnf` holds the public key of
-`common.NewMockKeyEntry()`. **Any other credential needs that same key, or the Key Binding
-JWT fails.**
+The two differ in file name and in vct, so both can stay loaded. Both work as is because their
+`cnf` holds the public key of `common.NewMockKeyEntry()`. **Any other credential needs that
+same key, or the Key Binding JWT fails.**
+
+`example_eudi_pid_sd_jwt.txt` is a fictitious PID signed with a throwaway key for this test.
+It works for a `plain_vp` plan, where the suite does not verify the issuer signature of the
+credential, but not for a HAIP plan, which verifies the issuer's certificate chain.
 
 The wallet selects on `format`, `meta.vct_values` and `credential_sets` and presents the newest
 match that can disclose the requested `claims`, so a credential from an unrelated OID4VCI run is
 not presented for a dcql it does not match and no reload is needed. Two credentials that share the
 `vct` are a different matter, because the newest wins: keep only the one whose `cnf` holds the mock
 key.
+
+This matters for an `eudi_pid` plan. A PID received from the OID4VCI suite also has vct
+`urn:eudi:pid:1` and expires (after 23 hours when received in a non-HAIP plan). The wallet
+picks the newest without looking at the expiry, and an expired one fails the suite's checks,
+so load `example_eudi_pid_sd_jwt.txt` again right before running an `eudi_pid` plan.
+`server_integration_sdjwt+kbjwt/example_sd_jwt.txt` has vct `urn:eudi:pid:1` too, but it fails
+the suite's checks because it has no `typ` header: do not load it.
 
 ### Step 4: Run the Module
 
@@ -522,10 +548,10 @@ go run ./examples/conformance_sdjwt "openid4vp://authorize?client_id=...&request
 
 **Always quote the URI** since it contains `?` and `&`.
 
-The run logs the `vct` and the disclosure names of the stored credential. The test plan's
-dcql has to name that `vct`, and its `claims` are exactly what gets disclosed. Each entry is
-a claims path pointer, so a top-level claim is `["given_name"]` and a nested one is
-`["place_of_birth", "locality"]`. A claim the credential cannot deliver stops the run instead
+The run logs the `vct` and the disclosure names of the stored credential. For a `custom` plan,
+the test plan's dcql has to name that `vct`, and its `claims` are exactly what gets disclosed.
+Each entry is a claims path pointer, so a top-level claim is `["given_name"]` and a nested one
+is `["place_of_birth", "locality"]`. A claim the credential cannot deliver stops the run instead
 of presenting a partial set.
 
 ```
@@ -602,7 +628,8 @@ examples/
 │   ├── server_integration_sdjwt_kbjwt.go # SD-JWT integration test with kb-jwt
 │   └── example_sd_jwt.txt                 # Sample SD-JWT credential
 ├── conformance_sdjwt/
-│   └── conformance_sdjwt.go          # OpenID4VCI conformance test (receiving an SD-JWT VC)
+│   ├── conformance_sdjwt.go          # OpenID4VCI conformance test (receiving an SD-JWT VC)
+│   └── example_eudi_pid_sd_jwt.txt   # Fictitious PID presented in an OpenID4VP eudi_pid plan
 ├── custom_dispatcher/                 # Example: custom dispatcher implementation
 ├── custom_plugin/                     # Example: custom plugin implementation
 ├── README.md                          # This file
