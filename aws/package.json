@@ -33,7 +33,7 @@
 	},
 	"devDependencies": {
 		"@aws-sdk/client-sts": "3.1177.0",
-		"@types/node": "26.6.6",
+		"@types/node": "26.6.11",
 		"aws-sdk-client-mock": "4.1.0",
 		"typescript": "7.0.2"
 	}
