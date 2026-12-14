@@ -18,12 +18,13 @@
 	"author": "",
 	"license": "Apache-2.0",
 	"dependencies": {
+		"@hono/aws-lambda": "1.0.3",
 		"@hono/node-server": "2.1.11",
 		"@trustknots/aws": "workspace:*",
 		"@trustknots/server-core": "workspace:*",
 		"@trustknots/vcknots": "workspace:*",
 		"dotenv": "18.0.10",
-		"hono": "4.13.21"
+		"hono": "5.0.0"
 	},
 	"devDependencies": {
 		"@types/aws-lambda": "8.10.164",
