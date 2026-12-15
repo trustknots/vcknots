@@ -1107,12 +1107,7 @@ func TestOid4vpPresenter_ClientIDParsingAndRedirectMismatch(t *testing.T) {
 		// whether or not it matches the one the client_id names.
 		uri := "openid4vp://present?client_id=redirect_uri:http://a.example/cb&redirect_uri=http://b.example/cb&response_type=vp_token&nonce=n&dcql_query=" + testDcqlQueryParam + "&response_mode=direct_post"
 		_, err := p.ParsePresentationRequest(uri)
-		if err == nil {
-			t.Fatal("expected an error for redirect_uri with direct_post")
-		}
-		if !strings.Contains(err.Error(), "redirect_uri must not be present when response_mode is direct_post") {
-			t.Fatalf("unexpected error: %v", err)
-		}
+		require.ErrorContains(t, err, "redirect_uri must not be present when response_mode is direct_post")
 	})
 
 	t.Run("client_id with duplicate prefix", func(t *testing.T) {
@@ -1131,13 +1126,8 @@ func TestOid4vpPresenter_ClientIDParsingAndRedirectMismatch(t *testing.T) {
 		// Trailing whitespace should be trimmed
 		uri := "openid4vp://present?client_id=redirect_uri:https://example.com/cb%20&response_type=vp_token&nonce=n&dcql_query=" + testDcqlQueryParam + "&response_mode=direct_post&response_uri=https://example.com/cb"
 		req, err := p.ParsePresentationRequest(uri)
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		// Should successfully parse after trimming
-		if req.ClientID != "redirect_uri:https://example.com/cb" {
-			t.Fatalf("expected trimmed client_id, got: %s", req.ClientID)
-		}
+		require.NoError(t, err)
+		assert.Equal(t, "redirect_uri:https://example.com/cb", req.ClientID)
 	})
 }
 
