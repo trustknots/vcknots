@@ -75,7 +75,7 @@ OpenID for Verifiable Presentations の表の備考欄では、`[Verifier]` ま�
 
 - Request Object を受け入れるのは、署名されていて `x509_san_dns` の Client Identifier Prefix を使う場合だけである（[Client Identifier Prefix](#wallet-client-identifier-prefix) を参照）。
 - `typ` ヘッダは `oauth-authz-req+jwt` でなければならず、`iss` クレームは無視する（Section 5）。
-- `x5c` の証明書チェーンは、有効期間を含めて `Oid4vpPresenter.X509TrustChainRoots` に対して検証し、このフィールドが未設定のとき（既定）はシステムの信頼ストアに対して検証する。Extended Key Usage に `serverAuth` を含まないリーフ証明書は拒否する。
+- `x5c` の証明書チェーンは、有効期間を含めて `Oid4vpPresenter.X509TrustChainRoots` に対して検証し、このフィールドが未設定のとき（既定）はシステムの信頼ストアに対して検証する。リーフからトラストアンカーまでの経路上の証明書（アンカーを含む）に、Extended Key Usage が `serverAuth` も `anyExtendedKeyUsage` も含まないものがあれば拒否する。Extended Key Usage の拡張が無い、または空である証明書は、この点では制限されない。
 - 失効は、チェーンの各証明書について、その証明書が示す OCSP レスポンダで確認し、OCSP レスポンダを示していない証明書は CRL 配布点で確認する。OCSP では、有効で期限内の `good` か `revoked` の応答のうち最初のものが結果を決め、そのような応答を返すレスポンダが無ければリクエストを拒否する。OCSP が無い場合は、すべての配布点から発行者が署名した期限内の CRL を取得でき、その証明書が載っていない場合を除いて、リクエストを拒否する。
 - テスト専用の `Oid4vpPresenter.InsecureSkipX509Verify` を設定すると、チェーンの検証と失効の確認は省かれる。
 - 署名はリーフ証明書の鍵で検証する。`exp` が過ぎているか、`nbf` か `iat` が未来の時刻である Request Object は、1 分の時計のずれを許したうえで拒否する。
