@@ -179,6 +179,7 @@ export const createDynamoDbDirectPostStateStore = (
     if (state == null || state.trim() === '') {
       return errorResult('state is required for VP audience validation')
     }
+    const now = Date.now()
     try {
       const result = await client.send(
         new UpdateCommand({
@@ -191,7 +192,7 @@ export const createDynamoDbDirectPostStateStore = (
           ExpressionAttributeValues: {
             ':processing': 'processing',
             ':registered': 'registered',
-            ':now': Date.now(),
+            ':now': now,
           },
           ReturnValues: 'ALL_NEW',
         })
@@ -201,9 +202,32 @@ export const createDynamoDbDirectPostStateStore = (
       return { ok: true as const, transactionId: item.transaction_id }
     } catch (error) {
       if (isConditionalCheckFailed(error)) {
+        // Like the Firestore store, remove an expired binding instead of leaving it for TTL.
+        await deleteIfExpired(state, now)
         return errorResult('unknown or expired state')
       }
       throw error
+    }
+  }
+
+  /**
+   * Deletes the binding only if it had expired at `now`, so one that a concurrent `reserve`
+   * has just recreated survives. A failure here does not change the caller's result.
+   */
+  const deleteIfExpired = async (state: string, now: number) => {
+    try {
+      await client.send(
+        new DeleteCommand({
+          TableName: tableName,
+          Key: { id: keyOf(state) },
+          ConditionExpression: 'expires_at < :now',
+          ExpressionAttributeValues: { ':now': now },
+        })
+      )
+    } catch (error) {
+      if (!isConditionalCheckFailed(error)) {
+        console.warn('[dynamodb-direct-post-state-store] failed to delete expired state:', error)
+      }
     }
   }
 
