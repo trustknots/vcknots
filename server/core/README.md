@@ -6,6 +6,7 @@ This package contains the shared server bootstrap, Hono app factory, shared rout
 
 - `server/single`
 - `server/google-cloud`
+- `server/aws`
 
 Package name: `@trustknots/server-core`
 
@@ -103,6 +104,8 @@ The state follows an explicit lifecycle: `reserved` → `registered` → `proces
 If VP verification fails after `acquire`, the state remains in `processing` until its TTL expires or `DELETE /presentation-transaction/:transactionId` is called. During that window, both retrying the same `/callback` and issuing a new `/request` with the same `state` will return `invalid_request`. This is intentional to prevent duplicate VP verification.
 
 For a Firestore-backed implementation example, see the [Google Cloud server README](../google-cloud/README.md#vpaudtransactionstore-firestore-implementation).
+
+For a DynamoDB-backed implementation, see [`server/aws/src/utils/dynamodb-direct-post-state-store.ts`](../aws/src/utils/dynamodb-direct-post-state-store.ts).
 
 ## Build
 
