@@ -19,7 +19,7 @@ OpenID for Verifiable Presentations の表の備考欄では、`[Verifier]` ま�
 | [4.1](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html#section-4.1) | Credential Offer | `credential_offer`（Pre-Authorized Code） | `v0.6.0` 以降<br />✅ 生成 | ✅ 解析 | `credential_offer_uri` による参照方式は対象外。 |
 | [3.5](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html#section-3.5) | Transaction Code | `tx_code` | `v0.6.0` 以降<br />✅ 発行・検証 | ✅ 送信 | Pre-Authorized Code Flow で使用。 |
 | [A.1](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html#appendix-A.1) | Credential Format | `jwt_vc_json` | `v0.6.0` 以降<br />✅ 発行 | ✅ 受領 |  |
-| [A.3](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html#appendix-A.3) | Credential Format | `dc+sd-jwt`（SD-JWT VC） | `v0.6.0` 以降<br />✅ 発行 | ✅ 受領 |  |
+| [A.3](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html#appendix-A.3) | Credential Format | `dc+sd-jwt`（SD-JWT VC） | `v0.6.0` 以降<br />✅ 発行 | ✅ 受領 | Token Status List は未対応。 |
 | [A.2](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html#name-mobile-documents-or-mdocs-i) | Credential Format | `mso_mdoc` | ❌ | ❌ |  |
 | [6](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html#section-6) | Token Endpoint | Access Token の発行 | `v0.6.0` 以降<br />✅ | ✅ | Pre-Authorized Code に対応。 |
 | [13.2](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html#section-13.2) | Client Authentication | `private_key_jwt` | `v0.6.0` 以降<br />✅ 検証 | ✅ 送信 | 登録済み OAuth client の Token Endpoint 認証方式。Wallet が対応するのは `private_key_jwt` と `none`（既定）だけで、`client_secret_basic` には対応していません。そのため `token_endpoint_auth_methods_supported` を省略する Authorization Server は利用できません（RFC 8414 §2）。関連節: [6.1](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html#section-6.1) |
@@ -60,7 +60,7 @@ OpenID for Verifiable Presentations の表の備考欄では、`[Verifier]` ま�
 | [Appendix A](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#appendix-A) | Digital Credentials API | Digital Credential API／DC API | ❌ | ❌ | [Wallet] Wallet は Authorization Request の URI でのみ起動される。予約された `origin` の Client Identifier Prefix は、Section 5.9.3 の要求どおり拒否する。 |
 | [Appendix B.1](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#appendix-B.1) | Credential Format | `jwt_vc_json`形式 | `v0.7.0` 以降<br />✅ | ✅ | [Wallet] [詳細](#wallet-jwt-vc-json) |
 | [Appendix B.2](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#appendix-B.2) | Credential Format | `mso_mdoc`（Mobile Documents／mdocs） | ❌ | ❌ | [Wallet] このフォーマットの Credential Query を含む要求は `vp_formats_not_supported` で拒否する（[DCQL](#wallet-dcql) を参照）。 |
-| [Appendix B.3](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#appendix-B.3) | Credential Format | SD-JWT-VC形式（`dc+sd-jwt`） | `v0.7.0` 以降<br />✅ | ✅ | [Verifier] 署名アルゴリズムは ES256 のみ対応。 |
+| [Appendix B.3](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#appendix-B.3) | Credential Format | SD-JWT-VC形式（`dc+sd-jwt`） | `v0.7.0` 以降<br />✅ | ✅ | Token Status List は未対応。<br />[Verifier] 署名アルゴリズムは ES256 のみ対応。 |
 | [Appendix B.3.6](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#appendix-B.3.6) | Holder Binding | SD-JWT VC Key Binding／KB-JWT | `v0.7.0` 以降<br />✅ | ✅ | [Verifier] 署名アルゴリズムは ES256 のみ対応。<br />[Wallet] [詳細](#wallet-key-binding) |
 
 ### Wallet の備考 {#oid4vp-wallet-notes}

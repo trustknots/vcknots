@@ -1,7 +1,7 @@
 import 'dotenv/config'
+import { handle } from '@hono/aws-lambda'
+import type { LambdaEvent, LambdaContext, APIGatewayProxyResult } from '@hono/aws-lambda'
 import { serve } from '@hono/node-server'
-import { handle } from 'hono/aws-lambda'
-import type { LambdaEvent, LambdaContext, APIGatewayProxyResult } from 'hono/aws-lambda'
 import { createVerifierApp } from '../apps/create-verifier-app.js'
 
 const { app, initialize } = createVerifierApp()

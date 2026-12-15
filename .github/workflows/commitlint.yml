@@ -17,7 +17,7 @@ jobs:
               with:
                   fetch-depth: 0
 
-            - uses: actions/setup-node@v7.1.0
+            - uses: actions/setup-node@v7.2.0
               with:
                   node-version-file: .nvmrc
 
@@ -25,6 +25,4 @@ jobs:
               run: corepack enable && pnpm install --frozen-lockfile
 
             - name: Lint commits
-              uses: wagoid/commitlint-github-action@v6.2.1
-              with:
-                  configFile: commitlint.config.cjs
+              run: pnpm commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }}
