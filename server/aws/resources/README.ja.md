@@ -117,7 +117,7 @@ Issuer は `@trustknots/aws` の `dynamodbIssuerMetadataStore`、`kmsIssuerSigna
 | DpopProofJtisTable | `jwkThumbprint:jti`のSHA-256（hex） | あり（`ttl`） | リプレイ防止用に、proof鍵ごとの使用済みDPoP proofの`jti` |
 | OAuthClientAssertionJtisTable | `[client_id, jti]` のハッシュ（SHA-256、hex） | あり（`ttl`） | 使用済みの `private_key_jwt` `client_assertion` の jti（リプレイ防止） |
 | VerifierTransactionsTable | Transaction ID | あり（`ttl`） | ウォレットの応答を待つVPリクエストのtransaction（DCQLクエリ、`client_id`、`nonce`、`state`） |
-| VerifierStatesTable | `state`のSHA-256（hex） | あり（`ttl`） | `direct_post`の`state`とtransaction IDの対応。リクエスト時に予約・登録し、ウォレットの応答時に`processing`へ原子的に遷移させる（1回のみ） |
+| VerifierStatesTable | `<verifier>#<state>`：VerifierのベースURLのMD5（base64url。Firestoreストアの`verifiers/<md5>/`パスと同じ）と`state`のSHA-256（hex）。生の`state`と`verifier_url`は属性として保存 | あり（`ttl`） | `direct_post`の`state`とtransaction IDの対応。リクエスト時に予約・登録し、ウォレットの応答時に`processing`へ原子的に遷移させる（1回のみ） |
 
 `id` 以外の属性（メタデータ本体、`expires_at`、`ttl` など）はアプリケーションが書き込みます。TTL を使うテーブル（PreCodesTable / NoncesTable / RequestObjectsTable / AllowedCredentialConfigurationsTable / DpopProofJtisTable / OAuthClientAssertionJtisTable / VerifierTransactionsTable / VerifierStatesTable）では、`expires_at` はアプリケーションレベルの有効期限で **epoch ミリ秒**（Firestore / in-memory プロバイダと揃えた期限判定に使用）、`ttl` は DynamoDB TTL 専用の **epoch 秒**属性です。
 

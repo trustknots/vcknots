@@ -117,7 +117,7 @@ Billing is on-demand (`PAY_PER_REQUEST`). Tables use `RETAIN` on stack deletion 
 | DpopProofJtisTable | SHA-256 (hex) of `jwkThumbprint:jti` | yes (`ttl`) | Used DPoP proof `jti` per proof key, for replay protection |
 | OAuthClientAssertionJtisTable | Hash of `[client_id, jti]` (SHA-256, hex) | yes (`ttl`) | Used `private_key_jwt` `client_assertion` jti values (replay protection) |
 | VerifierTransactionsTable | Transaction ID | yes (`ttl`) | VP request transaction (DCQL query, `client_id`, `nonce`, `state`) awaiting the wallet's response |
-| VerifierStatesTable | SHA-256 (hex) of `state` | yes (`ttl`) | `direct_post` `state` → transaction id binding, reserved and registered on request, then atomically moved to `processing` (once only) on the wallet's response |
+| VerifierStatesTable | `<verifier>#<state>`: base64url MD5 of the verifier base URL (as in the Firestore store's `verifiers/<md5>/` path) and SHA-256 (hex) of `state`; the raw `state` and `verifier_url` are stored as attributes | yes (`ttl`) | `direct_post` `state` → transaction id binding, reserved and registered on request, then atomically moved to `processing` (once only) on the wallet's response |
 
 Attributes other than `id` (metadata body, `expires_at`, `ttl`, and so on) are written by the application. For the TTL-enabled tables (PreCodesTable / NoncesTable / RequestObjectsTable / AllowedCredentialConfigurationsTable / DpopProofJtisTable / OAuthClientAssertionJtisTable / VerifierTransactionsTable / VerifierStatesTable), `expires_at` is the application-level expiry in **epoch milliseconds** (used for expiry checks, matching the Firestore / in-memory providers) and `ttl` is a separate **epoch-seconds** attribute used only by DynamoDB TTL.
 

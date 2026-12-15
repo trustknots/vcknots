@@ -91,7 +91,8 @@ export class DataStores extends Construct {
       timeToLiveAttribute: 'ttl',
     });
 
-    // OpenID4VP `state` → transaction id bindings for `direct_post`, keyed by SHA-256 of the state.
+    // OpenID4VP `state` → transaction id bindings for `direct_post`, keyed per verifier
+    // by `<md5(verifier base URL)>#<sha256(state)>`.
     this.verifierStatesTable = new dynamodb.Table(this, 'VerifierStatesTable', {
       ...baseTableProps,
       // `expires_at` is app-level epoch ms; DynamoDB TTL uses the epoch-seconds `ttl` attribute.

@@ -59,14 +59,18 @@ export function createVerifierApp(options?: VcknotsOptions) {
   const certificateStore = secretsManagerVerifierCertificateStore({
     secretPrefix: process.env.VERIFIER_CERTIFICATE_SECRET_PREFIX,
   })
-  // The state → transaction id binding is a server-layer concern, so it is injected into the
-  // router rather than registered as a library provider. Without it the router falls back to an
-  // in-memory map, which is not shared across Lambda instances.
-  const vpAudTransactionStore = createDynamoDbDirectPostStateStore({
-    tableName: verifierStatesTableName,
-  })
   const { app, context } = createBaseApp(
-    (context, baseUrl) => createVerifierRouter(context, baseUrl, { vpAudTransactionStore }),
+    (context, baseUrl) =>
+      createVerifierRouter(context, baseUrl, {
+        // The state → transaction id binding is a server-layer concern, so it is injected into
+        // the router rather than registered as a library provider. Without it the router falls
+        // back to an in-memory map, which is not shared across Lambda instances. It is created
+        // here so it is keyed by the resolved base URL, which identifies this verifier.
+        vpAudTransactionStore: createDynamoDbDirectPostStateStore({
+          tableName: verifierStatesTableName,
+          verifierUrl: baseUrl,
+        }),
+      }),
     { port, baseUrl: process.env.VERIFIER_BASE_URL },
     {
       ...options,

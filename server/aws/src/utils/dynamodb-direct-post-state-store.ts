@@ -6,8 +6,12 @@ import type { DirectPostVpAudTransactionStore } from '@trustknots/server-core'
 const DEFAULT_TTL_MS = 5 * 60 * 1000
 
 type StoredState = {
-  /** SHA-256 (hex) of `state`. */
+  /** `<verifier key>#<SHA-256 (hex) of state>`; see `keyOf`. */
   id: string
+  /** The OAuth `state` as received, kept for inspection (the key holds only its hash). */
+  state: string
+  /** Base URL of the verifier that created the binding. */
+  verifier_url: string
   transaction_id: string
   reservation_token: string
   status: 'reserved' | 'registered' | 'processing'
@@ -18,7 +22,11 @@ type StoredState = {
 }
 
 // `state` is chosen by the client, so hash it to keep arbitrary values safe as a key.
-const stateToId = (state: string) => createHash('sha256').update(state).digest('hex')
+const hashState = (state: string) => createHash('sha256').update(state).digest('hex')
+
+// Same verifier identifier as the Firestore store's `verifiers/<md5(verifierUrl)>/` path.
+const hashVerifierUrl = (verifierUrl: string) =>
+  createHash('md5').update(verifierUrl).digest('base64url')
 
 // DynamoDB TTL expects epoch seconds; round up so TTL never deletes before the real (ms) expiry.
 const toTtl = (expiresAtMs: number) => Math.ceil(expiresAtMs / 1000)
@@ -32,11 +40,18 @@ const errorResult = (error_description: string) => ({
 })
 
 export const createDynamoDbDirectPostStateStore = (
-  options: DynamoDbProviderOptions & { tableName: string; ttlMs?: number }
+  options: DynamoDbProviderOptions & {
+    tableName: string
+    /** Base URL of this verifier. Bindings are keyed per verifier, as in the Firestore store. */
+    verifierUrl: string
+    ttlMs?: number
+  }
 ): DirectPostVpAudTransactionStore => {
   const client = resolveDynamoDbDocumentClient(options)
-  const { tableName } = options
+  const { tableName, verifierUrl } = options
   const ttlMs = options.ttlMs ?? DEFAULT_TTL_MS
+  const verifierKey = hashVerifierUrl(verifierUrl)
+  const keyOf = (state: string) => `${verifierKey}#${hashState(state)}`
 
   // Each operation is a single conditional write on one item, which DynamoDB applies atomically:
   // of concurrent callers on the same state, only one passes the condition.
@@ -52,7 +67,9 @@ export const createDynamoDbDirectPostStateStore = (
         new PutCommand({
           TableName: tableName,
           Item: {
-            id: stateToId(state),
+            id: keyOf(state),
+            state,
+            verifier_url: verifierUrl,
             transaction_id: '',
             reservation_token: reservationToken,
             status: 'reserved',
@@ -86,7 +103,7 @@ export const createDynamoDbDirectPostStateStore = (
       await client.send(
         new UpdateCommand({
           TableName: tableName,
-          Key: { id: stateToId(state) },
+          Key: { id: keyOf(state) },
           UpdateExpression:
             'SET transaction_id = :transactionId, #status = :registered, expires_at = :expiresAt, #ttl = :ttl',
           ConditionExpression:
@@ -128,7 +145,7 @@ export const createDynamoDbDirectPostStateStore = (
       const result = await client.send(
         new GetCommand({
           TableName: tableName,
-          Key: { id: stateToId(state) },
+          Key: { id: keyOf(state) },
           ConsistentRead: true,
         })
       )
@@ -166,7 +183,7 @@ export const createDynamoDbDirectPostStateStore = (
       const result = await client.send(
         new UpdateCommand({
           TableName: tableName,
-          Key: { id: stateToId(state) },
+          Key: { id: keyOf(state) },
           UpdateExpression: 'SET #status = :processing',
           ConditionExpression:
             'attribute_exists(id) AND expires_at >= :now AND #status = :registered',
@@ -196,7 +213,7 @@ export const createDynamoDbDirectPostStateStore = (
       await client.send(
         new DeleteCommand({
           TableName: tableName,
-          Key: { id: stateToId(state) },
+          Key: { id: keyOf(state) },
           ConditionExpression: 'transaction_id = :transactionId',
           ExpressionAttributeValues: { ':transactionId': transactionId },
         })
@@ -211,7 +228,7 @@ export const createDynamoDbDirectPostStateStore = (
       await client.send(
         new DeleteCommand({
           TableName: tableName,
-          Key: { id: stateToId(state) },
+          Key: { id: keyOf(state) },
           ConditionExpression: '#status = :reserved AND reservation_token = :reservationToken',
           ExpressionAttributeNames: { '#status': 'status' },
           ExpressionAttributeValues: {
