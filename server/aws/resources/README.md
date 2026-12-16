@@ -213,7 +213,7 @@ pnpm build
 
 ## Deploy
 
-Use the deploy script (runs `cdk bootstrap` then `cdk deploy`). CDK runs via `tsx` (`cdk.json`), which does not type-check, so the script runs `tsc --noEmit` first; `pnpm build` is not required.
+Use the deploy script (runs `cdk bootstrap` then `cdk deploy`). The Lambda bundles import the workspace packages (`@trustknots/aws`, `@trustknots/server-core`, `@trustknots/vcknots`) from their built `lib/`, so the script builds them first; a stale `lib/` would otherwise be deployed. CDK runs via `tsx` (`cdk.json`), which does not type-check, so the script then runs `tsc --noEmit`. Building this package (`pnpm build`) is not required.
 
 ```bash
 # from project root

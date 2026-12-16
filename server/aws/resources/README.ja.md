@@ -213,7 +213,7 @@ pnpm build
 
 ## デプロイ
 
-デプロイスクリプトを使用します（`cdk bootstrap` の後に `cdk deploy` を実行）。CDK は `tsx` 経由で実行されます（`cdk.json`）。`tsx` は型チェックを行わないため、スクリプトは先に `tsc --noEmit` を実行します。`pnpm build` は不要です。
+デプロイスクリプトを使用します（`cdk bootstrap` の後に `cdk deploy` を実行）。Lambda のバンドルはワークスペースのパッケージ（`@trustknots/aws`、`@trustknots/server-core`、`@trustknots/vcknots`）をビルド済みの `lib/` から取り込むため、スクリプトは最初にそれらをビルドします（ビルドしないと古い `lib/` がデプロイされます）。CDK は `tsx` 経由で実行されます（`cdk.json`）。`tsx` は型チェックを行わないため、スクリプトは続けて `tsc --noEmit` を実行します。このパッケージ自体のビルド（`pnpm build`）は不要です。
 
 ```bash
 # プロジェクトルートから

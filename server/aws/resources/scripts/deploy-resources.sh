@@ -96,6 +96,11 @@ aws sts get-caller-identity
 echo "==> CDK account: ${CDK_DEFAULT_ACCOUNT}"
 echo "==> CDK region: ${CDK_DEFAULT_REGION}"
 
+# The Lambda bundles import the workspace packages (@trustknots/aws, server-core, vcknots) through
+# their built lib/, which is not in Git. Build them so a stale lib/ is never deployed.
+echo "==> Build workspace dependencies"
+pnpm --filter "@trustknots/server-aws^..." run build
+
 # cdk.json runs the app with tsx, which strips types without checking them; type-check first.
 echo "==> Type check"
 pnpm exec tsc --noEmit
