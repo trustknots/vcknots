@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { resolve } from 'node:path'
 import { afterEach, describe, it } from 'node:test'
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
 import { mockClient } from 'aws-sdk-client-mock'
@@ -14,11 +16,17 @@ describe('TX_CODE_PEPPER', () => {
     process.env.TX_CODE_PEPPER = original
   })
 
-  // The import above already succeeded; this checks it keeps working without the pepper, so
-  // servers that never hash tx_code (the Verifier) can import @trustknots/aws.
-  it('is not required to import the package', async () => {
-    delete process.env.TX_CODE_PEPPER
-    await assert.doesNotReject(import('../src/index'))
+  // Servers that never hash tx_code (the Verifier) must be able to import @trustknots/aws without
+  // the pepper. This process already evaluated the package with the pepper set, so import it for
+  // the first time in a child process that does not have it.
+  it('is not required to import the package', () => {
+    const { TX_CODE_PEPPER: _, ...env } = process.env
+    const result = spawnSync(
+      process.execPath,
+      ['--import', 'tsx', '--eval', "require('./src/index')"],
+      { cwd: resolve(__dirname, '..'), env, encoding: 'utf8' }
+    )
+    assert.equal(result.status, 0, result.stderr)
   })
 
   it('is required to construct the pre-authorized code store', () => {
