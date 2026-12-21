@@ -16,16 +16,16 @@ export class ResourcesStack extends cdk.Stack {
     const verifierApi = new VerifierApi(this, 'VerifierApi', dataStores);
 
     new cdk.CfnOutput(this, 'IssuerApiUrl', {
-      value: issuerApi.lambdaApi.restApi.url,
-      description: 'Issuer API Gateway invoke URL',
+      value: issuerApi.lambdaApi.httpApi.apiEndpoint,
+      description: 'Issuer API Gateway (HTTP API) invoke URL',
     });
     new cdk.CfnOutput(this, 'AuthzApiUrl', {
-      value: authzApi.lambdaApi.restApi.url,
-      description: 'Authz API Gateway invoke URL',
+      value: authzApi.lambdaApi.httpApi.apiEndpoint,
+      description: 'Authz API Gateway (HTTP API) invoke URL',
     });
     new cdk.CfnOutput(this, 'VerifierApiUrl', {
-      value: verifierApi.lambdaApi.restApi.url,
-      description: 'Verifier API Gateway invoke URL',
+      value: verifierApi.lambdaApi.httpApi.apiEndpoint,
+      description: 'Verifier API Gateway (HTTP API) invoke URL',
     });
     new cdk.CfnOutput(this, 'IssuersTableName', {
       value: dataStores.issuersTable.tableName,

@@ -49,9 +49,9 @@ server/aws/
 
 ResourcesStack
 ├── DataStores (construct/data)
-├── IssuerApi  (construct/api) → Lambda + REST API (vcknots-issuer-{stage})
-├── AuthzApi   (construct/api) → Lambda + REST API (vcknots-authz-{stage})
-└── VerifierApi (construct/api) → Lambda + REST API (vcknots-verifier-{stage})
+├── IssuerApi  (construct/api) → Lambda + HTTP API (vcknots-issuer-{stage})
+├── AuthzApi   (construct/api) → Lambda + HTTP API (vcknots-authz-{stage})
+└── VerifierApi (construct/api) → Lambda + HTTP API (vcknots-verifier-{stage})
 ```
 
 ### Lambda ハンドラ
@@ -74,20 +74,21 @@ Issuer は `@trustknots/aws` の `dynamodbIssuerMetadataStore`、`kmsIssuerSigna
 
 各ロールは共通の `LambdaApi` construct（`lib/construct/api/lambda-api.ts`）を使用します。
 
-物理名（ロググループ、REST API 名）には `API_STAGE` から取得したデプロイステージが含まれ、同一アカウント/リージョン内で複数ステージを共存させられます。
+物理名（ロググループ、API 名）には `DEPLOY_STAGE` から取得したデプロイステージが含まれ、同一アカウント/リージョン内で複数ステージを共存させられます。
 
 | リソース | 設定 |
 |---|---|
-| API 種別 | `{proxy+}` 付き `LambdaRestApi` |
-| ステージ | `API_STAGE` 環境変数（既定: `test`；デプロイ時の `--stage` または `scripts/.env` で設定） |
-| CORS | `defaultCorsPreflightOptions`: `prod` 以外のステージは全オリジン許可；`prod` は `CORS_ALLOWED_ORIGINS`（カンマ区切りの HTTPS オリジン）が必須。メソッド: GET, POST, DELETE, OPTIONS |
+| API 種別 | HTTP API（`HttpApi`）。`$default` ルートで、すべてのパスとメソッドを Lambda に渡す（`HttpLambdaIntegration`、ペイロード形式 2.0） |
+| API Gateway のステージ | `$default`（自動デプロイ、スロットリング: バースト 100 / レート 50）。URL のルートで公開されるため、URL にステージ名のパスは付かない: `https://{api-id}.execute-api.{region}.amazonaws.com` |
+| デプロイステージ | `DEPLOY_STAGE` 環境変数（既定: `test`；デプロイ時の `--stage` または `scripts/.env` で設定）。物理名と下記の CORS の判定に使う。URL には含まれない |
+| CORS | `corsPreflight`: `prod` 以外のステージは全オリジン許可；`prod` は `CORS_ALLOWED_ORIGINS`（カンマ区切りの HTTPS オリジン）が必須。メソッド: GET, POST, DELETE, OPTIONS |
 | Lambda ランタイム | Node.js 24（`NODEJS_24_X`、ARM64） |
 | タイムアウト | 29 秒 |
 | メモリ | 512 MB |
 | ログ保持 | 1 週間 |
-| `API_GATEWAY_ID`、`API_STAGE` | ランタイムで API Gateway のデフォルト URL を組み立てるために使用 |
+| `API_GATEWAY_ID` | ランタイムでベース URL（`https://{API_GATEWAY_ID}.execute-api.{AWS_REGION}.amazonaws.com`）を組み立てるために使用。ベース URL は issuer / authz / verifier の識別子にもなる |
 
-| Lambda | ロググループ（`{stage}` = `API_STAGE`） | REST API 名 | 環境変数 |
+| Lambda | ロググループ（`{stage}` = `DEPLOY_STAGE`） | API 名 | 環境変数 |
 |---|---|---|---|
 | Issuer | `/vcknots/{stage}/issuer` | `vcknots-issuer-{stage}` | `ISSUERS_TABLE_NAME`、`NONCES_TABLE_NAME`、`PRE_CODES_TABLE_NAME`、`AUTHZ_BASE_URL`、`AUTHZ_OAUTH_CLIENTS_TABLE_NAME`、`AUTHZ_OAUTH_POLICIES_TABLE_NAME`、`ALLOWED_CREDENTIAL_CONFIGURATIONS_TABLE_NAME`、`DPOP_PROOF_JTIS_TABLE_NAME`、`TX_CODE_PEPPER` |
 | Authz | `/vcknots/{stage}/authz` | `vcknots-authz-{stage}` | `AUTH_SERVERS_TABLE_NAME`、`PRE_CODES_TABLE_NAME`、`NONCES_TABLE_NAME`、`AUTHZ_OAUTH_CLIENTS_TABLE_NAME`、`AUTHZ_OAUTH_POLICIES_TABLE_NAME`、`ALLOWED_CREDENTIAL_CONFIGURATIONS_TABLE_NAME`、`DPOP_PROOF_JTIS_TABLE_NAME`、`OAUTH_CLIENT_ASSERTION_JTIS_TABLE_NAME`、`TX_CODE_PEPPER` |
@@ -96,6 +97,8 @@ Issuer は `@trustknots/aws` の `dynamodbIssuerMetadataStore`、`kmsIssuerSigna
 `TX_CODE_PEPPER` はデプロイ時の環境変数から読み込まれ（[デプロイ](#デプロイ)参照）、Issuer/Authz Lambda の環境変数に注入されます。未設定の場合、CDK synth はすぐに失敗します。
 
 `lib/construct/api/` のロール別 construct が DynamoDB テーブル、IAM、環境変数を接続します。
+
+ベース URL にステージ名のパスを付けないのは、OID4VCI と RFC 8414 が、識別子のホストとパスの間に `/.well-known/...` を入れてメタデータの URL を作るためです。ステージ名のパス（`.../test`）があると、ウォレットは `/.well-known/oauth-authorization-server/test` を取りに来ます。API Gateway はこれを存在しないステージ宛てとして扱い、Lambda に届く前に拒否します。
 
 カスタムドメイン（ACM / Route 53）は未設定です。
 
@@ -196,7 +199,7 @@ pnpm install
 
 ```bash
 cp server/aws/resources/scripts/.env.example server/aws/resources/scripts/.env
-# API_STAGE、AWS_PROFILE、CORS_ALLOWED_ORIGINS（API_STAGE=prod 時は必須）などを編集
+# DEPLOY_STAGE、AWS_PROFILE、CORS_ALLOWED_ORIGINS（DEPLOY_STAGE=prod 時は必須）などを編集
 ```
 
 ## ビルド
@@ -239,8 +242,8 @@ TX_CODE_PEPPER=<your-tx-code-pepper-here> pnpm run deploy -- --profile vc-knots
 | フラグ / 環境変数 | 説明 |
 |---|---|
 | `--profile` | AWS プロファイル（任意；省略時は CLI の既定値を使用） |
-| `--stage` | API Gateway ステージ名（既定: `test`）。CDK synth 時の `API_STAGE` にも設定される |
-| `CORS_ALLOWED_ORIGINS` | API Gateway CORS 用のカンマ区切り HTTPS オリジン（**`API_STAGE=prod` 時は必須**） |
+| `--stage` | デプロイステージ名（既定: `test`）。CDK synth 時の `DEPLOY_STAGE` に設定される（物理名と CORS に使用）。API の URL には含まれない |
+| `CORS_ALLOWED_ORIGINS` | API Gateway CORS 用のカンマ区切り HTTPS オリジン（**`DEPLOY_STAGE=prod` 時は必須**） |
 | `TX_CODE_PEPPER` | `tx_code` HMAC ハッシュ化用の秘密 pepper。Issuer/Authz Lambda の環境変数に注入される（**常に必須**） |
 | `STACK_NAME` | CloudFormation スタック名（既定: `ResourcesStack`） |
 

@@ -49,9 +49,9 @@ server/aws/
 
 ResourcesStack
 ├── DataStores (construct/data)
-├── IssuerApi  (construct/api) → Lambda + REST API (vcknots-issuer-{stage})
-├── AuthzApi   (construct/api) → Lambda + REST API (vcknots-authz-{stage})
-└── VerifierApi (construct/api) → Lambda + REST API (vcknots-verifier-{stage})
+├── IssuerApi  (construct/api) → Lambda + HTTP API (vcknots-issuer-{stage})
+├── AuthzApi   (construct/api) → Lambda + HTTP API (vcknots-authz-{stage})
+└── VerifierApi (construct/api) → Lambda + HTTP API (vcknots-verifier-{stage})
 ```
 
 ### Lambda handlers
@@ -74,20 +74,21 @@ Unhandled errors are logged via `utils/error-logger.ts` (`sanitizeError`) so onl
 
 Each role uses the shared `LambdaApi` construct (`lib/construct/api/lambda-api.ts`).
 
-Physical names (log groups, REST API names) include the deployment stage from `API_STAGE` (default: `test`) so multiple stages can coexist in the same account/region.
+Physical names (log groups, API names) include the deployment stage from `DEPLOY_STAGE` (default: `test`) so multiple stages can coexist in the same account/region.
 
 | Resource | Setting |
 |---|---|
-| API type | `LambdaRestApi` with `{proxy+}` |
-| Stage | `API_STAGE` env var (default: `test`; set via deploy `--stage` or `scripts/.env`) |
-| CORS | `defaultCorsPreflightOptions`: non-`prod` stages allow all origins; `prod` requires `CORS_ALLOWED_ORIGINS` (comma-separated HTTPS origins). Methods: GET, POST, DELETE, OPTIONS |
+| API type | HTTP API (`HttpApi`); the `$default` route sends every path and method to the Lambda (`HttpLambdaIntegration`, payload format 2.0) |
+| API Gateway stage | `$default` (auto-deploy, throttling: burst 100 / rate 50). It is served from the root of the URL, so the URL has no stage path: `https://{api-id}.execute-api.{region}.amazonaws.com` |
+| Deployment stage | `DEPLOY_STAGE` env var (default: `test`; set via deploy `--stage` or `scripts/.env`). Used in physical names and the CORS rule below; it is not part of the URL |
+| CORS | `corsPreflight`: non-`prod` stages allow all origins; `prod` requires `CORS_ALLOWED_ORIGINS` (comma-separated HTTPS origins). Methods: GET, POST, DELETE, OPTIONS |
 | Lambda runtime | Node.js 24 (`NODEJS_24_X`, ARM64) |
 | Timeout | 29s |
 | Memory | 512 MB |
 | Log retention | 1 week |
-| `API_GATEWAY_ID`, `API_STAGE` | Used to build the API Gateway default URL at runtime |
+| `API_GATEWAY_ID` | Used to build the base URL (`https://{API_GATEWAY_ID}.execute-api.{AWS_REGION}.amazonaws.com`) at runtime. The base URL is also the issuer / authz / verifier identifier |
 
-| Lambda | Log group (`{stage}` = `API_STAGE`) | REST API name | Environment variables |
+| Lambda | Log group (`{stage}` = `DEPLOY_STAGE`) | API name | Environment variables |
 |---|---|---|---|
 | Issuer | `/vcknots/{stage}/issuer` | `vcknots-issuer-{stage}` | `ISSUERS_TABLE_NAME`, `NONCES_TABLE_NAME`, `PRE_CODES_TABLE_NAME`, `AUTHZ_BASE_URL`, `AUTHZ_OAUTH_CLIENTS_TABLE_NAME`, `AUTHZ_OAUTH_POLICIES_TABLE_NAME`, `ALLOWED_CREDENTIAL_CONFIGURATIONS_TABLE_NAME`, `DPOP_PROOF_JTIS_TABLE_NAME`, `TX_CODE_PEPPER` |
 | Authz | `/vcknots/{stage}/authz` | `vcknots-authz-{stage}` | `AUTH_SERVERS_TABLE_NAME`, `PRE_CODES_TABLE_NAME`, `NONCES_TABLE_NAME`, `AUTHZ_OAUTH_CLIENTS_TABLE_NAME`, `AUTHZ_OAUTH_POLICIES_TABLE_NAME`, `ALLOWED_CREDENTIAL_CONFIGURATIONS_TABLE_NAME`, `DPOP_PROOF_JTIS_TABLE_NAME`, `OAUTH_CLIENT_ASSERTION_JTIS_TABLE_NAME`, `TX_CODE_PEPPER` |
@@ -96,6 +97,8 @@ Physical names (log groups, REST API names) include the deployment stage from `A
 `TX_CODE_PEPPER` is read from the deploy-time environment (see [Deploy](#deploy)) and injected into the Issuer/Authz Lambda environment; CDK synth fails fast if it is unset.
 
 Role-specific constructs in `lib/construct/api/` wire DynamoDB tables, IAM, and environment variables.
+
+The base URL has no stage path because OID4VCI and RFC 8414 build metadata URLs by inserting `/.well-known/...` between the host and the path of the identifier. With a stage path (`.../test`), wallets request `/.well-known/oauth-authorization-server/test`, which API Gateway rejects as an unknown stage before it reaches the Lambda.
 
 Custom domains (ACM / Route 53) are not configured yet.
 
@@ -196,7 +199,7 @@ Optional local deploy defaults:
 
 ```bash
 cp server/aws/resources/scripts/.env.example server/aws/resources/scripts/.env
-# edit API_STAGE, AWS_PROFILE, CORS_ALLOWED_ORIGINS (required for API_STAGE=prod), etc.
+# edit DEPLOY_STAGE, AWS_PROFILE, CORS_ALLOWED_ORIGINS (required for DEPLOY_STAGE=prod), etc.
 ```
 
 ## Build
@@ -239,8 +242,8 @@ Options:
 | Flag / env | Description |
 |---|---|
 | `--profile` | AWS profile (optional; uses CLI default when omitted) |
-| `--stage` | API Gateway stage name (default: `test`). Also sets `API_STAGE` for CDK synth |
-| `CORS_ALLOWED_ORIGINS` | Comma-separated HTTPS origins for API Gateway CORS (**required when `API_STAGE=prod`**) |
+| `--stage` | Deployment stage name (default: `test`). Sets `DEPLOY_STAGE` for CDK synth (physical names and CORS); not part of the API URL |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated HTTPS origins for API Gateway CORS (**required when `DEPLOY_STAGE=prod`**) |
 | `TX_CODE_PEPPER` | Secret pepper for `tx_code` HMAC hashing, injected into the Issuer/Authz Lambda environment (**always required**) |
 | `STACK_NAME` | CloudFormation stack name (default: `ResourcesStack`) |
 

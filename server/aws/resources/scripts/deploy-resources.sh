@@ -9,7 +9,7 @@ Deploy the vcknots AWS CDK stack (ResourcesStack).
 
 Options:
   -p, --profile PROFILE   AWS profile to use (optional).
-  -s, --stage STAGE       API Gateway stage name (default: test).
+  -s, --stage STAGE       Deployment stage name (default: test). Not part of the API URL.
   -h, --help              Show this help.
 
 Configuration:
@@ -18,9 +18,9 @@ Configuration:
 
 Environment:
   AWS_PROFILE   AWS profile (used when --profile is omitted).
-  API_STAGE     API Gateway stage (default: test).
+  DEPLOY_STAGE  Deployment stage (default: test). Not part of the API URL.
   STACK_NAME    CloudFormation stack name (default: ResourcesStack).
-  CORS_ALLOWED_ORIGINS  Comma-separated CORS origins (required when API_STAGE=prod).
+  CORS_ALLOWED_ORIGINS  Comma-separated CORS origins (required when DEPLOY_STAGE=prod).
 EOF
 }
 
@@ -53,7 +53,7 @@ while [ $# -gt 0 ]; do
         echo "Error: --stage requires a value" >&2
         exit 1
       fi
-      API_STAGE="$2"
+      DEPLOY_STAGE="$2"
       shift 2
       ;;
     *)
@@ -68,13 +68,13 @@ if [ -n "${AWS_PROFILE:-}" ]; then
   export AWS_PROFILE
 fi
 
-export API_STAGE="${API_STAGE:-test}"
+export DEPLOY_STAGE="${DEPLOY_STAGE:-test}"
 STACK_NAME="${STACK_NAME:-ResourcesStack}"
 
 cd "${RESOURCES_DIR}"
 
 echo "==> AWS profile: ${AWS_PROFILE:-default}"
-echo "==> API stage: ${API_STAGE}"
+echo "==> Deployment stage: ${DEPLOY_STAGE}"
 echo "==> Stack: ${STACK_NAME}"
 echo "==> Working directory: ${RESOURCES_DIR}"
 
