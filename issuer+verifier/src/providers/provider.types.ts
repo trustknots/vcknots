@@ -212,6 +212,7 @@ export type VerifyVerifiablePresentationVerifyOptions =
       expectedTransactionDataHashes?: string[]
       allowedSdJwtAlgs?: string[]
       allowedKbJwtAlgs?: string[]
+      vct_values?: string[]
     }
   | {
       kind: 'dc+sd-jwt'
@@ -222,6 +223,7 @@ export type VerifyVerifiablePresentationVerifyOptions =
       expectedTransactionDataHashes?: string[]
       allowedSdJwtAlgs?: string[]
       allowedKbJwtAlgs?: string[]
+      vct_values?: string[]
     }
 // | {
 //     kind: 'dc+sd-jwt'

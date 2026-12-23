@@ -203,7 +203,7 @@ export const verifyVerifiablePresentationDcSdJwt = (
             ? new X509Certificate(leafCert)
             : new X509Certificate(Buffer.from(leafCert, 'base64'))
           publicJwk = await jose.exportJWK(cert.publicKey)
-        } catch (error) {
+        } catch {
           throw err('invalid_sd_jwt', {
             message: 'Invalid x5c certificate in SD-JWT header',
           })
@@ -223,7 +223,7 @@ export const verifyVerifiablePresentationDcSdJwt = (
       // cnf only support jwk
       const cnf = decodedSdJwt.jwt.payload.cnf as { jwk: jose.JWK }
       if (isKbJwt) {
-        if (!cnf || !cnf.jwk) {
+        if (!cnf?.jwk) {
           throw err('invalid_sd_jwt', {
             message: 'Key binding JWT verification failed: cnf claim with jwk is missing',
           })
@@ -300,6 +300,11 @@ export const verifyVerifiablePresentationDcSdJwt = (
       if (!parseResult.success) {
         throw err('invalid_sd_jwt', {
           message: `SD-JWT payload does not match expected schema: ${parseResult.error.message}`,
+        })
+      }
+      if (options.vct_values && !options.vct_values.includes(parseResult.data.vct)) {
+        throw err('invalid_sd_jwt', {
+          message: `SD-JWT vct '${parseResult.data.vct}' does not match DCQL vct_values: [${options.vct_values.join(', ')}]`,
         })
       }
       return parseResult.data

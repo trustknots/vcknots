@@ -648,6 +648,37 @@ describe('sd-jwt provider', () => {
     )
   })
 
+  it('succeeds when vct matches vct_values', async () => {
+    const sdJwt = await issueSdJwt(issuer)
+    mockFetch({ issuer, jwks: { keys: [publicJwk] } })
+
+    const result = await provider.verify(sdJwt, {
+      kind: 'dc+sd-jwt',
+      expectedAud: dcExpectedAud,
+      vct_values: ['vcknots-test', 'other-vct'],
+    })
+
+    assert.ok(result)
+  })
+
+  it('fails when vct does not match vct_values', async () => {
+    const sdJwt = await issueSdJwt(issuer)
+    mockFetch({ issuer, jwks: { keys: [publicJwk] } })
+
+    await assert.rejects(
+      provider.verify(sdJwt, {
+        kind: 'dc+sd-jwt',
+        expectedAud: dcExpectedAud,
+        vct_values: ['other-vct'],
+      }),
+      (e: VcknotsError) => {
+        assert.equal(e.name, 'invalid_sd_jwt')
+        assert.match(e.message, /vct .* does not match DCQL vct_values/)
+        return true
+      }
+    )
+  })
+
   it('fails when signature does not match x5c key', async () => {
     const certificate =
       'MIICHjCCAcOgAwIBAgIUZX9BS5CDOJRW2t1FK1UDMt/QwMEwCgYIKoZIzj0EAwIwITELMAkGA1UEBhMCR0IxEjAQBgNVBAMMCU9JREYgVGVzdDAeFw0yNDExMjUwODM2MDRaFw0zNDExMjMwODM2MDRaMCExCzAJBgNVBAYTAkdCMRIwEAYDVQQDDAlPSURGIFRlc3QwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAATT/dLsd51LLBrGV6R23o6vymRxHXeFBoI8yq31y5kFV2VV0gi9x5ZzEFiq8DMiAHucLACFndxLtZorCha9zznQo4HYMIHVMB0GA1UdDgQWBBS5cbdgAeMBi5wxpbpwISGhShAWETAfBgNVHSMEGDAWgBS5cbdgAeMBi5wxpbpwISGhShAWETAPBgNVHRMBAf8EBTADAQH/MIGBBgNVHREEejB4ghB3d3cuaGVlbmFuLm1lLnVrgh1kZW1vLmNlcnRpZmljYXRpb24ub3BlbmlkLm5ldIIJbG9jYWxob3N0ghZsb2NhbGhvc3QuZW1vYml4LmNvLnVrgiJkZW1vLnBpZC1pc3N1ZXIuYnVuZGVzZHJ1Y2tlcmVpLmRlMAoGCCqGSM49BAMCA0kAMEYCIQCPbnLxCI+WR1vhOW+A8KznAWv1MJo+YEb1MI45NKW/VQIhALzsqox8VuBRwN2dl5LkpnxP4oH9p6H0AOZmKP+Y7nXS'
