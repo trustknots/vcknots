@@ -555,6 +555,11 @@ export const initializeVerifierFlow = (context: VcknotsContext): VerifierFlow =>
           .filter((c) => c.path.every((k) => typeof k === 'string'))
           .map((c) => (c.path as string[]).join('.'))
         const vct_values = credentialQuery?.meta?.vct_values
+        if (format === 'dc+sd-jwt' && (!Array.isArray(vct_values) || vct_values.length === 0)) {
+          throw err('invalid_request', {
+            message: `credential query '${credentialQueryId}' must include non-empty meta.vct_values`,
+          })
+        }
 
         const sdJwtFormats = vpFormatsSupported['dc+sd-jwt']
         const verifyOptions: VerifyVerifiablePresentationVerifyOptions =
