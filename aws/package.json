@@ -21,20 +21,20 @@
 	"keywords": [],
 	"author": "",
 	"license": "Apache-2.0",
-	"packageManager": "pnpm@12.28.0",
+	"packageManager": "pnpm@12.30.1",
 	"dependencies": {
-		"@aws-sdk/client-dynamodb": "3.1187.0",
-		"@aws-sdk/client-kms": "3.1187.0",
-		"@aws-sdk/client-secrets-manager": "3.1187.0",
-		"@aws-sdk/lib-dynamodb": "3.1187.0",
+		"@aws-sdk/client-dynamodb": "3.1194.0",
+		"@aws-sdk/client-kms": "3.1194.0",
+		"@aws-sdk/client-secrets-manager": "3.1194.0",
+		"@aws-sdk/lib-dynamodb": "3.1194.0",
 		"@trustknots/vcknots": "workspace:*",
 		"ecdsa-sig-formatter": "1.0.11",
 		"jose": "6.3.1"
 	},
 	"devDependencies": {
-		"@aws-sdk/client-sts": "3.1187.0",
+		"@aws-sdk/client-sts": "3.1194.0",
 		"@types/node": "26.6.11",
 		"aws-sdk-client-mock": "4.1.0",
-		"typescript": "7.0.2"
+		"typescript": "7.1.2"
 	}
 }
