@@ -925,7 +925,7 @@ describe('VerifierFlow', () => {
         expectedTransactionDataHashes: undefined,
         allowedSdJwtAlgs: ['ES256', 'ES384'],
         allowedKbJwtAlgs: ['ES256'],
-        vct_values: ['TestCred'],
+        meta: { vct_values: ['TestCred'] },
       })
     })
 
@@ -974,7 +974,7 @@ describe('VerifierFlow', () => {
         expectedTransactionDataHashes: undefined,
         allowedSdJwtAlgs: undefined,
         allowedKbJwtAlgs: undefined,
-        vct_values: ['TestCred', 'OtherCred'],
+        meta: { vct_values: ['TestCred', 'OtherCred'] },
       })
     })
 

@@ -50,6 +50,13 @@ export const verifyVerifiablePresentationDcSdJwt = (
         })
       }
 
+      const vct_values = options.meta?.vct_values
+      if (!Array.isArray(vct_values) || vct_values.length === 0) {
+        throw err('invalid_request', {
+          message: 'dc+sd-jwt credential query must include non-empty meta.vct_values',
+        })
+      }
+
       const specifiedDisclosures = options.specifiedDisclosures ?? []
       const isKbJwt = options.isKbJwt ?? false
 
@@ -302,9 +309,9 @@ export const verifyVerifiablePresentationDcSdJwt = (
           message: `SD-JWT payload does not match expected schema: ${parseResult.error.message}`,
         })
       }
-      if (options.vct_values && !options.vct_values.includes(parseResult.data.vct)) {
+      if (!vct_values.includes(parseResult.data.vct)) {
         throw err('invalid_sd_jwt', {
-          message: `SD-JWT vct '${parseResult.data.vct}' does not match DCQL vct_values: [${options.vct_values.join(', ')}]`,
+          message: `SD-JWT vct '${parseResult.data.vct}' does not match DCQL vct_values: [${vct_values.join(', ')}]`,
         })
       }
       return parseResult.data

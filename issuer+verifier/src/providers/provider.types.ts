@@ -2,11 +2,11 @@ import {
   AuthorizationServerIssuer,
   AuthorizationServerMetadata,
 } from '../authorization-server.types'
-import type { ClientIdentifier } from '../client-id-prefix.types'
 import { AuthzOAuthClient } from '../authz-oauth-client.types'
 import { AuthzOAuthPolicy } from '../authz-oauth-policy.types'
 import { ClientId } from '../client-id.types'
-import { Nonce } from '../nonce.types'
+import type { ClientIdentifier } from '../client-id-prefix.types'
+import { JwtVcJson, ProofJwt, ProofJwtHeader, VerifiableCredential } from '../credential.types'
 import {
   CredentialConfigurationSupported,
   CredentialConfigurationId,
@@ -14,25 +14,24 @@ import {
   CredentialIssuerMetadata,
 } from '../credential-issuer.types'
 import { CredentialOffer } from '../credential-offer.types'
+import type { CredentialProofJwtVerifyContext } from '../credential-proof-jwt.types'
 import { CredentialQuery } from '../credential-query.type'
-
 import { CredentialFormats } from '../credential-request.types'
-import { JwtVcJson, ProofJwt, ProofJwtHeader, VerifiableCredential } from '../credential.types'
 import { Dcql } from '../dcql.type'
 import { DidDocument } from '../did.types'
+import type { DPoPProofVerifyContext, VerifiedDpopProof } from '../dpop-proof.types'
 import { EncryptionKeyPair, EncryptionPublicJwk } from '../encryption-key.types'
 import { JwtContent, JwtPayload } from '../jwt.types'
+import { Nonce } from '../nonce.types'
 import { PreAuthorizedCode } from '../pre-authorized-code.types'
 import { VpTokenPayload } from '../presentation.types'
-import { RequestObjectId } from '../request-object-id.types'
+import { DiVpProof } from '../proofs.types'
 import { RequestObject } from '../request-object.types'
-import { Certificate, SignatureKeyPair, SignatureKeyEntry } from '../signature-key.types'
+import { RequestObjectId } from '../request-object-id.types'
+import { Certificate, SignatureKeyEntry, SignatureKeyPair } from '../signature-key.types'
 import { Transaction, TransactionId, TransactionRecord } from '../transaction-id.types'
 import { DeepPartialUnknown } from '../type.utils'
 import { VerifierMetadata } from '../verifier-metadata.types'
-import type { CredentialProofJwtVerifyContext } from '../credential-proof-jwt.types'
-import type { DPoPProofVerifyContext, VerifiedDpopProof } from '../dpop-proof.types'
-import { DiVpProof } from '../proofs.types'
 
 export type { CredentialProofJwtVerifyContext } from '../credential-proof-jwt.types'
 export type { DPoPProofVerifyContext, VerifiedDpopProof } from '../dpop-proof.types'
@@ -212,7 +211,7 @@ export type VerifyVerifiablePresentationVerifyOptions =
       expectedTransactionDataHashes?: string[]
       allowedSdJwtAlgs?: string[]
       allowedKbJwtAlgs?: string[]
-      vct_values?: string[]
+      meta?: { vct_values?: string[] }
     }
   | {
       kind: 'dc+sd-jwt'
@@ -223,16 +222,8 @@ export type VerifyVerifiablePresentationVerifyOptions =
       expectedTransactionDataHashes?: string[]
       allowedSdJwtAlgs?: string[]
       allowedKbJwtAlgs?: string[]
-      vct_values?: string[]
+      meta?: { vct_values?: string[] }
     }
-// | {
-//     kind: 'dc+sd-jwt'
-//     specifiedDisclosures?: string[]
-//     isKbJwt?: boolean
-//     expectedAud?: ClientIdentifier
-//     expectedNonce?: string
-//     expectedTransactionDataHashes?: string[]
-//   }
 export type VerifyVerifiablePresentationProvider = {
   kind: 'verify-verifiable-presentation-provider'
   name: string

@@ -554,13 +554,6 @@ export const initializeVerifierFlow = (context: VcknotsContext): VerifierFlow =>
         const specifiedDisclosures = (credentialQuery?.claims ?? [])
           .filter((c) => c.path.every((k) => typeof k === 'string'))
           .map((c) => (c.path as string[]).join('.'))
-        const vct_values = credentialQuery?.meta?.vct_values
-        if (format === 'dc+sd-jwt' && (!Array.isArray(vct_values) || vct_values.length === 0)) {
-          throw err('invalid_request', {
-            message: `credential query '${credentialQueryId}' must include non-empty meta.vct_values`,
-          })
-        }
-
         const sdJwtFormats = vpFormatsSupported['dc+sd-jwt']
         const verifyOptions: VerifyVerifiablePresentationVerifyOptions =
           format === 'dc+sd-jwt'
@@ -574,7 +567,7 @@ export const initializeVerifierFlow = (context: VcknotsContext): VerifierFlow =>
                   expectedTransactionDataHashes: options?.expectedTransactionDataHashes,
                   allowedSdJwtAlgs: sdJwtFormats?.['sd-jwt_alg_values'] as string[] | undefined,
                   allowedKbJwtAlgs: sdJwtFormats?.['kb-jwt_alg_values'] as string[] | undefined,
-                  ...(vct_values ? { vct_values } : {}),
+                  meta: credentialQuery?.meta,
                 }
               : {
                   kind: 'dc+sd-jwt',
@@ -584,7 +577,7 @@ export const initializeVerifierFlow = (context: VcknotsContext): VerifierFlow =>
                   expectedTransactionDataHashes: options?.expectedTransactionDataHashes,
                   allowedSdJwtAlgs: sdJwtFormats?.['sd-jwt_alg_values'] as string[] | undefined,
                   allowedKbJwtAlgs: sdJwtFormats?.['kb-jwt_alg_values'] as string[] | undefined,
-                  ...(vct_values ? { vct_values } : {}),
+                  meta: credentialQuery?.meta,
                 }
             : {
                 kind: 'jwt_vp_json',
