@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { generateKeyPairSync } from 'node:crypto'
 import { before, beforeEach, describe, it, mock } from 'node:test'
 import base64url from 'base64url'
-import { generateKeyPair } from 'jose'
 import { AuthorizationRequest } from '../src/authorization-request.types'
 import { AuthorizationResponse } from '../src/authorization-response.types'
 import { ClientIdentifier } from '../src/client-id-prefix.types'
@@ -12,7 +11,6 @@ import {
   CertificateProvider,
   NonceProvider,
   NonceStoreProvider,
-  CredentialQueryGenerationOptions,
   CredentialQueryProvider,
   RequestObjectIdProvider,
   RequestObjectStoreProvider,
@@ -903,7 +901,13 @@ describe('VerifierFlow', () => {
       )
       mock.method(mockNonceStoreProvider, 'validate', async () => true)
       mock.method(mockVerifierTransactionDataStoreProvider, 'fetch', async () => ({
-        dcqlQuery: { dcql_query: { credentials: [{ id: 'cred_a', format: 'dc+sd-jwt' }] } },
+        dcqlQuery: {
+          dcql_query: {
+            credentials: [
+              { id: 'cred_a', format: 'dc+sd-jwt', meta: { vct_values: ['TestCred'] } },
+            ],
+          },
+        },
         clientId: ClientIdentifier(`redirect_uri:${verifierId}`),
         verifierId,
         nonce: 'test-nonce',
@@ -921,7 +925,90 @@ describe('VerifierFlow', () => {
         expectedTransactionDataHashes: undefined,
         allowedSdJwtAlgs: ['ES256', 'ES384'],
         allowedKbJwtAlgs: ['ES256'],
+        meta: { vct_values: ['TestCred'] },
       })
+    })
+
+    it('should pass vct_values from DCQL meta to verify options for dc+sd-jwt', async () => {
+      const verifierId = ClientId('https://example.com')
+      const issuerJwt = makeJwt(
+        { alg: 'ES256' },
+        { iss: 'https://issuer.example.com', vct: 'TestCred' }
+      )
+      const sdJwt = `${issuerJwt}~`
+      const response = AuthorizationResponse({ vp_token: { cred_a: [sdJwt] } })
+
+      mock.method(mockVerifierMetadataStore, 'fetch', async () =>
+        VerifierMetadata({
+          client_name: 'test',
+          vp_formats_supported: { 'dc+sd-jwt': {} },
+        })
+      )
+      mock.method(mockNonceStoreProvider, 'validate', async () => true)
+      mock.method(mockVerifierTransactionDataStoreProvider, 'fetch', async () => ({
+        dcqlQuery: {
+          dcql_query: {
+            credentials: [
+              {
+                id: 'cred_a',
+                format: 'dc+sd-jwt',
+                meta: { vct_values: ['TestCred', 'OtherCred'] },
+              },
+            ],
+          },
+        },
+        clientId: ClientIdentifier(`redirect_uri:${verifierId}`),
+        verifierId,
+        nonce: 'test-nonce',
+      }))
+      mock.method(mockVerifyVerifiablePresentationProvider, 'canHandle', () => true)
+      mock.method(mockVerifyVerifiablePresentationProvider, 'verify', async () => ({}))
+
+      await verifierFlow.verifyPresentations(response, 'txn-123')
+
+      assert.deepEqual(mockVerifyVerifiablePresentationProvider.verify.mock.calls[0].arguments[1], {
+        kind: 'dc+sd-jwt',
+        specifiedDisclosures: [],
+        expectedAud: ClientIdentifier(`redirect_uri:${verifierId}`),
+        expectedNonce: 'test-nonce',
+        expectedTransactionDataHashes: undefined,
+        allowedSdJwtAlgs: undefined,
+        allowedKbJwtAlgs: undefined,
+        meta: { vct_values: ['TestCred', 'OtherCred'] },
+      })
+    })
+
+    it('should throw invalid_request when dc+sd-jwt credential query has no vct_values', async () => {
+      const verifierId = ClientId('https://example.com')
+      const issuerJwt = makeJwt(
+        { alg: 'ES256' },
+        { iss: 'https://issuer.example.com', vct: 'TestCred' }
+      )
+      const sdJwt = `${issuerJwt}~`
+      const response = AuthorizationResponse({ vp_token: { cred_a: [sdJwt] } })
+
+      mock.method(mockVerifierMetadataStore, 'fetch', async () =>
+        VerifierMetadata({
+          client_name: 'test',
+          vp_formats_supported: { 'dc+sd-jwt': {} },
+        })
+      )
+      mock.method(mockVerifierTransactionDataStoreProvider, 'fetch', async () => ({
+        dcqlQuery: {
+          dcql_query: { credentials: [{ id: 'cred_a', format: 'dc+sd-jwt' }] },
+        },
+        clientId: ClientIdentifier(`redirect_uri:${verifierId}`),
+        verifierId,
+        nonce: 'test-nonce',
+      }))
+
+      await assert.rejects(
+        verifierFlow.verifyPresentations(response, 'txn-123'),
+        (e: { name: string }) => {
+          assert.equal(e.name, 'invalid_request')
+          return true
+        }
+      )
     })
 
     it('should throw INVALID_REQUEST when response state is absent but transaction has state', async () => {

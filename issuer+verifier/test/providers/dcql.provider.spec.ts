@@ -107,6 +107,41 @@ describe('DcqlProvider', () => {
       }
     })
 
+    it('should throw invalid_request for dc+sd-jwt without meta', async () => {
+      await assert.rejects(
+        provider.generate({
+          dcql_query: {
+            credentials: [
+              {
+                id: 'test-cred',
+                format: 'dc+sd-jwt',
+                claims: [{ path: ['given_name'] }],
+              },
+            ],
+          },
+        }),
+        { name: 'invalid_request' }
+      )
+    })
+
+    it('should throw invalid_request for dc+sd-jwt with meta but without vct_values', async () => {
+      await assert.rejects(
+        provider.generate({
+          dcql_query: {
+            credentials: [
+              {
+                id: 'test-cred',
+                format: 'dc+sd-jwt',
+                meta: {},
+                claims: [{ path: ['given_name'] }],
+              },
+            ],
+          },
+        }),
+        { name: 'invalid_request' }
+      )
+    })
+
     it('should throw for structurally invalid DCQL query (missing required id)', async () => {
       await assert.rejects(
         provider.generate({
@@ -118,4 +153,3 @@ describe('DcqlProvider', () => {
     })
   })
 })
-

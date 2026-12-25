@@ -544,11 +544,16 @@ export const initializeVerifierFlow = (context: VcknotsContext): VerifierFlow =>
         //     mapped to a specific dot-notation key, so they are not handled here.
         const credentialQuery = dcql_query.credentials.find(
           (c: { id: string }) => c.id === credentialQueryId
-        ) as { claims?: { path: (string | number | null)[] }[]; claim_sets?: unknown[] } | undefined
+        ) as
+          | {
+              claims?: { path: (string | number | null)[] }[]
+              claim_sets?: unknown[]
+              meta?: { vct_values?: string[] }
+            }
+          | undefined
         const specifiedDisclosures = (credentialQuery?.claims ?? [])
           .filter((c) => c.path.every((k) => typeof k === 'string'))
           .map((c) => (c.path as string[]).join('.'))
-
         const sdJwtFormats = vpFormatsSupported['dc+sd-jwt']
         const verifyOptions: VerifyVerifiablePresentationVerifyOptions =
           format === 'dc+sd-jwt'
@@ -562,6 +567,7 @@ export const initializeVerifierFlow = (context: VcknotsContext): VerifierFlow =>
                   expectedTransactionDataHashes: options?.expectedTransactionDataHashes,
                   allowedSdJwtAlgs: sdJwtFormats?.['sd-jwt_alg_values'] as string[] | undefined,
                   allowedKbJwtAlgs: sdJwtFormats?.['kb-jwt_alg_values'] as string[] | undefined,
+                  meta: credentialQuery?.meta,
                 }
               : {
                   kind: 'dc+sd-jwt',
@@ -571,6 +577,7 @@ export const initializeVerifierFlow = (context: VcknotsContext): VerifierFlow =>
                   expectedTransactionDataHashes: options?.expectedTransactionDataHashes,
                   allowedSdJwtAlgs: sdJwtFormats?.['sd-jwt_alg_values'] as string[] | undefined,
                   allowedKbJwtAlgs: sdJwtFormats?.['kb-jwt_alg_values'] as string[] | undefined,
+                  meta: credentialQuery?.meta,
                 }
             : {
                 kind: 'jwt_vp_json',

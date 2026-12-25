@@ -10,6 +10,10 @@ const META_KEYS_BY_FORMAT: Record<string, string[]> = {
   jwt_vc_json: ['type_values'],
 }
 
+const REQUIRED_META_BY_FORMAT: Record<string, string[]> = {
+  'dc+sd-jwt': ['vct_values'],
+}
+
 const validateMetaKeysByFormat = (credentials: unknown[]) => {
   for (const cred of credentials) {
     if (typeof cred !== 'object' || cred === null) continue
@@ -28,6 +32,27 @@ const validateMetaKeysByFormat = (credentials: unknown[]) => {
   }
 }
 
+const validateRequiredMetaByFormat = (credentials: unknown[]) => {
+  for (const cred of credentials) {
+    if (typeof cred !== 'object' || cred === null) continue
+    const { format, meta } = cred as Record<string, unknown>
+
+    const required = REQUIRED_META_BY_FORMAT[format as string]
+    if (!required) continue
+
+    const metaObj =
+      typeof meta === 'object' && meta !== null ? (meta as Record<string, unknown>) : {}
+    for (const key of required) {
+      const value = metaObj[key]
+      if (!Array.isArray(value) || value.length === 0) {
+        throw err('invalid_request', {
+          message: `credential format '${format}' meta must include non-empty '${key}'`,
+        })
+      }
+    }
+  }
+}
+
 export const dcql = (): CredentialQueryProvider => {
   return {
     kind: 'credential-query-provider',
@@ -41,6 +66,7 @@ export const dcql = (): CredentialQueryProvider => {
         const credentials = query.dcql_query?.credentials
         if (credentials) {
           validateMetaKeysByFormat(credentials)
+          validateRequiredMetaByFormat(credentials)
         }
         return Dcql({ dcql_query: parsed })
       } catch (e) {

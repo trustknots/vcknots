@@ -109,6 +109,7 @@ describe('sd-jwt provider', () => {
       kind: 'dc+sd-jwt',
       specifiedDisclosures: [],
       expectedAud: dcExpectedAud,
+      meta: { vct_values: ['vcknots-test'] },
     })
 
     assert.ok(result)
@@ -125,6 +126,7 @@ describe('sd-jwt provider', () => {
     const result = await provider.verify(sdJwtWithPath, {
       kind: 'dc+sd-jwt',
       expectedAud: dcExpectedAud,
+      meta: { vct_values: ['vcknots-test'] },
     })
 
     assert.ok(result)
@@ -159,6 +161,7 @@ describe('sd-jwt provider', () => {
       kind: 'dc+sd-jwt',
       specifiedDisclosures: [],
       expectedAud: dcExpectedAud,
+      meta: { vct_values: ['vcknots-test'] },
     })
 
     assert.ok(result)
@@ -194,6 +197,7 @@ describe('sd-jwt provider', () => {
         kind: 'dc+sd-jwt',
         specifiedDisclosures: [],
         expectedAud: dcExpectedAud,
+        meta: { vct_values: ['vcknots-test'] },
       }),
       (err: VcknotsError) => {
         assert.equal(err.name, 'invalid_sd_jwt')
@@ -223,7 +227,11 @@ describe('sd-jwt provider', () => {
     mockFetch({}, false)
 
     await assert.rejects(
-      provider.verify(sdJwt, { kind: 'dc+sd-jwt', expectedAud: dcExpectedAud }),
+      provider.verify(sdJwt, {
+        kind: 'dc+sd-jwt',
+        expectedAud: dcExpectedAud,
+        meta: { vct_values: ['vcknots-test'] },
+      }),
       (err: VcknotsError) => {
         assert.equal(err.name, 'invalid_sd_jwt')
         assert.match(err.message, /Failed to fetch issuer metadata/)
@@ -239,7 +247,11 @@ describe('sd-jwt provider', () => {
     mockFetch({ issuer, jwks: { keys: [mismatchedJwk] } })
 
     await assert.rejects(
-      provider.verify(sdJwt, { kind: 'dc+sd-jwt', expectedAud: dcExpectedAud }),
+      provider.verify(sdJwt, {
+        kind: 'dc+sd-jwt',
+        expectedAud: dcExpectedAud,
+        meta: { vct_values: ['vcknots-test'] },
+      }),
       (err: VcknotsError) => {
         assert.equal(err.name, 'invalid_sd_jwt')
         assert.match(err.message, /Invalid JWT Signature/)
@@ -253,7 +265,11 @@ describe('sd-jwt provider', () => {
     mockFetch({ issuer, jwks: { keys: [publicJwk] } })
 
     await assert.rejects(
-      provider.verify(sdJwtNoKid, { kind: 'dc+sd-jwt', expectedAud: dcExpectedAud }),
+      provider.verify(sdJwtNoKid, {
+        kind: 'dc+sd-jwt',
+        expectedAud: dcExpectedAud,
+        meta: { vct_values: ['vcknots-test'] },
+      }),
       (err: VcknotsError) => {
         assert.equal(err.name, 'invalid_sd_jwt')
         assert.match(err.message, /SD-JWT header missing kid for JWKs/)
@@ -269,7 +285,11 @@ describe('sd-jwt provider', () => {
     mockFetch({ issuer, jwks: { keys: [mismatchedJwk] } })
 
     await assert.rejects(
-      provider.verify(sdJwt, { kind: 'dc+sd-jwt', expectedAud: dcExpectedAud }),
+      provider.verify(sdJwt, {
+        kind: 'dc+sd-jwt',
+        expectedAud: dcExpectedAud,
+        meta: { vct_values: ['vcknots-test'] },
+      }),
       (err: VcknotsError) => {
         assert.equal(err.name, 'invalid_sd_jwt')
         assert.match(err.message, /No matching JWK found for kid/)
@@ -283,7 +303,12 @@ describe('sd-jwt provider', () => {
     mockFetch({ issuer, jwks: { keys: [publicJwk] } })
 
     await assert.rejects(
-      provider.verify(sdJwt, { kind: 'dc+sd-jwt', isKbJwt: true, expectedAud: dcExpectedAud }),
+      provider.verify(sdJwt, {
+        kind: 'dc+sd-jwt',
+        isKbJwt: true,
+        expectedAud: dcExpectedAud,
+        meta: { vct_values: ['vcknots-test'] },
+      }),
       (err: VcknotsError) => {
         assert.equal(err.name, 'invalid_sd_jwt')
         assert.match(err.message, /Expected Key-Binding JWT, but it was not present./)
@@ -304,6 +329,7 @@ describe('sd-jwt provider', () => {
       kind: 'dc+sd-jwt',
       isKbJwt: true,
       expectedAud: dcKbJwtExpectedAud,
+      meta: { vct_values: ['urn:eu.europa.ec.eudi:pid:1'] },
     })
     assert.ok(result)
   })
@@ -319,6 +345,7 @@ describe('sd-jwt provider', () => {
       provider.verify(sdJwt, {
         kind: 'dc+sd-jwt',
         allowedSdJwtAlgs: ['RS256'],
+        meta: { vct_values: ['vcknots-test'] },
       }),
       (e: VcknotsError) => {
         assert.equal(e.name, 'verifier_vp_formats_not_supported')
@@ -334,6 +361,7 @@ describe('sd-jwt provider', () => {
         kind: 'dc+sd-jwt',
         allowedSdJwtAlgs: ['ES256'],
         allowedKbJwtAlgs: ['RS256'],
+        meta: { vct_values: ['urn:eu.europa.ec.eudi:pid:1'] },
       }),
       (e: VcknotsError) => {
         assert.equal(e.name, 'verifier_vp_formats_not_supported')
@@ -351,7 +379,11 @@ describe('sd-jwt provider', () => {
     const fakeSdJwt = `${header}.${payload}.fakesig~`
 
     await assert.rejects(
-      provider.verify(fakeSdJwt, { kind: 'dc+sd-jwt', expectedAud: dcExpectedAud }),
+      provider.verify(fakeSdJwt, {
+        kind: 'dc+sd-jwt',
+        expectedAud: dcExpectedAud,
+        meta: { vct_values: ['test-vct'] },
+      }),
       (e: VcknotsError) => {
         assert.equal(e.name, 'invalid_sd_jwt')
         assert.match(e.message, /SD-JWT typ must be 'dc\+sd-jwt'/)
@@ -366,7 +398,11 @@ describe('sd-jwt provider', () => {
     const fakeSdJwt = `${header}.${payload}.fakesig~`
 
     await assert.rejects(
-      provider.verify(fakeSdJwt, { kind: 'dc+sd-jwt', expectedAud: dcExpectedAud }),
+      provider.verify(fakeSdJwt, {
+        kind: 'dc+sd-jwt',
+        expectedAud: dcExpectedAud,
+        meta: { vct_values: ['test-vct'] },
+      }),
       (e: VcknotsError) => {
         assert.equal(e.name, 'invalid_sd_jwt')
         assert.match(e.message, /missing/)
@@ -383,7 +419,11 @@ describe('sd-jwt provider', () => {
     const fakeSdJwt = `${header}.${payload}.fakesig~`
 
     await assert.rejects(
-      provider.verify(fakeSdJwt, { kind: 'dc+sd-jwt', expectedAud: dcExpectedAud }),
+      provider.verify(fakeSdJwt, {
+        kind: 'dc+sd-jwt',
+        expectedAud: dcExpectedAud,
+        meta: { vct_values: ['test-vct'] },
+      }),
       (e: VcknotsError) => {
         assert.equal(e.name, 'verifier_vp_formats_not_supported')
         assert.match(e.message, /SD-JWT algorithm .* not acceptable/)
@@ -400,7 +440,11 @@ describe('sd-jwt provider', () => {
     const fakeSdJwt = `${header}.${payload}.fakesig~`
 
     await assert.rejects(
-      provider.verify(fakeSdJwt, { kind: 'dc+sd-jwt', expectedAud: dcExpectedAud }),
+      provider.verify(fakeSdJwt, {
+        kind: 'dc+sd-jwt',
+        expectedAud: dcExpectedAud,
+        meta: { vct_values: ['test-vct'] },
+      }),
       (e: VcknotsError) => {
         assert.equal(e.name, 'verifier_vp_formats_not_supported')
         assert.match(e.message, /SD-JWT algorithm .* not acceptable/)
@@ -422,7 +466,11 @@ describe('sd-jwt provider', () => {
     const fakeVp = `${fixtureSdJwtWithX5cForKb}${kbHeader}.${kbPayload}.fakesig`
 
     await assert.rejects(
-      provider.verify(fakeVp, { kind: 'dc+sd-jwt', expectedAud: dcExpectedAud }),
+      provider.verify(fakeVp, {
+        kind: 'dc+sd-jwt',
+        expectedAud: dcExpectedAud,
+        meta: { vct_values: ['urn:eu.europa.ec.eudi:pid:1'] },
+      }),
       (e: VcknotsError) => {
         assert.equal(e.name, 'invalid_sd_jwt')
         assert.match(e.message, /KB-JWT typ must be 'kb\+jwt'/)
@@ -446,7 +494,11 @@ describe('sd-jwt provider', () => {
     const fakeVp = `${fixtureSdJwtWithX5cForKb}${kbHeader}.${kbPayload}.fakesig`
 
     await assert.rejects(
-      provider.verify(fakeVp, { kind: 'dc+sd-jwt', expectedAud: dcExpectedAud }),
+      provider.verify(fakeVp, {
+        kind: 'dc+sd-jwt',
+        expectedAud: dcExpectedAud,
+        meta: { vct_values: ['urn:eu.europa.ec.eudi:pid:1'] },
+      }),
       (e: VcknotsError) => {
         assert.equal(e.name, 'invalid_sd_jwt')
         assert.match(e.message, /KB-JWT algorithm .* not acceptable/)
@@ -470,7 +522,11 @@ describe('sd-jwt provider', () => {
     const fakeVp = `${fixtureSdJwtWithX5cForKb}${kbHeader}.${kbPayload}.fakesig`
 
     await assert.rejects(
-      provider.verify(fakeVp, { kind: 'dc+sd-jwt', expectedAud: dcExpectedAud }),
+      provider.verify(fakeVp, {
+        kind: 'dc+sd-jwt',
+        expectedAud: dcExpectedAud,
+        meta: { vct_values: ['urn:eu.europa.ec.eudi:pid:1'] },
+      }),
       (e: VcknotsError) => {
         assert.equal(e.name, 'invalid_sd_jwt')
         assert.match(e.message, /KB-JWT algorithm .* not acceptable/)
@@ -492,6 +548,7 @@ describe('sd-jwt provider', () => {
         kind: 'dc+sd-jwt',
         isKbJwt: true,
         expectedAud: dcKbJwtExpectedAud,
+        meta: { vct_values: ['urn:eu.europa.ec.eudi:pid:1'] },
       }),
       (e: VcknotsError) => {
         assert.equal(e.name, 'invalid_sd_jwt')
@@ -511,6 +568,7 @@ describe('sd-jwt provider', () => {
         kind: 'dc+sd-jwt',
         isKbJwt: true,
         expectedAud: dcKbJwtExpectedAud,
+        meta: { vct_values: ['urn:eu.europa.ec.eudi:pid:1'] },
       }),
       (e: VcknotsError) => {
         assert.equal(e.name, 'invalid_sd_jwt')
@@ -534,6 +592,7 @@ describe('sd-jwt provider', () => {
         kind: 'dc+sd-jwt',
         isKbJwt: true,
         expectedAud: dcKbJwtExpectedAud,
+        meta: { vct_values: ['urn:eu.europa.ec.eudi:pid:1'] },
       }),
       (e: VcknotsError) => {
         assert.equal(e.name, 'invalid_sd_jwt')
@@ -548,6 +607,7 @@ describe('sd-jwt provider', () => {
         kind: 'dc+sd-jwt',
         isKbJwt: true,
         expectedAud: dcKbJwtExpectedAud,
+        meta: { vct_values: ['urn:eu.europa.ec.eudi:pid:1'] },
       }),
       (e: VcknotsError) => {
         assert.equal(e.name, 'invalid_sd_jwt')
@@ -575,6 +635,7 @@ describe('sd-jwt provider', () => {
         kind: 'dc+sd-jwt',
         isKbJwt: true,
         expectedAud: dcKbJwtExpectedAud,
+        meta: { vct_values: ['urn:eu.europa.ec.eudi:pid:1'] },
       }),
       (e: VcknotsError) => {
         assert.equal(e.name, 'invalid_sd_jwt')
@@ -602,6 +663,7 @@ describe('sd-jwt provider', () => {
         kind: 'dc+sd-jwt',
         isKbJwt: true,
         expectedAud: dcKbJwtExpectedAud,
+        meta: { vct_values: ['urn:eu.europa.ec.eudi:pid:1'] },
       }),
       (e: VcknotsError) => {
         assert.equal(e.name, 'invalid_sd_jwt')
@@ -626,6 +688,7 @@ describe('sd-jwt provider', () => {
         kind: 'dc+sd-jwt',
         isKbJwt: true,
         expectedAud: dcKbJwtExpectedAud,
+        meta: { vct_values: ['urn:eu.europa.ec.eudi:pid:1'] },
       }),
       (e: VcknotsError) => {
         assert.equal(e.name, 'invalid_sd_jwt')
@@ -640,9 +703,41 @@ describe('sd-jwt provider', () => {
         kind: 'dc+sd-jwt',
         isKbJwt: true,
         expectedAud: dcKbJwtExpectedAud,
+        meta: { vct_values: ['urn:eu.europa.ec.eudi:pid:1'] },
       }),
       (e: VcknotsError) => {
         assert.equal(e.name, 'invalid_sd_jwt')
+        return true
+      }
+    )
+  })
+
+  it('succeeds when vct matches vct_values', async () => {
+    const sdJwt = await issueSdJwt(issuer)
+    mockFetch({ issuer, jwks: { keys: [publicJwk] } })
+
+    const result = await provider.verify(sdJwt, {
+      kind: 'dc+sd-jwt',
+      expectedAud: dcExpectedAud,
+      meta: { vct_values: ['vcknots-test', 'other-vct'] },
+    })
+
+    assert.ok(result)
+  })
+
+  it('fails when vct does not match vct_values', async () => {
+    const sdJwt = await issueSdJwt(issuer)
+    mockFetch({ issuer, jwks: { keys: [publicJwk] } })
+
+    await assert.rejects(
+      provider.verify(sdJwt, {
+        kind: 'dc+sd-jwt',
+        expectedAud: dcExpectedAud,
+        meta: { vct_values: ['other-vct'] },
+      }),
+      (e: VcknotsError) => {
+        assert.equal(e.name, 'invalid_sd_jwt')
+        assert.match(e.message, /vct .* does not match DCQL vct_values/)
         return true
       }
     )
@@ -657,6 +752,7 @@ describe('sd-jwt provider', () => {
         kind: 'dc+sd-jwt',
         specifiedDisclosures: [],
         expectedAud: dcExpectedAud,
+        meta: { vct_values: ['vcknots-test'] },
       }),
       (err: VcknotsError) => {
         assert.equal(err.name, 'invalid_sd_jwt')

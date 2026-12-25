@@ -600,7 +600,9 @@ describe('Vcknots', () => {
 
     it('should verify presentations (dc+sd-jwt not kbjwt)', async () => {
       const sdJwtDcqlQuery = {
-        credentials: [{ id: 'my_credential', format: 'dc+sd-jwt' }],
+        credentials: [
+          { id: 'my_credential', format: 'dc+sd-jwt', meta: { vct_values: ['TestCredential'] } },
+        ],
       }
       const authzRequest = await vk.verifier.createAuthzRequest(
         verifierId,
@@ -651,7 +653,17 @@ describe('Vcknots', () => {
         'vp_token',
         `redirect_uri:${verifierId}`,
         'direct_post',
-        { dcql_query: { credentials: [{ id: 'my_credential', format: 'dc+sd-jwt' }] } },
+        {
+          dcql_query: {
+            credentials: [
+              {
+                id: 'my_credential',
+                format: 'dc+sd-jwt',
+                meta: { vct_values: ['urn:eu.europa.ec.eudi:pid:1'] },
+              },
+            ],
+          },
+        },
         false,
         {}
       )
