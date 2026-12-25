@@ -28,8 +28,9 @@ export class IssuerApi extends Construct {
       readWriteTables: [dataStores.issuersTable, dataStores.noncesTable],
       writeOnlyTables: [dataStores.preCodesTable],
       environment: {
-        // Match the token issuer from getBaseUrl(), which has no trailing slash.
-        AUTHZ_BASE_URL: authzApi.lambdaApi.restApi.url.replace(/\/$/, ''),
+        // Match the token issuer from getBaseUrl(): apiEndpoint has no stage path and no
+        // trailing slash.
+        AUTHZ_BASE_URL: authzApi.lambdaApi.httpApi.apiEndpoint,
         ISSUERS_TABLE_NAME: dataStores.issuersTable.tableName,
         NONCES_TABLE_NAME: dataStores.noncesTable.tableName,
         PRE_CODES_TABLE_NAME: dataStores.preCodesTable.tableName,

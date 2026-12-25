@@ -4,15 +4,35 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as lambdaNode from 'aws-cdk-lib/aws-lambda-nodejs';
-import * as apigateway from 'aws-cdk-lib/aws-apigateway';
+import * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2';
+import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import { Duration } from 'aws-cdk-lib';
 import { handlerEntry } from '../../util/paths';
 
-const apiStage = process.env.API_STAGE ?? 'test';
+/**
+ * Deployment stage (test, prod, ...). It names the environment in physical names and selects the
+ * CORS rule; it is not an API Gateway stage and never appears in the API URL ($default stage).
+ */
+const deployStage = process.env.DEPLOY_STAGE ?? 'test';
 
 /** GET/POST/DELETE cover server-core routes; OPTIONS is added for preflight. */
-const corsAllowMethods = ['GET', 'POST', 'DELETE', 'OPTIONS'];
+const corsAllowMethods = [
+  apigwv2.CorsHttpMethod.GET,
+  apigwv2.CorsHttpMethod.POST,
+  apigwv2.CorsHttpMethod.DELETE,
+  apigwv2.CorsHttpMethod.OPTIONS,
+];
+
+/** Same set as the REST API default (apigateway.Cors.DEFAULT_HEADERS). */
+const corsAllowHeaders = [
+  'Content-Type',
+  'X-Amz-Date',
+  'Authorization',
+  'X-Api-Key',
+  'X-Amz-Security-Token',
+  'X-Amz-User-Agent',
+];
 
 function corsAllowOrigins(): string[] {
   const configured = process.env.CORS_ALLOWED_ORIGINS?.split(',')
@@ -22,20 +42,20 @@ function corsAllowOrigins(): string[] {
     return configured;
   }
   // test/dev: permissive CORS for local wallets and conformance tools.
-  if (apiStage !== 'prod') {
-    return apigateway.Cors.ALL_ORIGINS;
+  if (deployStage !== 'prod') {
+    return ['*'];
   }
   throw new Error(
-    'CORS_ALLOWED_ORIGINS must be set when API_STAGE=prod (comma-separated HTTPS origins)',
+    'CORS_ALLOWED_ORIGINS must be set when DEPLOY_STAGE=prod (comma-separated HTTPS origins)',
   );
 }
 
 function stageScopedLogGroupName(serviceName: string): string {
-  return `/vcknots/${apiStage}/${serviceName}`;
+  return `/vcknots/${deployStage}/${serviceName}`;
 }
 
-function stageScopedRestApiName(serviceName: string): string {
-  return `vcknots-${serviceName}-${apiStage}`;
+function stageScopedApiName(serviceName: string): string {
+  return `vcknots-${serviceName}-${deployStage}`;
 }
 
 /** Reads a required synth-time env var (e.g. TX_CODE_PEPPER), throwing if unset. */
@@ -57,11 +77,11 @@ export interface LambdaApiProps {
   environment?: Record<string, string>;
 }
 
-/** Reusable Lambda + API Gateway (proxy) pair. */
+/** Reusable Lambda + API Gateway (HTTP API, proxy) pair. */
 export class LambdaApi extends Construct {
   public readonly role: iam.Role;
   public readonly handler: lambdaNode.NodejsFunction;
-  public readonly restApi: apigateway.LambdaRestApi;
+  public readonly httpApi: apigwv2.HttpApi;
 
   constructor(scope: Construct, id: string, props: LambdaApiProps) {
     super(scope, id);
@@ -106,27 +126,41 @@ export class LambdaApi extends Construct {
       },
       environment: {
         NODE_ENV: 'production',
-        API_STAGE: apiStage,
         ...props.environment,
       },
     });
 
-    this.restApi = new apigateway.LambdaRestApi(this, 'RestApi', {
-      handler: this.handler,
-      proxy: true,
-      restApiName: stageScopedRestApiName(props.serviceName),
-      deployOptions: {
-        stageName: apiStage,
-        throttlingBurstLimit: 100,
-        throttlingRateLimit: 50,
-      },
-      defaultCorsPreflightOptions: {
+    // HTTP API instead of REST API: a REST API always serves under a stage path
+    // (https://{id}.execute-api.{region}.amazonaws.com/{stage}), which becomes part of the
+    // issuer identifier. OID4VCI / RFC 8414 place /.well-known/... between the host and that path,
+    // so the metadata request starts with /.well-known and API Gateway rejects it as an unknown
+    // stage (403) before it reaches Lambda. The HTTP API $default stage is served from the root.
+    this.httpApi = new apigwv2.HttpApi(this, 'HttpApi', {
+      apiName: stageScopedApiName(props.serviceName),
+      // Every path and method goes to the Lambda; Hono routes inside (the $default route).
+      defaultIntegration: new HttpLambdaIntegration('LambdaIntegration', this.handler),
+      // Created below so throttling can be set on it.
+      createDefaultStage: false,
+      corsPreflight: {
         allowOrigins: corsAllowOrigins(),
         allowMethods: corsAllowMethods,
-        allowHeaders: apigateway.Cors.DEFAULT_HEADERS,
+        allowHeaders: corsAllowHeaders,
       },
     });
 
-    this.handler.addEnvironment('API_GATEWAY_ID', this.restApi.restApiId);
+    new apigwv2.HttpStage(this, 'DefaultStage', {
+      httpApi: this.httpApi,
+      stageName: '$default',
+      autoDeploy: true,
+      throttle: {
+        burstLimit: 100,
+        rateLimit: 50,
+      },
+    });
+
+    // Only the API id is passed: the Lambda builds its base URL from it (getBaseUrl()). The id
+    // comes from the API resource itself, which does not depend on the Lambda, so this adds no
+    // circular dependency.
+    this.handler.addEnvironment('API_GATEWAY_ID', this.httpApi.apiId);
   }
 }
