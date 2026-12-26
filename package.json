@@ -27,13 +27,13 @@
 	},
 	"packageManager": "pnpm@12.28.0",
 	"devDependencies": {
-		"@biomejs/biome": "2.6.10",
+		"@biomejs/biome": "2.6.11",
 		"@commitlint/cli": "21.3.0",
 		"@commitlint/config-conventional": "21.3.0",
 		"@changesets/cli": "2.31.1",
-		"@types/node": "26.6.11",
+		"@types/node": "26.6.12",
 		"husky": "9.1.7",
-		"tsx": "4.23.15",
+		"tsx": "4.23.16",
 		"typescript": "7.0.2"
 	}
 }

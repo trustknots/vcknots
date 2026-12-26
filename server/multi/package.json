@@ -18,9 +18,9 @@
 	"license": "Apache-2.0",
 	"packageManager": "pnpm@12.28.0",
 	"dependencies": {
-		"@hono/node-server": "2.1.11",
+		"@hono/node-server": "2.1.13",
 		"@trustknots/server-core": "workspace:*",
 		"@trustknots/vcknots": "workspace:*",
-		"hono": "5.0.0"
+		"hono": "5.0.4"
 	}
 }
