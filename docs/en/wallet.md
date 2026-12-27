@@ -22,7 +22,7 @@ Both **JWT-VC** (`application/vc+jwt`) and **SD-JWT VC** (`application/dc+sd-jwt
 
 ### 1-1. Go Environment Requirements
 
-* **Go version:** The vcknots/wallet library requires the Go version pinned in `wallet/mise.toml` (currently Go 1.26.5).
+* **Go version:** The vcknots/wallet library requires the Go version pinned in `wallet/mise.toml`.
 * **Development environment management (mise):**
     - We recommend using [mise](https://mise.jdx.dev/) to manage the development environment.
     - Running `mise install` in the `wallet` directory installs the required Go version and sets the necessary environment variables automatically.

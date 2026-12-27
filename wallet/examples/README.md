@@ -47,8 +47,8 @@ cd /path/to/vcknots/wallet
 mise install
 ```
 
-This automatically installs Go 1.26.6 and configures the necessary environment variables based on `mise.toml`.
-If you prefer not to use mise, install Go 1.26.6 manually and set the `GOPRIVATE` environment variable:
+This automatically installs the Go version pinned in `wallet/mise.toml` and configures the necessary environment variables based on that file.
+If you prefer not to use mise, install the Go version pinned in `wallet/mise.toml` manually and set the `GOPRIVATE` environment variable:
 
 ```bash
 export GOPRIVATE="github.com/trustknots/vcknots/wallet"

@@ -23,7 +23,7 @@ SD-JWT VC では選択的開示と Key Binding JWT も利用できます。
 
 ### 1-1. Go環境の要件
 
-* **Goのバージョン:** vcknots/wallet ライブラリは、`wallet/mise.toml` に固定されたバージョンの Go（現在は Go 1.26.5）を要求します。
+* **Goのバージョン:** vcknots/wallet ライブラリは、`wallet/mise.toml` に固定されたバージョンの Go を要求します。
 * **開発環境管理 (mise):**
     - 開発環境の管理には [mise](https://mise.jdx.dev/) の使用を推奨します。
     - `wallet` ディレクトリで `mise install` を実行すると、必要な Go バージョンがインストールされ、環境変数も設定されます。
