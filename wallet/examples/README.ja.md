@@ -411,10 +411,18 @@ credstore は `$(os.UserConfigDir())/vcknots/wallet/.local_credstore.db` に永�
 | 項目 | 値 | 理由 |
 |---|---|---|
 | Credential Format | `sd_jwt_vc` | |
+| Credential Type | `custom` または `eudi_pid` | どちらでもよい。Suite が送る DCQL と、ステップ 3 で投入する資格情報が変わる（下の表）。組み合わせを間違えると Wallet が `access_denied` を返し、正常系のモジュールは `CheckIfAuthorizationEndpointError` で中断する。`access_denied` を期待する `negative-test-claim-not-in-credential` と `negative-test-required-non-matching-credential` は、誤って PASSED になる |
 | Client Id Prefix | `x509_san_dns` | Wallet が実装しているのは `redirect_uri` と `x509_san_dns` の 2 つだけで、`request_uri_signed` には `x509_san_dns` が運ぶ証明書が要る。`pre_registered` はプレフィックスの無い client_id になり、`decentralized_identifier` と `x509_hash` は `unsupported client_id prefix` で拒否される |
 | Request Method | `request_uri_signed` | `x509_san_dns` は署名済みリクエストオブジェクトの x5c で証明書を運ぶため、これ以外は成立しない |
 | VP Profile | `plain_vp` | |
 | Response Mode | `direct_post` | `dc_api` / `dc_api.jwt` は Digital Credentials API 経路で未対応。`direct_post.jwt` は未対応 |
+
+Credential Type による違いは次のとおり。
+
+| Credential Type | Suite が送る DCQL | ステップ 3 で投入する資格情報 | 計画に加わるモジュール |
+|---|---|---|---|
+| `custom` | ステップ 2 の `client.dcql` | `server_integration_sdjwt/example_sd_jwt.txt`（vct は `urn:eu.europa.ec.eudi:pid:1`） | なし |
+| `eudi_pid` | Suite 組み込みの PID 用 DCQL（vct は `urn:eudi:pid:1`）。`client.dcql` は読まれない | `conformance_sdjwt/example_eudi_pid_sd_jwt.txt`（vct は `urn:eudi:pid:1`） | PID の必須項目をすべて要求するもの、`nationalities` の配列要素や `place_of_birth` のメンバーを要求するものの計 4 本 |
 
 ### ステップ2: テスト計画の JSON を設定する
 
@@ -431,7 +439,7 @@ credstore は `$(os.UserConfigDir())/vcknots/wallet/.local_credstore.db` に永�
                 {
                     "id": "pid_credential",
                     "format": "dc+sd-jwt",
-                    "meta": { "vct_values": ["<提示する資格情報の vct>"] },
+                    "meta": { "vct_values": ["urn:eu.europa.ec.eudi:pid:1"] },
                     "claims": [
                         { "path": ["given_name"] },
                         { "path": ["family_name"] },
@@ -444,6 +452,10 @@ credstore は `$(os.UserConfigDir())/vcknots/wallet/.local_credstore.db` に永�
     }
 }
 ```
+
+`vct_values` の `urn:eu.europa.ec.eudi:pid:1` は、`custom` の計画でステップ 3 に投入する `example_sd_jwt.txt` の
+vct である。別の資格情報を提示するときは、その vct に替えること。`eudi_pid` の計画では `client.dcql` は
+使われないので、省略してよい。
 
 **`client.client_id` は設定しないこと。** 空にしておくと、Suite が response_uri のホスト名から
 `x509_san_dns:<ホスト名>` を組み立てる。プレフィックスを含む値を書くと二重に付き、
@@ -497,18 +509,32 @@ echo "x5c = $(openssl x509 -in vp_client_cert.pem -outform DER | base64 | tr -d 
 
 ```bash
 cd /path/to/vcknots/wallet
+# Credential Type が custom の計画
 go run ./examples/conformance_sdjwt ./examples/server_integration_sdjwt/example_sd_jwt.txt
+# Credential Type が eudi_pid の計画
+go run ./examples/conformance_sdjwt ./examples/conformance_sdjwt/example_eudi_pid_sd_jwt.txt
 ```
 
-`example_sd_jwt.txt` をそのまま使えるのは、その `cnf` が `common.NewMockKeyEntry()` の
-公開鍵と一致しているからである。**別の資格情報でも同じモック鍵が `cnf` に必要で、
-無ければ Key Binding JWT が失敗する。**
+2 つはファイル名も vct も違うので、両方を投入しておいてよい。どちらもそのまま使えるのは、
+`cnf` が `common.NewMockKeyEntry()` の公開鍵と一致しているからである。**別の資格情報でも
+同じモック鍵が `cnf` に必要で、無ければ Key Binding JWT が失敗する。**
+
+`example_eudi_pid_sd_jwt.txt` は、この試験のために使い捨ての鍵で署名した架空の PID である。
+Suite は `plain_vp` の計画では資格情報の発行者署名を検証しないので使えるが、発行者の
+証明書チェーンを検証する HAIP の計画では使えない。
 
 Wallet は `format`、`meta.vct_values`、`credential_sets` で保存済みの資格情報を照合し、
 要求された `claims` を開示できるもののうち最も新しいものを提示する。そのため OID4VCI の実行などで
 無関係な資格情報が入っていても dcql に一致しないものは提示されず、毎回の投入し直しも要らない。
 `vct` が同じ資格情報が 2 件あるときは別で、新しい方が選ばれる。
 モック鍵を `cnf` に持つものだけを残すこと。
+
+`eudi_pid` の計画では、この点に注意が要る。OID4VCI の Suite で受け取った PID も vct が
+`urn:eudi:pid:1` で、有効期限がある（HAIP でない計画で受け取ったものは 23 時間）。
+Wallet は有効期限を見ずに新しいものを選ぶので、失効したものが提示されると Suite の検査で
+FAILURE になる。`eudi_pid` の計画を回す直前に `example_eudi_pid_sd_jwt.txt` を投入し直すこと。
+`server_integration_sdjwt+kbjwt/example_sd_jwt.txt` も vct が `urn:eudi:pid:1` だが、`typ` ヘッダを
+持たないので提示されると FAILURE になる。投入しないこと。
 
 ### ステップ4: モジュールを実行する
 
@@ -522,21 +548,32 @@ go run ./examples/conformance_sdjwt "openid4vp://authorize?client_id=...&request
 
 `?` と `&` を含むので、**必ずクォートで囲むこと。**
 
-実行すると、保持している資格情報の `vct` と disclosure 名がログに出る。テスト計画の dcql には
-その `vct` を書き、`claims` に書いたものがそのまま開示される。各要素は claims path pointer なので、
-最上位のクレームは `["given_name"]`、入れ子のものは `["place_of_birth", "locality"]` と書く。
-資格情報が出せないクレームを要求した場合は、一部だけ提示するのではなく実行が止まる。
+実行すると、保持している資格情報の `vct` と disclosure 名がログに出る。`custom` の計画では、
+テスト計画の dcql にその `vct` を書く。`claims` の各要素は claims path pointer なので、最上位のクレームは
+`["given_name"]`、入れ子のものは `["place_of_birth", "locality"]` と書く。
+
+`claim_sets` を書かなければ、`claims` に書いたものがそのまま開示される。資格情報が出せないクレームが
+1 つでもあれば、一部だけ提示するのではなく、Verifier に `access_denied` を返して実行が止まる。
+`claim_sets` を書く場合は、各クレームに `id` が要る（無いと `invalid_request` で拒否される）。Wallet は
+選択肢を先頭から順に見て、すべてのクレームを出せる最初の選択肢だけを開示する。出せないクレームを含む
+選択肢は飛ばし、実行が止まるのは出せる選択肢が 1 つも無いときだけである。
 
 ```
 level=INFO msg="Stored credential" id=... vct=urn:eu.europa.ec.eudi:pid:1 disclosures="[family_name given_name birthdate ...]"
 level=INFO msg="=== Credential Presented ==="
 ```
 
+提示に成功し、Verifier が応答で `redirect_uri` を返したときは、ランナーがそれを既定のブラウザで開く
+（OID4VP 1.0 Section 8.2）。macOS は `open`、Linux は `xdg-open`、Windows は `rundll32 url.dll,FileProtocolHandler` を使う。
+`https` 以外の URI は開かずに WARN を出す。これらのコマンドを起動できなかったときも WARN が出るので、その場合はログの
+`redirect_uri` を手でブラウザに貼って開くこと。起動した後にブラウザが実際に開いたかどうかは確かめない。
+
 ### 既知の制約
 
-- **suite 5.3.1 では `oid4vp-1final-wallet-alternate-happy-flow` を `direct_post` で実行できない。**
-  suite が Wallet に接続する前に `replacement requested for missing condition: AddVP1FinalEncryptionParametersToClientMetadata`
-  で停止する。暗号化パラメータを足す手順が、それを持たない response mode でも適用されているため。Wallet 側では直せない。
+- **`oid4vp-1final-wallet-alternate-happy-flow` は suite 5.3.4 で PASSED する。** 5.3.1 は Wallet に接続する前に
+  `replacement requested for missing condition: AddVP1FinalEncryptionParametersToClientMetadata` で停止する。
+  このモジュールは、Response Endpoint が返した `redirect_uri` が 30 秒以内にブラウザで開かれることを確かめるので、
+  既定のブラウザを開けるデスクトップ環境（macOS / Linux / Windows）で実行すること。
 - **一部の否定系モジュールは PASSED ではなく REVIEW で終わる。** Request Object の署名不正と `client_id` の
   不一致・不正は、リクエストを認証できないため、Verifier に応答せず拒否するのが正しく、REVIEW が最終結果になる。
   一方 `missing-nonce` と `redirect-uri-with-direct-post` は署名自体は正しいので、本来は `response_uri` に
@@ -590,7 +627,8 @@ examples/
 │   ├── server_integration_sdjwt_kbjwt.go # kb-jwt 付き SD-JWT 統合テスト
 │   └── example_sd_jwt.txt                 # サンプル SD-JWT クレデンシャル
 ├── conformance_sdjwt/
-│   └── conformance_sdjwt.go          # OpenID4VCI コンフォーマンステスト（SD-JWT VC の受領）
+│   ├── conformance_sdjwt.go          # OpenID4VCI コンフォーマンステスト（SD-JWT VC の受領）
+│   └── example_eudi_pid_sd_jwt.txt   # OpenID4VP の eudi_pid の計画で提示する架空の PID
 ├── custom_dispatcher/                 # カスタムディスパッチャー実装例
 ├── custom_plugin/                     # カスタムプラグイン実装例
 ├── README.md                          # 英語版
