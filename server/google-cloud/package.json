@@ -16,12 +16,12 @@
 	"keywords": [],
 	"author": "",
 	"license": "Apache-2.0",
-	"packageManager": "pnpm@12.28.0",
+	"packageManager": "pnpm@12.30.1",
 	"dependencies": {
 		"@trustknots/google-cloud": "workspace:*",
 		"@trustknots/server-core": "workspace:*",
 		"@trustknots/vcknots": "workspace:*",
 		"dotenv": "18.0.10",
-		"firebase-admin": "14.6.0"
+		"firebase-admin": "14.7.0"
 	}
 }
