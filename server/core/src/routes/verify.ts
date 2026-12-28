@@ -71,6 +71,34 @@ export const createVerifierRouter = (
     return { ok: true, payload }
   }
 
+  const receiveAuthorizationError = async (form: FormData) => {
+    const errors = form.getAll('error')
+    const states = form.getAll('state')
+    const [error] = errors
+    const [state] = states
+    if (
+      errors.length !== 1 ||
+      typeof error !== 'string' ||
+      !error.trim() ||
+      states.length !== 1 ||
+      typeof state !== 'string' ||
+      form.has('vp_token') ||
+      form.has('response')
+    ) {
+      return {
+        ok: false as const,
+        error: {
+          error: 'invalid_request',
+          error_description: 'invalid authorization error response',
+        },
+      }
+    }
+    const acquired = await vpAudTx.acquire(state)
+    if (!acquired.ok) return acquired
+    await vpAudTx.consume(state, acquired.transactionId)
+    return { ok: true as const }
+  }
+
   const canHandleClientIdScheme: VerifierClientIdPrefix[] = ['redirect_uri', 'x509_san_dns']
   function validateClientIdScheme(client_id: string): ClientIdentifier {
     if (client_id == null || client_id === '') {
@@ -209,6 +237,10 @@ export const createVerifierRouter = (
           400
         )
       }
+      if (formData.has('error')) {
+        const result = await receiveAuthorizationError(formData)
+        return result.ok ? c.json({}, 200) : c.json(result.error, 400)
+      }
       const parsed = parseFormPayload(formData)
 
       if (!parsed.ok) {
@@ -261,6 +293,10 @@ export const createVerifierRouter = (
           },
           400
         )
+      }
+      if (formData.has('error')) {
+        const result = await receiveAuthorizationError(formData)
+        return result.ok ? c.json({}, 200) : c.json(result.error, 400)
       }
       const parsed = parseFormPayload(formData)
       if (!parsed.ok) {
